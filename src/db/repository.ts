@@ -4,6 +4,7 @@ import type {
   QuestionBundle,
   RoundState,
 } from '../types';
+import type { BackupTables } from './backupTypes';
 
 export interface AttemptRecord {
   questionId: string;
@@ -44,9 +45,23 @@ export interface Repository {
   saveRound(round: RoundState): Promise<void>;
   loadRound(): Promise<RoundState | null>;
   clearRound(): Promise<void>;
+
+  /** P0-A：9 张表的全量快照，用来导出 JSON 备份 */
+  dumpTables(): Promise<BackupTables>;
+  /**
+   * P0-A：整表替换（导入/恢复）。实现必须在单事务里 clear→bulkPut，
+   * 任何异常整体回滚；校验放在写库之前，校验失败不许碰已有数据。
+   */
+  replaceTables(tables: BackupTables): Promise<void>;
+
+  /** 杂项设置读写；round 不走这里（它有 saveRound/loadRound 的专用语义） */
+  getSetting(key: string): Promise<string | null>;
+  putSetting(key: string, value: string): Promise<void>;
 }
 
 /** 主题、上次导出时间这类杂项都放 setting 表，不新建表。 */
 export const SETTING_KEYS = {
   activeRound: 'activeRound',
+  /** 毫秒时间戳字符串：备份提醒按它算「多少天没备份」 */
+  lastBackupAt: 'lastBackupAt',
 } as const;

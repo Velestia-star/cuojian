@@ -27,7 +27,7 @@ key.properties
 google-services.json
 
 # 本地题库备份 / 导出（真实题目绝不进仓库）
-backup/
+/backup/
 exports/
 *.backup.json
 

@@ -3,7 +3,15 @@ import { gradeBlank, gradeChoice } from '../core/grade';
 import type { Rng } from '../core/rng';
 import { reinsert } from '../core/scheduler';
 import { shuffleOptions } from '../core/shuffle';
-import type { Repository } from '../db/repository';
+import type { BackupCounts, BackupPayload } from '../db/backupTypes';
+import { SETTING_KEYS, type Repository } from '../db/repository';
+import {
+  ImportAppliedError,
+  csvFilename,
+  serializeBackup,
+  toCsv,
+} from '../features/backup/backup';
+import { backupReminder } from '../features/backup/reminder';
 import {
   applyArchive,
   applyCorrect,
@@ -53,6 +61,11 @@ export interface AppState {
   feedback: AnswerFeedback | null;
   undo: { questionId: string; expiresAt: number } | null;
   busy: boolean;
+  /** 上次备份时间（毫秒）；null = 从没导出过 */
+  lastBackupAt: number | null;
+  /** 是否该提醒备份：由 backupReminder 算好，组件只读结果，不读时钟 */
+  backupDue: boolean;
+  backupDays: number | null;
 
   init: () => Promise<void>;
   reloadQuestions: () => Promise<void>;
@@ -68,6 +81,13 @@ export interface AppState {
   createQuestion: (input: NewQuestionInput) => Promise<string>;
   archiveQuestion: (questionId: string) => Promise<void>;
   restoreQuestion: (questionId: string) => Promise<void>;
+
+  /** P0-A：导出全库 JSON；成功后顺带把「上次备份时间」推到当前时刻 */
+  exportBackup: () => Promise<{ filename: string; json: string; counts: BackupCounts }>;
+  /** P0-A：导出题目级 CSV（只读，不可导入） */
+  exportCsv: () => Promise<{ filename: string; csv: string }>;
+  /** P0-A：整库恢复；调用方负责「先确认、先自动备份」 */
+  importBackup: (payload: BackupPayload) => Promise<void>;
 }
 
 export type AppStore = ReturnType<typeof createAppStore>;
@@ -161,11 +181,18 @@ export function createAppStore(deps: AppDeps) {
       feedback: null,
       undo: null,
       busy: false,
+      lastBackupAt: null,
+      backupDue: false,
+      backupDays: null,
 
       async init() {
         try {
           const questions = await deps.repo.listBundles();
           const restored = await deps.repo.loadRound();
+          const backupStatus = backupStatusOf(
+            deps.now(),
+            await deps.repo.getSetting(SETTING_KEYS.lastBackupAt),
+          );
           let round: RoundState | null = null;
           let sessionFinished = false;
           if (restored) {
@@ -192,7 +219,7 @@ export function createAppStore(deps: AppDeps) {
             round = finished;
             sessionFinished = finished.finishedAt !== null;
           }
-          set({ questions, round, sessionFinished, ready: true });
+          set({ questions, round, sessionFinished, ready: true, ...backupStatus });
           if (round) {
             await deps.repo.saveRound(round);
             if (!sessionFinished) advanceView(round);
@@ -378,6 +405,48 @@ export function createAppStore(deps: AppDeps) {
         await deps.repo.restoreQuestion(questionId, deps.now());
         await get().reloadQuestions();
       },
+
+      async exportBackup() {
+        const at = deps.now();
+        const tables = await deps.repo.dumpTables();
+        // 先序列化再落时间戳：序列化抛错时不能让人以为「已经备份过了」
+        const result = serializeBackup(tables, at);
+        await deps.repo.putSetting(SETTING_KEYS.lastBackupAt, String(at));
+        set(backupStatusOf(at, String(at)));
+        return result;
+      },
+
+      async exportCsv() {
+        // CSV 只读题库当前快照，不需要碰 Repository。
+        // 为什么放在 store：文件名要用注入的 now，页面不许读时钟，只能由 store 出。
+        const at = deps.now();
+        return { filename: csvFilename(at), csv: toCsv(get().questions) };
+      },
+
+      async importBackup(payload) {
+        // replaceTables 内部是单事务 clear→bulkPut：失败会整体回滚，原数据不变
+        await deps.repo.replaceTables(payload.tables);
+        // 走到这里数据已经是备份里的了：后面任何一步失败都不能再说「原数据未变」
+        try {
+          const at = deps.now();
+          await deps.repo.putSetting(SETTING_KEYS.lastBackupAt, String(at));
+          // 先清掉上一轮留在界面上的临时状态（撤销条指向的题可能已经不存在了）
+          set({
+            undo: null,
+            feedback: null,
+            viewQuestionId: null,
+            renderedOptionIds: [],
+            pickedOptionIds: [],
+            blankInputs: [],
+          });
+          // 题库、队列、自愈、提醒状态统一复用 init 的加载逻辑，不另写一份
+          await get().init();
+        } catch (error) {
+          throw new ImportAppliedError(
+            `数据已恢复，但界面刷新失败，请刷新页面后确认：${messageOf(error)}`,
+          );
+        }
+      },
     };
   });
 }
@@ -406,4 +475,24 @@ export function blanksByIndex(bundle: QuestionBundle): string[][] {
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** setting 里存的是字符串；脏数据（手改、旧版本）当作「从没备份过」处理，不能崩 */
+function parseLastBackupAt(raw: string | null): number | null {
+  if (raw === null || raw.trim() === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * 提醒口径只在这里算一次：组件拿到的就是结果（backupDue / backupDays），
+ * 组件里一个 Date.now() 都不许有，否则同一次渲染会算出两个不同的「今天」。
+ */
+function backupStatusOf(
+  now: number,
+  raw: string | null,
+): Pick<AppState, 'lastBackupAt' | 'backupDue' | 'backupDays'> {
+  const lastBackupAt = parseLastBackupAt(raw);
+  const reminder = backupReminder(now, lastBackupAt);
+  return { lastBackupAt, backupDue: reminder.show, backupDays: reminder.days };
 }

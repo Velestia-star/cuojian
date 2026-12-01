@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { appStore } from './app/deps';
 import { useAppStore } from './app/useAppStore';
 import { AppLayout } from './components/AppLayout';
+import { BackupPage } from './pages/BackupPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { NewQuestionPage } from './pages/NewQuestionPage';
 import { PracticePage } from './pages/PracticePage';
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="/new" element={<NewQuestionPage />} />
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/summary" element={<SummaryPage />} />
+          <Route path="/backup" element={<BackupPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

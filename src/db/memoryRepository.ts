@@ -7,12 +7,42 @@ import type {
   OptionRow,
   QuestionBundle,
   QuestionRow,
+  QueueItemRow,
   RoundState,
+  SessionRow,
+  SettingRow,
 } from '../types';
-import type { AttemptRecord, Repository } from './repository';
+import { assertTablesIntegrity, type BackupTables } from './backupTypes';
+import type { TagRow } from './db';
+import { SETTING_KEYS, type AttemptRecord, type Repository } from './repository';
 
 let seq = 0;
 const nextId = (prefix: string): string => `${prefix}-${++seq}`;
+
+/** activeRound 存的是「round 去掉 pending」，队列单独存在 queue 表，与 Dexie 的表结构对齐。 */
+function parseRound(value: string, pending: string[]): RoundState {
+  const parsed: unknown = JSON.parse(value);
+  if (typeof parsed !== 'object' || parsed === null) {
+    throw new Error('activeRound 必须是 JSON 对象');
+  }
+  return { ...(parsed as Omit<RoundState, 'pending'>), pending };
+}
+
+function pushRow<T>(map: Map<string, T[]>, key: string, row: T): void {
+  const list = map.get(key) ?? [];
+  list.push(row);
+  map.set(key, list);
+}
+
+/** 从 setting.activeRound + queue_item 还原出一轮，pos 决定恢复后先出哪道题。 */
+function restoreRound(tables: BackupTables): RoundState | null {
+  const row = tables.setting.find((item) => item.key === SETTING_KEYS.activeRound);
+  if (row === undefined) return null;
+  const pending = [...tables.queue_item]
+    .sort((a, b) => a.pos - b.pos)
+    .map((item) => item.questionId);
+  return parseRound(row.value, pending);
+}
 
 /**
  * 内存实现：给 store/engine 的单测用。行为必须和 DexieRepository 一致，
@@ -24,7 +54,10 @@ export class MemoryRepository implements Repository {
   private blanks = new Map<string, BlankAnswerRow[]>();
   private cards = new Map<string, CardRow>();
   private attempts: AttemptRow[] = [];
-  private sessions = new Map<string, { id: string; startedAt: number; endedAt: number | null; total: number; correct: number }>();
+  private sessions = new Map<string, SessionRow>();
+  private tags = new Map<string, TagRow>();
+  /** activeRound 之外的杂项设置；round 走 saveRound/loadRound */
+  private settings = new Map<string, string>();
   private round: RoundState | null = null;
 
   async listBundles(): Promise<QuestionBundle[]> {
@@ -158,6 +191,87 @@ export class MemoryRepository implements Repository {
 
   async clearRound(): Promise<void> {
     this.round = null;
+  }
+
+  async dumpTables(): Promise<BackupTables> {
+    const setting: SettingRow[] = [...this.settings.entries()].map(([key, value]) => ({
+      key,
+      value,
+    }));
+    if (this.round !== null) {
+      setting.push({
+        key: SETTING_KEYS.activeRound,
+        value: JSON.stringify({ ...this.round, pending: [] }),
+      });
+    }
+    const queue_item: QueueItemRow[] = (this.round?.pending ?? []).map((questionId, pos) => ({
+      questionId,
+      pos,
+    }));
+    // 每行都复制一份：调用方改动导出结果不能穿透进库内部（否则「导出后原库不变」就成了假象）
+    return {
+      question: [...this.questions.values()].map((row) => ({ ...row })),
+      option: [...this.options.values()].flatMap((rows) => rows.map((row) => ({ ...row }))),
+      answer: [...this.blanks.values()].flatMap((rows) => rows.map((row) => ({ ...row }))),
+      card: [...this.cards.values()].map((row) => ({ ...row })),
+      attempt: this.attempts.map((row) => ({ ...row })),
+      session: [...this.sessions.values()].map((row) => ({ ...row })),
+      tag: [...this.tags.values()].map((row) => ({ ...row })),
+      setting,
+      queue_item,
+    };
+  }
+
+  async replaceTables(tables: BackupTables): Promise<void> {
+    // 校验在构造之前：校验失败时 this 上的旧数据一个字节都没被碰过
+    assertTablesIntegrity(tables);
+    const questions = new Map<string, QuestionRow>();
+    const options = new Map<string, OptionRow[]>();
+    const blanks = new Map<string, BlankAnswerRow[]>();
+    const cards = new Map<string, CardRow>();
+    const sessions = new Map<string, SessionRow>();
+    const tags = new Map<string, TagRow>();
+    const settings = new Map<string, string>();
+    for (const row of tables.question) questions.set(row.id, { ...row });
+    for (const row of tables.option) pushRow(options, row.questionId, { ...row });
+    for (const row of tables.answer) pushRow(blanks, row.questionId, { ...row });
+    for (const row of tables.card) cards.set(row.questionId, { ...row });
+    for (const row of tables.session) sessions.set(row.id, { ...row });
+    for (const row of tables.tag) tags.set(row.id, { ...row });
+    for (const row of tables.setting) {
+      // activeRound 由 restoreRound 和 queue_item 一起还原，这里再存一遍会自相矛盾
+      if (row.key === SETTING_KEYS.activeRound) continue;
+      settings.set(row.key, row.value);
+    }
+    const restored = restoreRound(tables);
+    const attempts = tables.attempt.map((row) => ({ ...row }));
+
+    // 全部构造成功，才一次性换掉内部结构：外部看不到「换了一半」的中间态
+    this.questions = questions;
+    this.options = options;
+    this.blanks = blanks;
+    this.cards = cards;
+    this.attempts = attempts;
+    this.sessions = sessions;
+    this.tags = tags;
+    this.settings = settings;
+    this.round = restored;
+  }
+
+  async getSetting(key: string): Promise<string | null> {
+    if (key === SETTING_KEYS.activeRound) {
+      // 与 Dexie 一致：activeRound 是 setting 表里的一行，pending 在 queue 表
+      return this.round === null ? null : JSON.stringify({ ...this.round, pending: [] });
+    }
+    return this.settings.get(key) ?? null;
+  }
+
+  async putSetting(key: string, value: string): Promise<void> {
+    if (key === SETTING_KEYS.activeRound) {
+      this.round = parseRound(value, this.round?.pending ?? []);
+      return;
+    }
+    this.settings.set(key, value);
   }
 
   private bundleOf(q: QuestionRow): QuestionBundle {

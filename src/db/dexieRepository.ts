@@ -10,6 +10,7 @@ import type {
   RoundState,
 } from '../types';
 import { db } from './db';
+import { assertTablesIntegrity, type BackupTables } from './backupTypes';
 import { SETTING_KEYS, type AttemptRecord, type Repository } from './repository';
 
 const newId = (): string => crypto.randomUUID();
@@ -232,6 +233,87 @@ export class DexieRepository implements Repository {
       await db.queue_item.clear();
       await db.setting.delete(SETTING_KEYS.activeRound);
     });
+  }
+
+  async dumpTables(): Promise<BackupTables> {
+    // 一个只读事务里读全 9 表：避免导出到一半被另一次写入切成两半快照
+    return db.transaction(
+      'r',
+      [
+        db.question,
+        db.option,
+        db.answer,
+        db.card,
+        db.attempt,
+        db.session,
+        db.tag,
+        db.setting,
+        db.queue_item,
+      ],
+      async () => ({
+        question: await db.question.toArray(),
+        option: await db.option.toArray(),
+        answer: await db.answer.toArray(),
+        card: await db.card.toArray(),
+        attempt: await db.attempt.toArray(),
+        session: await db.session.toArray(),
+        tag: await db.tag.toArray(),
+        setting: await db.setting.toArray(),
+        queue_item: await db.queue_item.toArray(),
+      }),
+    );
+  }
+
+  async replaceTables(tables: BackupTables): Promise<void> {
+    // 校验必须在事务开启之前：事务里抛错要靠回滚兜底，代价高且难查是哪个约束破的
+    assertTablesIntegrity(tables);
+    await db.transaction(
+      'rw',
+      [
+        db.question,
+        db.option,
+        db.answer,
+        db.card,
+        db.attempt,
+        db.session,
+        db.tag,
+        db.setting,
+        db.queue_item,
+      ],
+      async () => {
+        await Promise.all([
+          db.question.clear(),
+          db.option.clear(),
+          db.answer.clear(),
+          db.card.clear(),
+          db.attempt.clear(),
+          db.session.clear(),
+          db.tag.clear(),
+          db.setting.clear(),
+          db.queue_item.clear(),
+        ]);
+        await Promise.all([
+          db.question.bulkPut(tables.question),
+          db.option.bulkPut(tables.option),
+          db.answer.bulkPut(tables.answer),
+          db.card.bulkPut(tables.card),
+          db.attempt.bulkPut(tables.attempt),
+          db.session.bulkPut(tables.session),
+          db.tag.bulkPut(tables.tag),
+          db.setting.bulkPut(tables.setting),
+          db.queue_item.bulkPut(tables.queue_item),
+        ]);
+      },
+    );
+  }
+
+  async getSetting(key: string): Promise<string | null> {
+    const row = await db.setting.get(key);
+    return row ? row.value : null;
+  }
+
+  async putSetting(key: string, value: string): Promise<void> {
+    await db.setting.put({ key, value });
   }
 }
 
