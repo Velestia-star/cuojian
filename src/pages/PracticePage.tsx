@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../app/useAppStore';
+import { progressLabel } from '../app/progressLabel';
 import { AnswerArea } from '../components/AnswerArea';
 import { AnswerFeedback } from '../components/AnswerFeedback';
 import { ProgressBar } from '../components/ProgressBar';
@@ -50,7 +51,11 @@ export function PracticePage() {
   return (
     <div className={styles.wrap}>
       <div className={styles.top}>
-        <ProgressBar served={progress.served} total={progress.total} />
+        <ProgressBar
+          served={progress.served}
+          total={progress.total}
+          label={progressLabel(round)}
+        />
         <button
           type="button"
           className="btn btnGhost"

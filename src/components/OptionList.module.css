@@ -11,6 +11,8 @@
   width: 100%;
   text-align: left;
   padding: 12px 14px;
+  /* 选项是作答页最高频的点击目标，撑到 44px 避免误触 */
+  min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);

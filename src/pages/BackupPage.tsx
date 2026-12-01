@@ -13,6 +13,7 @@ export function BackupPage() {
   const questions = useAppStore((state) => state.questions);
   const lastBackupAt = useAppStore((state) => state.lastBackupAt);
   const exportBackup = useAppStore((state) => state.exportBackup);
+  const markBackupDone = useAppStore((state) => state.markBackupDone);
   const exportCsv = useAppStore((state) => state.exportCsv);
   const importBackup = useAppStore((state) => state.importBackup);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -33,8 +34,10 @@ export function BackupPage() {
 
   const onExportJson = (): Promise<void> =>
     run(async () => {
-      const { filename, json } = await exportBackup();
+      const { filename, json, exportedAt } = await exportBackup();
+      // downloadText 抛错（或浏览器拒绝下载）时不会走到 mark，避免「没下成却记成已备份」
       downloadText(filename, json, JSON_MIME);
+      await markBackupDone(exportedAt);
       return `已导出 ${filename}。这份 JSON 是完整备份，换设备时用它恢复。`;
     });
 
@@ -54,6 +57,7 @@ export function BackupPage() {
     setNotice(null);
     void importFromFile(file, {
       exportBackup,
+      markBackupDone,
       importBackup,
       confirm: (text) => window.confirm(text),
     })

@@ -50,6 +50,11 @@
 }
 
 .link {
+  /* 导航是每个页面都能点的入口：撑到 44px 并用 inline-flex 让文字在框内居中 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 7px 12px;
   border-radius: 9px;
   color: var(--muted);

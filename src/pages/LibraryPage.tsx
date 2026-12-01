@@ -1,5 +1,13 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+  DEFAULT_PRACTICE_FILTER,
+  filterPool,
+  subjectOptionsOf,
+  type PracticeFilter,
+} from '../app/practiceFilter';
 import { useAppStore } from '../app/useAppStore';
+import { PracticeFilterBar } from '../components/PracticeFilterBar';
 import { StarBadge } from '../components/StarBadge';
 import styles from './LibraryPage.module.css';
 
@@ -15,13 +23,18 @@ export function LibraryPage() {
   const restoreQuestion = useAppStore((s) => s.restoreQuestion);
   const navigate = useNavigate();
 
+  const [filter, setFilter] = useState<PracticeFilter>(DEFAULT_PRACTICE_FILTER);
+
   const pool = questions.filter((b) => b.question.archivedAt === null);
   const archived = questions.filter((b) => b.question.archivedAt !== null);
   const resumable = round !== null && !sessionFinished;
+  // 入池口径与「开始练习」同源：筛选只影响这一轮抽哪些题，不改题库、不改已有轮次
+  const matched = filterPool(questions, filter);
 
   const start = async (): Promise<void> => {
-    await startPractice();
-    navigate('/practice');
+    // 空池时 startPractice 返回 false 且不建 session：这时不能跳去作答页
+    const started = await startPractice(filter);
+    if (started) navigate('/practice');
   };
 
   if (questions.length === 0) {
@@ -63,7 +76,7 @@ export function LibraryPage() {
           <button
             type="button"
             className={`btn ${resumable ? '' : 'btnPrimary'}`}
-            disabled={pool.length === 0 || busy}
+            disabled={matched.length === 0 || busy}
             onClick={() => void start()}
           >
             {resumable ? '重新开一轮' : '开始练习'}
@@ -73,6 +86,13 @@ export function LibraryPage() {
           </Link>
         </div>
       </section>
+
+      <PracticeFilterBar
+        filter={filter}
+        subjects={subjectOptionsOf(questions)}
+        matchedCount={matched.length}
+        onChange={setFilter}
+      />
 
       <ul className={styles.list}>
         {questions.map(({ question, options, blanks, card }) => {

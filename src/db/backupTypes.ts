@@ -308,6 +308,50 @@ function checkActiveRound(tables: BackupTables): void {
   if (!isPlainObject(parsed)) {
     throw new BackupValidationError('setting.activeRound 必须是 JSON 对象');
   }
+  const problems = activeRoundProblems(parsed);
+  if (problems.length > 0) {
+    throw new BackupValidationError(`setting.activeRound 字段不合法：${problems.join('；')}`);
+  }
+}
+
+/**
+ * 只验 RoundState 的字段形状。为什么值得单独写：
+ * 这串 JSON 会被 loadRound 原样展开成队列状态，缺一个 startedAt 或把 pending 写成数字，
+ * 导入当时不报错，下一次打开练习页才炸；文件是用户手选的外部输入，必须在这道关口拦下。
+ */
+function activeRoundProblems(round: Record<string, unknown>): string[] {
+  const problems: string[] = [];
+  const isFiniteNumber = (value: unknown): boolean =>
+    typeof value === 'number' && Number.isFinite(value);
+
+  if (typeof round.sessionId !== 'string' || round.sessionId === '') {
+    problems.push('sessionId 必须是非空字符串');
+  }
+  // 空队列合法（一轮刚结束的样子），所以只要求「每项都是字符串」，不要求非空
+  const pending = round.pending;
+  if (!Array.isArray(pending) || pending.some((id) => typeof id !== 'string')) {
+    problems.push('pending 必须是字符串数组');
+  }
+  for (const field of ['served', 'total', 'correct', 'startedAt']) {
+    if (!isFiniteNumber(round[field])) problems.push(`${field} 必须是有限数字`);
+  }
+  if (round.finishedAt !== null && !isFiniteNumber(round.finishedAt)) {
+    problems.push('finishedAt 必须是有限数字或 null');
+  }
+  const pendingChoice = round.pendingChoice;
+  if (pendingChoice !== null) {
+    if (!isPlainObject(pendingChoice)) {
+      problems.push('pendingChoice 必须是对象或 null');
+    } else {
+      if (typeof pendingChoice.questionId !== 'string' || pendingChoice.questionId === '') {
+        problems.push('pendingChoice.questionId 必须是非空字符串');
+      }
+      if (!isFiniteNumber(pendingChoice.askedAt)) {
+        problems.push('pendingChoice.askedAt 必须是有限数字');
+      }
+    }
+  }
+  return problems;
 }
 
 /**

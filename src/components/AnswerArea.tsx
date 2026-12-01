@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { AnswerFeedback } from '../app/store';
 import { useAppStore } from '../app/useAppStore';
 import type { QuestionBundle } from '../types';
@@ -22,30 +22,49 @@ export function AnswerArea({ bundle, feedback }: Props) {
 
   const [picked, setPicked] = useState<readonly string[]>([]);
   const [answers, setAnswers] = useState<string[]>(() => blankTemplate);
+  /**
+   * 判题锁：判完要等 store 的异步往返，feedback 才会回来把按钮置灰。
+   * 这段时间里按钮仍然可点，单选「点选项即判」被双击就会记两条 attempt。
+   * 用 ref 而不是 state：同一事件里第二次点击也要读到已经上锁的值，setState 批处理做不到。
+   */
+  const judgedRef = useRef(false);
 
   const isChoice = bundle.question.kind === 'choice';
+  /** 单选点选即判；多选/填空仍要用户自己点「提交答案」 */
+  const autoJudge = isChoice && !bundle.question.multi;
   const disabled = feedback !== null;
 
+  /** 所有作答路径的唯一出口：一题只判一次 */
+  const judge = (ids: readonly string[]): void => {
+    if (disabled || judgedRef.current) return;
+    judgedRef.current = true;
+    void answerChoice(ids);
+  };
+
   const toggle = (optionId: string): void => {
-    if (disabled) return;
+    if (disabled || judgedRef.current) return;
     if (bundle.question.multi) {
       setPicked((prev) =>
         prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId],
       );
       return;
     }
+    // 单选：点哪个就判哪个，不再走「选中 → 提交答案」两步
     setPicked([optionId]);
+    judge([optionId]);
   };
 
   const canSubmit = isChoice ? picked.length > 0 : answers.some((a) => a.trim());
 
   const submit = (): void => {
-    if (disabled) return;
+    if (disabled || judgedRef.current) return;
     if (isChoice) {
-      if (picked.length > 0) void answerChoice(picked);
+      if (picked.length > 0) judge(picked);
       return;
     }
-    if (answers.some((a) => a.trim())) void answerBlank(answers);
+    if (!answers.some((a) => a.trim())) return;
+    judgedRef.current = true;
+    void answerBlank(answers);
   };
 
   return (
@@ -80,14 +99,17 @@ export function AnswerArea({ bundle, feedback }: Props) {
       )}
 
       <div className={styles.actions}>
-        <button
-          type="button"
-          className="btn btnPrimary"
-          disabled={!canSubmit || disabled}
-          onClick={submit}
-        >
-          提交答案
-        </button>
+        {/* 单选已做到「点选项即判」，再挂一个提交按钮只会让人以为还得再按一次 */}
+        {autoJudge ? null : (
+          <button
+            type="button"
+            className="btn btnPrimary"
+            disabled={!canSubmit || disabled}
+            onClick={submit}
+          >
+            提交答案
+          </button>
+        )}
         <span className="hint">{isChoice ? (bundle.question.multi ? '多选题' : '单选题') : '每空都要填'}</span>
       </div>
     </>

@@ -375,3 +375,73 @@ describe('导入失败必须整体回滚', () => {
     expect(await repo.dumpTables()).toEqual(before);
   });
 });
+
+describe('P0-B activeRound 字段校验', () => {
+  /** activeRound 里那一串 JSON 的合法样板：队列用 [] 表示刚结束一轮 */
+  const VALID_ROUND: Record<string, unknown> = {
+    sessionId: 'session-1',
+    pending: [],
+    served: 1,
+    total: 3,
+    correct: 1,
+    startedAt: T0 + 2000,
+    pendingChoice: null,
+    finishedAt: null,
+  };
+
+  /** 只替换 setting 里 activeRound 那行的 value，行数不变，所以 counts 不用动 */
+  function tablesWithRound(
+    payload: BackupPayload,
+    round: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const setting = payload.tables.setting.map((row) =>
+      row.key === SETTING_KEYS.activeRound ? { ...row, value: JSON.stringify(round) } : row,
+    );
+    return tablesWith(payload, 'setting', setting);
+  }
+
+  it('缺字段：没有 startedAt 的 round 被拒绝', async () => {
+    const payload = await validPayload();
+    const round: Record<string, unknown> = { ...VALID_ROUND };
+    delete round.startedAt;
+    // 旧实现只判 isPlainObject：这串 JSON 会原样进 loadRound，下次开练习页才炸
+    expect(() =>
+      parseBackup(textWith(payload, { tables: tablesWithRound(payload, round) })),
+    ).toThrow(/setting\.activeRound 字段不合法：startedAt 必须是有限数字/);
+  });
+
+  it('类型错：served 写成字符串被拒绝', async () => {
+    const payload = await validPayload();
+    const round: Record<string, unknown> = { ...VALID_ROUND, served: '1' };
+    expect(() =>
+      parseBackup(textWith(payload, { tables: tablesWithRound(payload, round) })),
+    ).toThrow(/setting\.activeRound 字段不合法：served 必须是有限数字/);
+  });
+
+  it('pending 里混入非字符串被拒绝', async () => {
+    const payload = await validPayload();
+    const round: Record<string, unknown> = { ...VALID_ROUND, pending: ['q-1', 2] };
+    expect(() =>
+      parseBackup(textWith(payload, { tables: tablesWithRound(payload, round) })),
+    ).toThrow(/setting\.activeRound 字段不合法：pending 必须是字符串数组/);
+  });
+
+  it('pendingChoice 缺 askedAt 被拒绝', async () => {
+    const payload = await validPayload();
+    const round: Record<string, unknown> = {
+      ...VALID_ROUND,
+      pendingChoice: { questionId: 'q-1' },
+    };
+    expect(() =>
+      parseBackup(textWith(payload, { tables: tablesWithRound(payload, round) })),
+    ).toThrow(/setting\.activeRound 字段不合法：pendingChoice\.askedAt 必须是有限数字/);
+  });
+
+  it('合法 round（pending 为空数组、pendingChoice 为 null）仍然通过', async () => {
+    const payload = await validPayload();
+    const parsed = parseBackup(textWith(payload, { tables: tablesWithRound(payload, VALID_ROUND) }));
+    // 通过校验后 activeRound 原样留在 setting 里，没被改写
+    const row = parsed.tables.setting.find((item) => item.key === SETTING_KEYS.activeRound);
+    expect(row?.value).toBe(JSON.stringify(VALID_ROUND));
+  });
+});

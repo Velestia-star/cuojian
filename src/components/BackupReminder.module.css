@@ -67,15 +67,21 @@
   color: var(--ink);
 }
 
-@media (max-width: 520px) {
+/* 手机上允许换行：说明文字可收缩，按钮组不拉伸；
+   放得下就同一行，放不下文字自然折行，不让「去备份」独占整行。 */
+@media (max-width: 560px) {
   .bar {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .text {
+    flex: 1 1 150px;
+    min-width: 0;
   }
 
   .actions {
-    align-self: stretch;
-    justify-content: space-between;
+    flex: 0 0 auto;
   }
 }

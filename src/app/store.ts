@@ -24,6 +24,7 @@ import {
   startRound,
 } from '../features/practice/engine';
 import type { NewQuestionInput, QuestionBundle, RoundState } from '../types';
+import { DEFAULT_PRACTICE_FILTER, filterPool, type PracticeFilter } from './practiceFilter';
 
 /** R10 判定规则版本：规则一改就 +1，历史 attempt 不会被追溯推翻。 */
 const GRADER_VERSION = 1;
@@ -69,7 +70,8 @@ export interface AppState {
 
   init: () => Promise<void>;
   reloadQuestions: () => Promise<void>;
-  startPractice: () => Promise<void>;
+  /** 开新一轮；不传 filter 即默认全池。空池返回 false，且不建 session、不写队列。 */
+  startPractice: (filter?: PracticeFilter) => Promise<boolean>;
   answerChoice: (pickedIds: readonly string[]) => Promise<void>;
   answerBlank: (values: readonly string[]) => Promise<void>;
   nextQuestion: () => void;
@@ -82,12 +84,31 @@ export interface AppState {
   archiveQuestion: (questionId: string) => Promise<void>;
   restoreQuestion: (questionId: string) => Promise<void>;
 
-  /** P0-A：导出全库 JSON；成功后顺带把「上次备份时间」推到当前时刻 */
-  exportBackup: () => Promise<{ filename: string; json: string; counts: BackupCounts }>;
+  /**
+   * P0-A：导出全库 JSON。
+   * 只产出数据，不写 lastBackupAt——「备份成功」要等浏览器把文件真的下载下去，
+   * 由调用方在 downloadText 返回后调 markBackupDone，下载/刷新失败都不会被记成已备份。
+   */
+  exportBackup: () => Promise<{
+    filename: string;
+    json: string;
+    counts: BackupCounts;
+    exportedAt: number;
+  }>;
+  /** P0-B：下载确实成功后，才把「上次备份时间」落库并更新提醒状态 */
+  markBackupDone: (at: number) => Promise<void>;
   /** P0-A：导出题目级 CSV（只读，不可导入） */
   exportCsv: () => Promise<{ filename: string; csv: string }>;
   /** P0-A：整库恢复；调用方负责「先确认、先自动备份」 */
   importBackup: (payload: BackupPayload) => Promise<void>;
+}
+
+/** loadAll 的产出：读库结果 + 自愈后的队列 + 备份提醒状态，全部来自一次一致的读取。 */
+export interface LoadedAppData {
+  questions: QuestionBundle[];
+  round: RoundState | null;
+  sessionFinished: boolean;
+  backupStatus: Pick<AppState, 'lastBackupAt' | 'backupDue' | 'backupDays'>;
 }
 
 export type AppStore = ReturnType<typeof createAppStore>;
@@ -166,6 +187,64 @@ export function createAppStore(deps: AppDeps) {
       showQuestion(id);
     };
 
+    /**
+     * 读库 + 队列自愈 + pendingChoice 恢复。刻意不在这里吞异常：
+     * init 要把失败原因写进 bootError，importBackup 要区分「数据已替换、界面没刷新」；
+     * 如果 catch 埋进来，两个调用方都只能靠状态猜到底哪一步坏了。
+     */
+    const loadAll = async (): Promise<LoadedAppData> => {
+      const questions = await deps.repo.listBundles();
+      const restored = await deps.repo.loadRound();
+      const backupStatus = backupStatusOf(
+        deps.now(),
+        await deps.repo.getSetting(SETTING_KEYS.lastBackupAt),
+      );
+      if (!restored) {
+        return { questions, round: null, sessionFinished: false, backupStatus };
+      }
+      // 自愈：已划去/已不存在的题不该留在队列里
+      const alive = new Set(
+        questions.filter((b) => b.question.archivedAt === null).map((b) => b.question.id),
+      );
+      const pruned: RoundState = {
+        ...restored,
+        pending: restored.pending.filter((id) => alive.has(id)),
+        pendingChoice:
+          restored.pendingChoice && alive.has(restored.pendingChoice.questionId)
+            ? restored.pendingChoice
+            : null,
+      };
+      // R15：没选就退出/被杀的，恢复时按「保留」落库
+      const resolved = resumeChoiceAsKeep(pruned, deps.rng, deps.now());
+      const finished: RoundState =
+        resolved.pending.length === 0 ? { ...resolved, finishedAt: deps.now() } : resolved;
+      return {
+        questions,
+        round: finished,
+        sessionFinished: finished.finishedAt !== null,
+        backupStatus,
+      };
+    };
+
+    /**
+     * 把一次加载结果落到界面。saveRound / advanceView 的顺序与原先 init 里的副作用一致，
+     * 抽出来是为了让 init 与 importBackup 共用同一条刷新路径，不出现两套。
+     */
+    const applyLoaded = async (loaded: LoadedAppData): Promise<void> => {
+      set({
+        questions: loaded.questions,
+        round: loaded.round,
+        sessionFinished: loaded.sessionFinished,
+        ...loaded.backupStatus,
+        ready: true,
+        bootError: null,
+      });
+      if (loaded.round) {
+        await deps.repo.saveRound(loaded.round);
+        if (!loaded.sessionFinished) advanceView(loaded.round);
+      }
+    };
+
     return {
       ready: false,
       bootError: null,
@@ -187,44 +266,9 @@ export function createAppStore(deps: AppDeps) {
 
       async init() {
         try {
-          const questions = await deps.repo.listBundles();
-          const restored = await deps.repo.loadRound();
-          const backupStatus = backupStatusOf(
-            deps.now(),
-            await deps.repo.getSetting(SETTING_KEYS.lastBackupAt),
-          );
-          let round: RoundState | null = null;
-          let sessionFinished = false;
-          if (restored) {
-            // 自愈：已划去/已不存在的题不该留在队列里
-            const alive = new Set(
-              questions
-                .filter((b) => b.question.archivedAt === null)
-                .map((b) => b.question.id),
-            );
-            const pruned: RoundState = {
-              ...restored,
-              pending: restored.pending.filter((id) => alive.has(id)),
-              pendingChoice:
-                restored.pendingChoice && alive.has(restored.pendingChoice.questionId)
-                  ? restored.pendingChoice
-                  : null,
-            };
-            // R15：没选就退出/被杀的，恢复时按「保留」落库
-            const resolved = resumeChoiceAsKeep(pruned, deps.rng, deps.now());
-            const finished: RoundState =
-              resolved.pending.length === 0
-                ? { ...resolved, finishedAt: deps.now() }
-                : resolved;
-            round = finished;
-            sessionFinished = finished.finishedAt !== null;
-          }
-          set({ questions, round, sessionFinished, ready: true, ...backupStatus });
-          if (round) {
-            await deps.repo.saveRound(round);
-            if (!sessionFinished) advanceView(round);
-          }
+          await applyLoaded(await loadAll());
         } catch (error) {
+          // 启动失败也必须 ready：否则界面永远停在加载页，用户看不到 bootError
           set({ ready: true, bootError: messageOf(error) });
         }
       },
@@ -234,11 +278,13 @@ export function createAppStore(deps: AppDeps) {
         set({ questions });
       },
 
-      async startPractice() {
-        const pool = get()
-          .questions.filter((b) => b.question.archivedAt === null)
-          .map((b) => b.question.id);
-        if (pool.length === 0) return;
+      async startPractice(filter) {
+        const pool = filterPool(get().questions, filter ?? DEFAULT_PRACTICE_FILTER).map(
+          (b) => b.question.id,
+        );
+        // 先判空再 createSession：空池不该留下一条「开过但没人做」的 session 记录，
+        // 也不该把空队列写进库（否则下次启动会恢复出一个空轮次）
+        if (pool.length === 0) return false;
         const at = deps.now();
         const sessionId = deps.newId();
         await deps.repo.createSession(sessionId, at);
@@ -247,6 +293,7 @@ export function createAppStore(deps: AppDeps) {
         await commitRound(round);
         set({ busy: false });
         advanceView(round);
+        return true;
       },
 
       async answerChoice(pickedIds) {
@@ -409,11 +456,16 @@ export function createAppStore(deps: AppDeps) {
       async exportBackup() {
         const at = deps.now();
         const tables = await deps.repo.dumpTables();
-        // 先序列化再落时间戳：序列化抛错时不能让人以为「已经备份过了」
-        const result = serializeBackup(tables, at);
+        // 只序列化、不落时间戳：dump/序列化抛错时不能让人以为「已经备份过了」，
+        // 真正的「备份成功」发生在浏览器把文件写下去之后，由调用方 markBackupDone 记录。
+        const { filename, json, counts } = serializeBackup(tables, at);
+        return { filename, json, counts, exportedAt: at };
+      },
+
+      async markBackupDone(at) {
+        // 先落库再改内存：写库失败时界面上的「最近备份」不能先跳过去
         await deps.repo.putSetting(SETTING_KEYS.lastBackupAt, String(at));
-        set(backupStatusOf(at, String(at)));
-        return result;
+        set(backupStatusOf(deps.now(), String(at)));
       },
 
       async exportCsv() {
@@ -429,6 +481,7 @@ export function createAppStore(deps: AppDeps) {
         // 走到这里数据已经是备份里的了：后面任何一步失败都不能再说「原数据未变」
         try {
           const at = deps.now();
+          // 导入的数据就是这份备份文件里的，等价于「刚刚备份过」，保留 P0-A 的语义
           await deps.repo.putSetting(SETTING_KEYS.lastBackupAt, String(at));
           // 先清掉上一轮留在界面上的临时状态（撤销条指向的题可能已经不存在了）
           set({
@@ -439,12 +492,11 @@ export function createAppStore(deps: AppDeps) {
             pickedOptionIds: [],
             blankInputs: [],
           });
-          // 题库、队列、自愈、提醒状态统一复用 init 的加载逻辑，不另写一份
-          await get().init();
-        } catch (error) {
-          throw new ImportAppliedError(
-            `数据已恢复，但界面刷新失败，请刷新页面后确认：${messageOf(error)}`,
-          );
+          // 题库、队列、自愈、提醒状态统一复用启动时的加载逻辑，不另写一份
+          await applyLoaded(await loadAll());
+        } catch {
+          // 文案固定：库里已经是备份数据了，带原始错误会让用户以为失败就是没导入
+          throw new ImportAppliedError('数据已导入，但界面刷新失败，请手动刷新页面');
         }
       },
     };

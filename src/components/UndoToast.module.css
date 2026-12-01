@@ -32,6 +32,8 @@
   border: 0;
   border-radius: 8px;
   padding: 6px 12px;
+  /* 撤销是 5 秒限时的紧急操作，按钮必须够大，否则点了没点中就等于错过窗口 */
+  min-height: 44px;
   background: var(--accent);
   color: var(--accent-ink);
   font-size: 13px;

@@ -9,10 +9,15 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  /* 进度文案「已做 X · 剩余 Y」比 "12/30" 长得多：允许换行 + 允许收缩，
+     窄屏下宁可让「结束本轮」掉到第二行，也不让整页横向滚动 */
+  flex-wrap: wrap;
 }
 
 .top > div {
   flex: 1 1 auto;
+  /* flex 项默认 min-width: auto 会按内容撑开，长文案下这里必须显式归零才能真的收缩 */
+  min-width: 0;
 }
 
 .card {
