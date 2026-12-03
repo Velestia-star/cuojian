@@ -5,7 +5,21 @@
 > 背答案没用，因为选项顺序骗了你。错笺每次作答都重新打乱选项，正确答案按**选项身份**判定；
 > 答错的题自动回到队列后方，隔几道再出现；答对的题由你决定「保留」还是「划去」。
 
-当前版本：**v0.1.0（M1–M2）**，一个能自己每天用的最小闭环。
+当前版本：**v0.2.0**（网页 / Android APK），一个能自己每天用的最小闭环。
+
+## 下载 Android 版
+
+[![下载 APK](https://img.shields.io/badge/下载-cuojian--0.2.0.apk-0e6b58)](https://github.com/Velestia-star/cuojian/releases/latest)
+
+- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.2.0.apk`（约 3.5 MB，Android 6.0+，通用包）。
+- 安装：手机浏览器打开下载链接 → 允许「安装未知来源应用」→ 安装。
+- **不申请网络权限**（R14），装完完全离线；数据存在手机本机，**卸载会清空**，升级前先在 App 里导出 JSON 备份。
+- 不想装 App：网页版 <https://Velestia-star.github.io/cuojian/>，功能一致。
+
+<p>
+  <img src="docs/screenshots/library-mobile.png" width="300" alt="题库与筛选" />
+  <img src="docs/screenshots/practice-mobile.png" width="300" alt="作答与判定" />
+</p>
 
 ---
 
@@ -38,9 +52,23 @@ npm run build      # 生产构建（产物在 dist/）
 之后每次 push 到 `main`，`.github/workflows/pages.yml` 会自动跑测试、构建并部署。
 构建用 `base: './'` + `HashRouter`，所以子路径 `/cuojian/` 下刷新不会 404。
 
+### 构建 Android APK
+
+需要 JDK 17、Android SDK 34、Gradle 8.2（Capacitor 6 的要求）。
+
+```bash
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleRelease   # Windows: gradlew.bat
+```
+
+签名材料用环境变量注入，**密钥库不进仓库**：
+`CUOJIAN_KEYSTORE`、`CUOJIAN_KEYSTORE_PASSWORD`（可选 `CUOJIAN_KEY_ALIAS`、`CUOJIAN_KEY_PASSWORD`）。
+不设置这些变量时构建出的是未签名包，只能本机调试。
+
 ---
 
-## v0.1 做了什么
+## 规则实现情况
 
 | 规则 | 实现情况 |
 | --- | --- |
@@ -61,11 +89,11 @@ npm run build      # 生产构建（产物在 dist/）
 | R15 划去可撤销 | ✅ 软删除 `archivedAt`，5 秒内可撤销；没选就退出按「保留」恢复 |
 | R16 编辑不破坏历史 | ✅ 题目 `revision` 递增、选项软删除、attempt 只追加 |
 
-### v0.1 明确没做
+### 明确没做
 
 - CSV / 批量导入（CSV **导出**已经能用了，但只读、不能导回）、图片题（这是录入成本的真正杀手，留到下一版）
 - 标签、统计图表、复习提醒
-- PWA 安装、Capacitor 套壳 APK、iOS
+- PWA 安装、iOS（Android APK 已在 v0.2.0 提供）
 - 「练到一半改题目」的编辑页（数据结构已就位，界面没做）
 
 ### 备份与恢复（v0.2 P0-A）

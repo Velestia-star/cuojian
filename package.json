@@ -1,7 +1,7 @@
 {
   "name": "cuojian",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "错笺 CuoJian —— 本地优先的错题记录与复习工具",
   "type": "module",
   "license": "MIT",
@@ -14,6 +14,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "dexie": "^4.0.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -21,6 +23,7 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
+    "@capacitor/cli": "^6.2.4",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@testing-library/user-event": "^14.5.2",
