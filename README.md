@@ -5,7 +5,22 @@
 > 背答案没用，因为选项顺序骗了你。错笺每次作答都重新打乱选项，正确答案按**选项身份**判定；
 > 答错的题自动回到队列后方，隔几道再出现；答对的题由你决定「保留」还是「划去」。
 
-当前版本：**v0.4.0（纸笺界面 + 设置中心）**，一个能自己每天用的最小闭环。
+当前版本：**v0.4.0（纸笺界面 + 设置中心 + Windows 桌面版）**，一个能自己每天用的最小闭环。
+
+## 下载 Android 版
+
+[![下载 APK](https://img.shields.io/badge/下载-cuojian--0.3.0.apk-0e6b58)](https://github.com/Velestia-star/cuojian/releases/latest)
+
+- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.3.0.apk`（约 3.5 MB，Android 6.0+，通用包）。
+- 安装：手机浏览器打开下载链接 → 允许「安装未知来源应用」→ 安装。
+- **不申请网络权限**（R14），装完完全离线；数据存在手机本机，**卸载会清空**，升级前先在 App 里导出 JSON 备份。
+- 不想装 App：网页版 <https://Velestia-star.github.io/cuojian/>，功能一致。
+
+<p>
+  <img src="docs/screenshots/library-mobile.png" width="300" alt="题库与筛选" />
+  <img src="docs/screenshots/practice-mobile.png" width="300" alt="作答与判定" />
+</p>
+
 
 ---
 
@@ -118,6 +133,15 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - 数据在 `%APPDATA%\CuoJian`；卸载**不会删**题库，换设备前照旧用「备份与恢复」导出 JSON。
 - 为什么不用 electron-builder 自带 nsis、体积怎么来的、怎么签名、常见报错：见 [docs/WINDOWS-DESKTOP.md](docs/WINDOWS-DESKTOP.md)。
 
+### 题目互传（v0.3）
+
+- 题库列表每条题目前有勾选框，配合「全选 / 清除」挑题；右上角 `⋯` →「导出勾选题（N）」生成 `cuojian-transfer-YYYYMMDD-HHmm.json`。
+- 把文件用数据线拷到电脑再传、或微信/QQ/U 盘发到另一台设备；那边 `⋯` →「接收题目包」选这个文件。
+- 导入按**题目 id 去重合并**：只补本机没有的题，不动已有题库、复习记录与当前队列；重复导入同一包会显示「新增 0，跳过 N」。
+- 互传包只带题目本身（题干 / 选项 / 可接受答案），不带星数、错题次数和作答历史。
+- 为什么不用「一根线直连两台手机」：普通 Android 手机不能当 USB 从设备被另一台识别，裸线互传不是系统标准能力；用文件中转在任何设备上都可靠。
+
+
 ---
 
 ## 行为约定
@@ -226,6 +250,7 @@ npm test
 - [x] 双端界面重构 + 纸笺 / 原生界面切换（v0.2 P0-C）
 - [x] 设置中心：外观（界面风格 / 主题跟随系统）、数据概况、版本显示与检查更新入口（v0.4）
 - [x] Windows 桌面版：单文件 setup.exe（安装向导 / 快捷方式 / 卸载 / 版本与发布者信息）（v0.4）
+- [x] 题目互传：勾选打包 → 另一台导入合并（v0.3）
 - [ ] 标签、星数总览
 - [ ] PWA 安装 + 离线缓存
 - [ ] Capacitor 套壳 Android（`com.cuojian.app`）

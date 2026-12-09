@@ -5,6 +5,12 @@ import { reinsert } from '../core/scheduler';
 import { shuffleOptions } from '../core/shuffle';
 import type { BackupCounts, BackupPayload } from '../db/backupTypes';
 import { SETTING_KEYS, type Repository } from '../db/repository';
+import type { TransferPackage } from '../db/transferTypes';
+import {
+  buildTransferPackage,
+  serializeTransferPackage,
+  type SerializedTransfer,
+} from '../features/transfer/transferPackage';
 import {
   ImportAppliedError,
   csvFilename,
@@ -101,6 +107,18 @@ export interface AppState {
   exportCsv: () => Promise<{ filename: string; csv: string }>;
   /** P0-A：整库恢复；调用方负责「先确认、先自动备份」 */
   importBackup: (payload: BackupPayload) => Promise<void>;
+
+  /** 互传：题库里勾选的题目 id（只影响导出，不影响练习与题库） */
+  selectedQuestionIds: string[];
+  toggleQuestionSelected: (questionId: string) => void;
+  selectAllQuestions: () => void;
+  clearQuestionSelection: () => void;
+  /** 导出勾选题为互传包；只产出数据，下载由调用方负责 */
+  exportSelectedTransfer: () => Promise<SerializedTransfer>;
+  /** 接收互传包：按题目 id 去重合并，返回新增 / 跳过数 */
+  importTransferPackage: (
+    pkg: TransferPackage,
+  ) => Promise<{ added: number; skipped: number }>;
 }
 
 /** loadAll 的产出：读库结果 + 自愈后的队列 + 备份提醒状态，全部来自一次一致的读取。 */
@@ -263,6 +281,7 @@ export function createAppStore(deps: AppDeps) {
       lastBackupAt: null,
       backupDue: false,
       backupDays: null,
+      selectedQuestionIds: [],
 
       async init() {
         try {
@@ -453,6 +472,39 @@ export function createAppStore(deps: AppDeps) {
         await get().reloadQuestions();
       },
 
+      toggleQuestionSelected(questionId) {
+        set((prev) => ({
+          selectedQuestionIds: prev.selectedQuestionIds.includes(questionId)
+            ? prev.selectedQuestionIds.filter((id) => id !== questionId)
+            : [...prev.selectedQuestionIds, questionId],
+        }));
+      },
+
+      selectAllQuestions() {
+        set({ selectedQuestionIds: get().questions.map((b) => b.question.id) });
+      },
+
+      clearQuestionSelection() {
+        set({ selectedQuestionIds: [] });
+      },
+
+      async exportSelectedTransfer() {
+        const selected = get().selectedQuestionIds;
+        if (selected.length === 0) {
+          throw new Error('先在题库里勾选要导出的题目');
+        }
+        const pkg = buildTransferPackage(get().questions, selected, deps.now());
+        return serializeTransferPackage(pkg);
+      },
+
+      async importTransferPackage(pkg) {
+        // 合并只新增、不覆盖：重复导入同一包时第二次的结果是「新增 0，跳过 N」
+        const result = await deps.repo.mergeTransferQuestions(pkg, deps.now());
+        set({ selectedQuestionIds: [] });
+        await get().reloadQuestions();
+        return result;
+      },
+
       async exportBackup() {
         const at = deps.now();
         const tables = await deps.repo.dumpTables();
@@ -491,6 +543,7 @@ export function createAppStore(deps: AppDeps) {
             renderedOptionIds: [],
             pickedOptionIds: [],
             blankInputs: [],
+            selectedQuestionIds: [],
           });
           // 题库、队列、自愈、提醒状态统一复用启动时的加载逻辑，不另写一份
           await applyLoaded(await loadAll());

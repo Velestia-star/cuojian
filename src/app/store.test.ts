@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../core/rng';
 import { MemoryRepository } from '../db/memoryRepository';
+import type { TransferPackage } from '../db/transferTypes';
 import type { NewQuestionInput, QuestionBundle } from '../types';
 import { UNDO_WINDOW_MS, createAppStore, type AppDeps, type AppStore } from './store';
 
@@ -291,3 +292,110 @@ describe('题库侧操作', () => {
     expect(bundle.question.archivedAt).toBeNull();
   });
 });
+
+function incomingPackage(id: string, stem: string): TransferPackage {
+  return {
+    kind: 'cuojian-transfer',
+    version: 1,
+    exportedAt: 1700000000000,
+    questions: [
+      {
+        id,
+        kind: 'choice',
+        stem,
+        explanation: null,
+        subject: '网络',
+        difficulty: 3,
+        multi: false,
+        shuffleLocked: false,
+        blankStrict: false,
+        ignoreCase: true,
+        options: [
+          { id: `${id}-o1`, ord: 0, text: '对', isCorrect: true, positional: false },
+          { id: `${id}-o2`, ord: 1, text: '错', isCorrect: false, positional: false },
+        ],
+        blanks: [],
+      },
+    ],
+  };
+}
+
+describe('题目互传', () => {
+  it('勾选、全选、清除只改选择状态，不碰题库', async () => {
+    const { repo, store } = await makeHarness(3);
+    const ids = store.getState().questions.map((b) => b.question.id);
+    const before = (await repo.listBundles()).length;
+
+    store.getState().toggleQuestionSelected(ids[0]);
+    store.getState().toggleQuestionSelected(ids[1]);
+    expect(store.getState().selectedQuestionIds).toEqual([ids[0], ids[1]]);
+    store.getState().toggleQuestionSelected(ids[0]);
+    expect(store.getState().selectedQuestionIds).toEqual([ids[1]]);
+
+    store.getState().selectAllQuestions();
+    expect(store.getState().selectedQuestionIds).toHaveLength(3);
+    store.getState().clearQuestionSelection();
+    expect(store.getState().selectedQuestionIds).toHaveLength(0);
+    expect((await repo.listBundles()).length).toBe(before);
+  });
+
+  it('导出勾选题：只含勾选项、不带星数与错题历史', async () => {
+    const { store } = await makeHarness(3);
+    const ids = store.getState().questions.map((b) => b.question.id);
+    store.getState().toggleQuestionSelected(ids[0]);
+    const result = await store.getState().exportSelectedTransfer();
+
+    expect(result.count).toBe(1);
+    const parsed = JSON.parse(result.json) as TransferPackage;
+    expect(parsed.questions.map((q) => q.id)).toEqual([ids[0]]);
+    expect(result.json).not.toContain('wrongCount');
+    expect(result.json).not.toContain('stars');
+    expect(result.filename).toMatch(/^cuojian-transfer-\d{8}-\d{4}\.json$/);
+  });
+
+  it('没有勾选时导出报错，不会产出空包', async () => {
+    const { store } = await makeHarness(2);
+    await expect(store.getState().exportSelectedTransfer()).rejects.toThrow('先在题库里勾选');
+  });
+
+  it('接收题目包：按 id 去重合并，新题卡片从 0 星开始、历史不复制', async () => {
+    const { repo, store } = await makeHarness(2);
+    const existingId = store.getState().questions[0].question.id;
+    const existingBefore = bundleOf(store, existingId);
+
+    const mixed: TransferPackage = incomingPackage('incoming-1', '外部题');
+    // 同一包里再塞一道本机已有的题，模拟「两边有重叠」
+    mixed.questions.push({
+      ...incomingPackage(existingId, existingBefore.question.stem).questions[0],
+    });
+
+    const result = await store.getState().importTransferPackage(mixed);
+    expect(result).toEqual({ added: 1, skipped: 1 });
+
+    const incoming = bundleOf(store, 'incoming-1');
+    expect(incoming.question.stem).toBe('外部题');
+    expect(incoming.card.stars).toBe(0);
+    expect(incoming.card.wrongCount).toBe(0);
+    expect(await repo.listAttempts('incoming-1')).toHaveLength(0);
+    // 本机同 id 的题保持原样
+    const existingAfter = bundleOf(store, existingId);
+    expect(existingAfter.card.wrongCount).toBe(existingBefore.card.wrongCount);
+  });
+
+  it('重复导入同一包：第二次新增 0、全部跳过', async () => {
+    const { store } = await makeHarness(1);
+    const pkg = incomingPackage('incoming-2', '再传一次');
+    await store.getState().importTransferPackage(pkg);
+    const second = await store.getState().importTransferPackage(pkg);
+    expect(second).toEqual({ added: 0, skipped: 1 });
+    expect(store.getState().questions.filter((b) => b.question.id === 'incoming-2')).toHaveLength(1);
+  });
+
+  it('非法包直接拒绝，题库不变', async () => {
+    const { repo, store } = await makeHarness(1);
+    const broken = { ...incomingPackage('incoming-3', '坏包'), version: 99 } as TransferPackage;
+    await expect(store.getState().importTransferPackage(broken)).rejects.toThrow();
+    expect((await repo.listBundles()).length).toBe(1);
+  });
+});
+

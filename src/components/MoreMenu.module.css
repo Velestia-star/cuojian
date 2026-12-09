@@ -125,3 +125,13 @@
     transform: translateY(0) scale(1);
   }
 }
+
+.item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 文件选择框只作为触发器，不上屏 */
+.file {
+  display: none;
+}

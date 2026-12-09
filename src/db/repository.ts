@@ -5,6 +5,7 @@ import type {
   RoundState,
 } from '../types';
 import type { BackupTables } from './backupTypes';
+import type { TransferPackage } from './transferTypes';
 
 export interface AttemptRecord {
   questionId: string;
@@ -57,6 +58,16 @@ export interface Repository {
   /** 杂项设置读写；round 不走这里（它有 saveRound/loadRound 的专用语义） */
   getSetting(key: string): Promise<string | null>;
   putSetting(key: string, value: string): Promise<void>;
+
+  /**
+   * 互传：把另一台设备发来的题目合并进本机。
+   * 按题目 id 去重，已存在的题整题跳过（不覆盖本机数据）；新题的卡片状态从 0 开始。
+   * 不碰 attempt / session / 当前队列（R11/R12 不受影响）。
+   */
+  mergeTransferQuestions(
+    pkg: TransferPackage,
+    now: number,
+  ): Promise<{ added: number; skipped: number }>;
 }
 
 /** 主题、上次导出时间这类杂项都放 setting 表，不新建表。 */

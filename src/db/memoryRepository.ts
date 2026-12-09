@@ -13,6 +13,7 @@ import type {
   SettingRow,
 } from '../types';
 import { assertTablesIntegrity, type BackupTables } from './backupTypes';
+import { validateTransferPackage, type TransferPackage } from './transferTypes';
 import type { TagRow } from './db';
 import { SETTING_KEYS, type AttemptRecord, type Repository } from './repository';
 
@@ -272,6 +273,68 @@ export class MemoryRepository implements Repository {
       return;
     }
     this.settings.set(key, value);
+  }
+
+  async mergeTransferQuestions(
+    pkg: TransferPackage,
+    now: number,
+  ): Promise<{ added: number; skipped: number }> {
+    const checked = validateTransferPackage(pkg);
+    const fresh = checked.questions.filter((q) => !this.questions.has(q.id));
+    for (const q of fresh) {
+      this.questions.set(q.id, {
+        id: q.id,
+        kind: q.kind,
+        stem: q.stem,
+        explanation: q.explanation,
+        subject: q.subject,
+        difficulty: q.difficulty,
+        multi: q.kind === 'choice' ? q.multi : false,
+        shuffleLocked: q.shuffleLocked,
+        blankStrict: q.blankStrict,
+        ignoreCase: q.ignoreCase,
+        revision: 1,
+        archivedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      });
+      this.options.set(
+        q.id,
+        q.kind === 'choice'
+          ? q.options.map((option, index) => ({
+              id: `${q.id}-o${index + 1}`,
+              questionId: q.id,
+              ord: option.ord,
+              text: option.text,
+              isCorrect: option.isCorrect,
+              positional: option.positional,
+              deletedAt: null,
+            }))
+          : [],
+      );
+      this.blanks.set(
+        q.id,
+        q.kind === 'blank'
+          ? q.blanks.flatMap((blank) =>
+              blank.accepts.map((text, index) => ({
+                id: `${q.id}-b${blank.blankIndex + 1}-a${index + 1}`,
+                questionId: q.id,
+                blankIndex: blank.blankIndex,
+                text,
+              })),
+            )
+          : [],
+      );
+      this.cards.set(q.id, {
+        questionId: q.id,
+        wrongCount: 0,
+        stars: 0,
+        lastResult: null,
+        lastSeenAt: null,
+        inQueue: true,
+      });
+    }
+    return { added: fresh.length, skipped: checked.questions.length - fresh.length };
   }
 
   private bundleOf(q: QuestionRow): QuestionBundle {
