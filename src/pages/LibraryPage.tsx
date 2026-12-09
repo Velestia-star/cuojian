@@ -21,6 +21,10 @@ export function LibraryPage() {
   const startPractice = useAppStore((s) => s.startPractice);
   const archiveQuestion = useAppStore((s) => s.archiveQuestion);
   const restoreQuestion = useAppStore((s) => s.restoreQuestion);
+  const selectedIds = useAppStore((s) => s.selectedQuestionIds);
+  const toggleQuestionSelected = useAppStore((s) => s.toggleQuestionSelected);
+  const selectAllQuestions = useAppStore((s) => s.selectAllQuestions);
+  const clearQuestionSelection = useAppStore((s) => s.clearQuestionSelection);
   const navigate = useNavigate();
 
   const [filter, setFilter] = useState<PracticeFilter>(DEFAULT_PRACTICE_FILTER);
@@ -94,12 +98,43 @@ export function LibraryPage() {
         onChange={setFilter}
       />
 
+      <div className={styles.selectBar}>
+        <span className={styles.selectInfo}>已勾选 {selectedIds.length} 题</span>
+        <div className={styles.selectActions}>
+          <button type="button" className="btn btnGhost" onClick={selectAllQuestions}>
+            全选
+          </button>
+          <button
+            type="button"
+            className="btn btnGhost"
+            disabled={selectedIds.length === 0}
+            onClick={clearQuestionSelection}
+          >
+            清除
+          </button>
+        </div>
+      </div>
+
       <ul className={styles.list}>
         {questions.map(({ question, options, blanks, card }) => {
           const isArchived = question.archivedAt !== null;
+          const isSelected = selectedIds.includes(question.id);
           return (
-            <li key={question.id} className={`${styles.item} ${isArchived ? styles.itemArchived : ''}`}>
+            <li
+              key={question.id}
+              className={`${styles.item} ${isArchived ? styles.itemArchived : ''} ${
+                isSelected ? styles.itemSelected : ''
+              }`}
+            >
               <div className={styles.head}>
+                <label className={styles.pick}>
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleQuestionSelected(question.id)}
+                    aria-label={`勾选题：${question.stem.slice(0, 20)}`}
+                  />
+                </label>
                 <span className={styles.kind}>
                   {question.kind === 'choice' ? '选择' : '填空'}
                 </span>

@@ -11,6 +11,7 @@ import type {
 } from '../types';
 import { db } from './db';
 import { assertTablesIntegrity, type BackupTables } from './backupTypes';
+import { validateTransferPackage, type TransferPackage } from './transferTypes';
 import { SETTING_KEYS, type AttemptRecord, type Repository } from './repository';
 
 const newId = (): string => crypto.randomUUID();
@@ -314,6 +315,87 @@ export class DexieRepository implements Repository {
 
   async putSetting(key: string, value: string): Promise<void> {
     await db.setting.put({ key, value });
+  }
+
+  async mergeTransferQuestions(
+    pkg: TransferPackage,
+    now: number,
+  ): Promise<{ added: number; skipped: number }> {
+    // 外部文件不可信：写库前再校验一次，失败直接抛给调用方，库一个字节都不碰
+    const checked = validateTransferPackage(pkg);
+    const existing = await db.question.bulkGet(checked.questions.map((q) => q.id));
+    const existingIds = new Set(
+      existing.filter((row): row is QuestionRow => row !== undefined).map((row) => row.id),
+    );
+    const fresh = checked.questions.filter((q) => !existingIds.has(q.id));
+    if (fresh.length === 0) {
+      return { added: 0, skipped: checked.questions.length };
+    }
+
+    const questions: QuestionRow[] = [];
+    const options: OptionRow[] = [];
+    const answers: BlankAnswerRow[] = [];
+    const cards: CardRow[] = [];
+    for (const q of fresh) {
+      questions.push({
+        id: q.id,
+        kind: q.kind,
+        stem: q.stem,
+        explanation: q.explanation,
+        subject: q.subject,
+        difficulty: q.difficulty,
+        multi: q.kind === 'choice' ? q.multi : false,
+        shuffleLocked: q.shuffleLocked,
+        blankStrict: q.blankStrict,
+        ignoreCase: q.ignoreCase,
+        // 互传只带题目本身：版本从 1 起、按新题落库；题号保留，用于对方再次导入时去重
+        revision: 1,
+        archivedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      });
+      if (q.kind === 'choice') {
+        q.options.forEach((option, index) => {
+          // 选项 id 按题目 id 重新派生：不信任外部 id，杜绝跨题撞主键
+          options.push({
+            id: `${q.id}-o${index + 1}`,
+            questionId: q.id,
+            ord: option.ord,
+            text: option.text,
+            isCorrect: option.isCorrect,
+            positional: option.positional,
+            deletedAt: null,
+          });
+        });
+      } else {
+        for (const blank of q.blanks) {
+          blank.accepts.forEach((text, index) => {
+            answers.push({
+              id: `${q.id}-b${blank.blankIndex + 1}-a${index + 1}`,
+              questionId: q.id,
+              blankIndex: blank.blankIndex,
+              text,
+            });
+          });
+        }
+      }
+      cards.push({
+        questionId: q.id,
+        wrongCount: 0,
+        stars: 0,
+        lastResult: null,
+        lastSeenAt: null,
+        inQueue: true,
+      });
+    }
+
+    await db.transaction('rw', [db.question, db.option, db.answer, db.card], async () => {
+      await db.question.bulkAdd(questions);
+      if (options.length > 0) await db.option.bulkAdd(options);
+      if (answers.length > 0) await db.answer.bulkAdd(answers);
+      await db.card.bulkAdd(cards);
+    });
+    return { added: fresh.length, skipped: checked.questions.length - fresh.length };
   }
 }
 

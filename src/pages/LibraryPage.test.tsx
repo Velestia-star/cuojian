@@ -57,6 +57,10 @@ const h = vi.hoisted(() => {
       startPractice: vi.fn<(filter?: PracticeFilter) => Promise<boolean>>(),
       archiveQuestion: vi.fn<(questionId: string) => Promise<void>>(),
       restoreQuestion: vi.fn<(questionId: string) => Promise<void>>(),
+      selectedQuestionIds: [] as string[],
+      toggleQuestionSelected: vi.fn<(questionId: string) => void>(),
+      selectAllQuestions: vi.fn<() => void>(),
+      clearQuestionSelection: vi.fn<() => void>(),
     },
   };
 });
@@ -102,9 +106,38 @@ beforeEach(() => {
   h.state.archiveQuestion.mockResolvedValue(undefined);
   h.state.restoreQuestion.mockReset();
   h.state.restoreQuestion.mockResolvedValue(undefined);
+  h.state.selectedQuestionIds = [];
+  h.state.toggleQuestionSelected.mockReset();
+  h.state.selectAllQuestions.mockReset();
+  h.state.clearQuestionSelection.mockReset();
 });
 
 afterEach(cleanup);
+
+describe('题库勾选（互传用）', () => {
+  it('显示已勾选数量，点勾选框把题目 id 交给 toggle', async () => {
+    h.state.questions = [h.bundleOf('q1', '数学'), h.bundleOf('q2', null)];
+    const user = userEvent.setup();
+
+    renderLibrary();
+    expect(screen.getByText('已勾选 0 题')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('checkbox', { name: /勾选题/ })[0]);
+    expect(h.state.toggleQuestionSelected).toHaveBeenCalledWith('q1');
+  });
+
+  it('全选与清除按钮分别调用 store 动作', async () => {
+    h.state.questions = [h.bundleOf('q1', '数学'), h.bundleOf('q2', null)];
+    const user = userEvent.setup();
+
+    renderLibrary();
+    await user.click(screen.getByRole('button', { name: '全选' }));
+    expect(h.state.selectAllQuestions).toHaveBeenCalledTimes(1);
+
+    const clear = screen.getByRole('button', { name: '清除' });
+    expect(clear).toBeDisabled();
+  });
+});
 
 describe('题库页出题筛选', () => {
   it('没有可恢复的一轮：显示「开始练习」，默认全池可用', () => {
