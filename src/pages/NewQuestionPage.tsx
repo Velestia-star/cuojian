@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../app/useAppStore';
 import { BlankEditor } from '../components/BlankEditor';
 import { ChoiceOptionEditor, type OptionDraft } from '../components/ChoiceOptionEditor';
+import { ArrowLeftIcon } from '../components/Icons';
 import { isPositionalLabel } from '../core/positional';
 import type { NewQuestionInput, QuestionKind } from '../types';
 import styles from './NewQuestionPage.module.css';
@@ -99,110 +100,148 @@ export function NewQuestionPage() {
 
   return (
     <form className={styles.wrap} onSubmit={(e) => void submit(e)}>
-      <div className={styles.head}>
-        <h1 className={styles.title}>录入错题</h1>
+      <header className={styles.head}>
+        <div className={styles.headText}>
+          <span className="eyebrow">New Entry · 新题笺</span>
+          <h1 className={styles.title}>录入错题</h1>
+          <p className={styles.sub}>把题目原文抄进来。选项只保存身份，不保存 A/B/C。</p>
+        </div>
         <button
           type="button"
-          className="btn btnGhost"
+          className={`btn btnGhost ${styles.back}`}
           onClick={() => navigate('/')}
           disabled={saving}
         >
+          <ArrowLeftIcon size={16} />
           返回题库
         </button>
-      </div>
+      </header>
 
-      <div className={styles.switch} role="tablist" aria-label="题型">
-        {(['choice', 'blank'] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={kind === value}
-            className={`${styles.tab} ${kind === value ? styles.tabOn : ''}`}
-            onClick={() => setKind(value)}
-          >
-            {value === 'choice' ? '选择题' : '填空题'}
-          </button>
-        ))}
-      </div>
+      <div className={`glass ${styles.panel}`}>
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <span className={styles.step}>01</span>
+            <h2 className={styles.sectionTitle}>题型</h2>
+            <span className={styles.sectionHint}>选择题或填空题</span>
+          </div>
+          <div className={styles.switch} role="tablist" aria-label="题型">
+            {(['choice', 'blank'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={kind === value}
+                className={`${styles.tab} ${kind === value ? styles.tabOn : ''}`}
+                onClick={() => setKind(value)}
+              >
+                {value === 'choice' ? '选择题' : '填空题'}
+              </button>
+            ))}
+          </div>
+        </section>
 
-      <label className={styles.field}>
-        <span className={styles.label}>题干</span>
-        <textarea
-          className="textarea"
-          value={stem}
-          placeholder="把题目原文抄进来，不要写选项字母"
-          onChange={(e) => setStem(e.target.value)}
-        />
-      </label>
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <span className={styles.step}>02</span>
+            <h2 className={styles.sectionTitle}>题干</h2>
+            <span className={styles.sectionHint}>不要写选项字母</span>
+          </div>
+          <label className={styles.field}>
+            <span className={styles.label}>题目原文</span>
+            <textarea
+              className={`textarea ${styles.stemInput}`}
+              value={stem}
+              placeholder="把题目原文抄进来，不要写选项字母"
+              onChange={(e) => setStem(e.target.value)}
+            />
+          </label>
+        </section>
 
-      {kind === 'choice' ? (
-        <section className={styles.field}>
-          <span className={styles.label}>选项</span>
-          <ChoiceOptionEditor
-            options={options}
-            multi={multi}
-            onChange={setOptions}
-            disabled={saving}
-          />
-          <label className={styles.inline}>
-            <input
-              type="checkbox"
-              checked={multi}
+        {kind === 'choice' ? (
+          <section className={styles.section}>
+            <div className={styles.sectionHead}>
+              <span className={styles.step}>03</span>
+              <h2 className={styles.sectionTitle}>选项</h2>
+              <span className={styles.sectionHint}>2–8 个 · 点左侧字母标记正确</span>
+            </div>
+            <ChoiceOptionEditor
+              options={options}
+              multi={multi}
+              onChange={setOptions}
               disabled={saving}
-              onChange={(e) => setMulti(e.target.checked)}
             />
-            多选
-          </label>
-          <label className={styles.inline}>
-            <input
-              type="checkbox"
-              checked={manualLock || positionalHit}
-              disabled={saving || positionalHit}
-              onChange={(e) => setManualLock(e.target.checked)}
+            <div className={styles.toggles}>
+              <label className={styles.inline}>
+                <input
+                  type="checkbox"
+                  checked={multi}
+                  disabled={saving}
+                  onChange={(e) => setMulti(e.target.checked)}
+                />
+                多选
+              </label>
+              <label className={styles.inline}>
+                <input
+                  type="checkbox"
+                  checked={manualLock || positionalHit}
+                  disabled={saving || positionalHit}
+                  onChange={(e) => setManualLock(e.target.checked)}
+                />
+                打乱时锁定选项顺序
+              </label>
+              {positionalHit ? (
+                <span className={styles.warn}>
+                  检测到「以上都对」这类位置相关选项，已自动锁定
+                </span>
+              ) : null}
+            </div>
+          </section>
+        ) : (
+          <section className={styles.section}>
+            <div className={styles.sectionHead}>
+              <span className={styles.step}>03</span>
+              <h2 className={styles.sectionTitle}>答案</h2>
+              <span className={styles.sectionHint}>每空一组，每行一种写法</span>
+            </div>
+            <BlankEditor
+              blanks={blanks}
+              strict={strict}
+              ignoreCase={ignoreCase}
+              disabled={saving}
+              onBlanksChange={setBlanks}
+              onStrictChange={setStrict}
+              onIgnoreCaseChange={setIgnoreCase}
             />
-            打乱时锁定选项顺序
-            {positionalHit ? (
-              <span className={styles.warn}>
-                检测到「以上都对」这类位置相关选项，已自动锁定
-              </span>
-            ) : null}
-          </label>
-        </section>
-      ) : (
-        <section className={styles.field}>
-          <span className={styles.label}>答案</span>
-          <BlankEditor
-            blanks={blanks}
-            strict={strict}
-            ignoreCase={ignoreCase}
-            disabled={saving}
-            onBlanksChange={setBlanks}
-            onStrictChange={setStrict}
-            onIgnoreCaseChange={setIgnoreCase}
-          />
-        </section>
-      )}
+          </section>
+        )}
 
-      <div className={styles.row}>
-        <label className={styles.field}>
-          <span className={styles.label}>学科（可选）</span>
-          <input
-            className="input"
-            value={subject}
-            placeholder="数学 / 英语 / 法规"
-            onChange={(e) => setSubject(e.target.value)}
-          />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>解析（可选）</span>
-          <input
-            className="input"
-            value={explanation}
-            placeholder="写结论，不要写「选 A」"
-            onChange={(e) => setExplanation(e.target.value)}
-          />
-        </label>
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <span className={styles.step}>04</span>
+            <h2 className={styles.sectionTitle}>补充</h2>
+            <span className={styles.sectionHint}>都可以留空</span>
+          </div>
+          <div className={styles.row}>
+            <label className={styles.field}>
+              <span className={styles.label}>学科</span>
+              <input
+                className="input"
+                value={subject}
+                placeholder="数学 / 英语 / 法规"
+                onChange={(e) => setSubject(e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span className={styles.label}>解析</span>
+              <input
+                className="input"
+                value={explanation}
+                placeholder="写结论，不要写「选 A」"
+                onChange={(e) => setExplanation(e.target.value)}
+              />
+            </label>
+          </div>
+        </section>
       </div>
 
       {error ? (
@@ -211,8 +250,8 @@ export function NewQuestionPage() {
         </p>
       ) : null}
 
-      <div className={styles.footer}>
-        <span className="hint">
+      <div className={`glass ${styles.footer}`}>
+        <span className={styles.footerHint}>
           答案按选项身份保存，不存 A/B/C；打乱顺序不会影响判分。
         </span>
         <button type="submit" className="btn btnPrimary" disabled={saving}>

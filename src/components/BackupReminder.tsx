@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../app/useAppStore';
+import { ShieldIcon } from './Icons';
 import styles from './BackupReminder.module.css';
 
 /**
@@ -16,14 +17,15 @@ export function BackupReminder() {
   if (!backupDue || dismissed) return null;
 
   return (
-    <div className={styles.bar} role="status">
+    <div className={`glass ${styles.bar}`} role="status">
+      <span className={styles.icon} aria-hidden="true">
+        <ShieldIcon size={17} />
+      </span>
       <span className={styles.text}>
         <span className={styles.title}>
           {backupDays === null ? '还没有导出过备份' : `已经 ${backupDays} 天没有备份`}
         </span>
-        <span className={styles.hint}>
-          清浏览器数据会连题库一起清掉，导一份 JSON 存到本机最稳。
-        </span>
+        <span className={styles.hint}>清浏览器数据会连题库一起清掉，导一份 JSON 存到本机最稳。</span>
       </span>
       <span className={styles.actions}>
         <Link to="/backup" className={styles.go}>

@@ -1,5 +1,6 @@
 import { optionLetters } from '../core/shuffle';
 import type { OptionRow } from '../types';
+import { CheckIcon, CrossIcon } from './Icons';
 import styles from './OptionList.module.css';
 
 interface Props {
@@ -52,6 +53,15 @@ export function OptionList({
           >
             <span className={styles.letter}>{letters[index] ?? '?'}</span>
             <span className={styles.text}>{option.text}</span>
+            {isRight ? (
+              <span className={styles.result} data-state="right" aria-hidden="true">
+                <CheckIcon size={14} />
+              </span>
+            ) : isWrongPick ? (
+              <span className={styles.result} data-state="wrong" aria-hidden="true">
+                <CrossIcon size={13} />
+              </span>
+            ) : null}
           </button>
         );
       })}

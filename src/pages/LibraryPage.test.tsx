@@ -80,15 +80,20 @@ function roundOf(): RoundState {
   };
 }
 
-function renderLibrary() {
-  return render(
+/** 同一个页面结构：rerender 时原样传回去，React 才会复用同一个 LibraryPage 实例、保住 filter state */
+function pageElement() {
+  return (
     <MemoryRouter initialEntries={['/']}>
       <Routes>
         <Route path="/" element={<LibraryPage />} />
         <Route path="/practice" element={<div>练习页占位</div>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderLibrary() {
+  return render(pageElement());
 }
 
 beforeEach(() => {
@@ -222,5 +227,36 @@ describe('题库页出题筛选', () => {
       .getAllByRole('option')
       .map((option) => option.textContent);
     expect(options).toEqual(['全部学科', '数学', '英语']);
+  });
+
+  it('选中的学科被划空：下拉回落「全部学科」，命中与开始都用回落后的筛选', async () => {
+    h.state.questions = [h.bundleOf('q1', '数学', 0), h.bundleOf('q2', '英语', 0)];
+    const user = userEvent.setup();
+
+    const view = renderLibrary();
+    await user.selectOptions(screen.getByRole('combobox', { name: /学科/ }), '数学');
+    expect(screen.getByText('命中 1 题')).toBeInTheDocument();
+
+    // 模拟「数学」最后一题被划去：直接换掉假状态的 questions 再重渲染。
+    // 刻意不用 mock 的 archiveQuestion 改状态（它不碰 state），要覆盖的是「题库变了但 filter 没变」
+    h.state.questions = [h.bundleOf('q1', '数学', 0, 1), h.bundleOf('q2', '英语', 0)];
+    view.rerender(pageElement());
+
+    // 学科选项里已没有「数学」：受控 select 回落到首项「全部学科」
+    expect(screen.getByRole('combobox', { name: /学科/ })).toHaveValue('');
+    // 失效学科不再参与过滤：不再提示「当前筛选下没有题」，开始按钮可用
+    expect(screen.queryByText('命中 1 题')).toBeNull();
+    expect(screen.queryByText('当前筛选下没有题')).toBeNull();
+    const start = screen.getByRole('button', { name: '开始练习' });
+    expect(start).toBeEnabled();
+
+    await user.click(start);
+    await waitFor(() => expect(h.state.startPractice).toHaveBeenCalledTimes(1));
+    // 开轮拿到的也是回落后的筛选：失效学科不再参与入池
+    expect(h.state.startPractice).toHaveBeenCalledWith({
+      onlyWrong: false,
+      subject: null,
+      minStars: null,
+    });
   });
 });

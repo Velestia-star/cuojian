@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { UNDO_WINDOW_MS } from '../app/store';
+import { RestoreIcon } from './Icons';
 import styles from './UndoToast.module.css';
 
 interface Props {
@@ -22,8 +23,10 @@ export function UndoToast({ label, expiresAt, onUndo, onExpire }: Props) {
     <div className={styles.toast} role="status" aria-live="polite">
       <span className={styles.label}>已划去「{label}」</span>
       <button type="button" className={styles.undo} onClick={onUndo}>
+        <RestoreIcon size={14} />
         撤销
       </button>
+      <span className={styles.progress} aria-hidden="true" />
     </div>
   );
 }

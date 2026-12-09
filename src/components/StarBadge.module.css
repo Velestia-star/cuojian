@@ -1,19 +1,25 @@
 .stars {
-  color: var(--gold);
-  font-size: 13px;
-  letter-spacing: 1px;
+  color: var(--amber);
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  line-height: 1;
   white-space: nowrap;
 }
 
 .empty {
-  color: var(--line);
+  color: color-mix(in srgb, var(--ink) 17%, transparent);
 }
 
 .none {
-  color: var(--muted);
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 1px 8px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }

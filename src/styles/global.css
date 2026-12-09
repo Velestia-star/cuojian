@@ -1,41 +1,118 @@
+/* ==========================================================================
+   错笺 CuoJian · 设计令牌
+   Claude 暖纸 × 液态玻璃 × 莫奈晨光
+   ========================================================================== */
+
 :root {
-  --bg: #f7f6f2;
-  --card: #ffffff;
-  --ink: #1b1c1e;
-  --muted: #6b6d73;
-  --line: #e6e4de;
-  --accent: #0e6b58;
-  --accent-soft: #e6f1ed;
-  /* 落在 accent 底色上的文字色：浅色主题用白字，深色主题用深字 */
-  --accent-ink: #ffffff;
-  --wrong: #b3261e;
-  --wrong-soft: #fbeae8;
-  --right: #0e6b58;
-  --right-soft: #e6f1ed;
-  --gold: #b8860b;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+  /* 纸与墨 */
+  --bg: #f7f2e8;
+  --bg-soft: #fbf7ef;
+  --bg-deep: #efe7d9;
+  --surface: rgba(255, 253, 248, 0.62);
+  --surface-strong: rgba(255, 254, 250, 0.82);
+  --card: rgba(255, 255, 255, 0.68);
+  --card-solid: #fffdf8;
+  --ink: #141413;
+  --ink-soft: #2f2c27;
+  --muted: #736d63;
+  --faint: #a49c8f;
+  --line: rgba(20, 20, 19, 0.09);
+  --line-strong: rgba(20, 20, 19, 0.16);
+  --cream: #f0eee6;
+
+  /* 品牌与语义色 */
+  --accent: #d97757;
+  --accent-strong: #bd5c3b;
+  --accent-soft: rgba(217, 119, 87, 0.13);
+  --accent-ink: #2a140d;
+  --sage: #768a62;
+  --sage-strong: #5b7049;
+  --sage-soft: rgba(118, 138, 98, 0.14);
+  --amber: #d97706;
+  --amber-strong: #b45f05;
+  --amber-soft: rgba(217, 119, 6, 0.12);
+  --wrong: #b53333;
+  --wrong-strong: #972626;
+  --wrong-soft: rgba(181, 51, 51, 0.09);
+  --right: var(--sage);
+  --right-soft: var(--sage-soft);
+  --gold: var(--amber-strong);
+
+  /* 液态玻璃 */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.55);
+  --glass-highlight: inset 0 0 0 1px rgba(240, 238, 230, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0 rgba(90, 70, 50, 0.045);
+  --glass-blur: 16px;
+
+  /* 形状与阴影 */
+  --radius-sm: 12px;
+  --radius: 18px;
+  --radius-lg: 26px;
+  --shadow: 0 1px 1px rgba(64, 48, 32, 0.03), 0 10px 30px rgba(64, 48, 32, 0.06);
+  --shadow-lg: 0 24px 70px rgba(64, 48, 32, 0.13);
+
+  /* 字体 */
+  --font-serif: 'Anthropic Serif', 'Iowan Old Style', 'Palatino Linotype',
+    'Source Han Serif SC', 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun',
+    Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI',
+    'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'Anthropic Mono', 'SFMono-Regular', 'Cascadia Code', Consolas,
+    'Liberation Mono', Menlo, monospace;
+
+  --page-max: 1120px;
   color-scheme: light;
 }
 
-/* 深色主题：只换变量，组件一律引用变量，所以不需要给每个组件写两套样式 */
+/* 深色主题：同一套变量，换成夜里的暖墨与陶土 */
 :root[data-theme='dark'] {
-  --bg: #121316;
-  --card: #1a1c20;
-  --ink: #e8e9ec;
-  --muted: #9a9ca4;
-  --line: #2b2e35;
-  --accent: #5fd3b6;
-  --accent-soft: #16302a;
-  --accent-ink: #07211b;
-  --wrong: #f08a8a;
-  --wrong-soft: #2f1d1d;
-  --right: #5fd3b6;
-  --right-soft: #16302a;
-  --gold: #e5b454;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --bg: #141413;
+  --bg-soft: #191816;
+  --bg-deep: #0e0e0d;
+  --surface: rgba(37, 37, 35, 0.58);
+  --surface-strong: rgba(37, 37, 35, 0.82);
+  --card: rgba(37, 37, 35, 0.66);
+  --card-solid: #222220;
+  --ink: #f5f0e6;
+  --ink-soft: #e6dfd3;
+  --muted: #a59d90;
+  --faint: #776f64;
+  --line: rgba(240, 238, 230, 0.1);
+  --line-strong: rgba(240, 238, 230, 0.18);
+  --cream: #30302e;
+
+  --accent: #e08a67;
+  --accent-strong: #f0a184;
+  --accent-soft: rgba(217, 119, 87, 0.18);
+  --accent-ink: #1b1210;
+  --sage: #a3b58d;
+  --sage-strong: #bfd0aa;
+  --sage-soft: rgba(163, 181, 141, 0.14);
+  --amber: #e9a23b;
+  --amber-strong: #f0b45f;
+  --amber-soft: rgba(233, 162, 59, 0.13);
+  --wrong: #e08884;
+  --wrong-strong: #f0a4a0;
+  --wrong-soft: rgba(181, 51, 51, 0.18);
+  --right: var(--sage);
+  --right-soft: var(--sage-soft);
+  --gold: var(--amber-strong);
+
+  --glass-bg: rgba(37, 37, 35, 0.58);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-highlight: inset 0 0 0 1px rgba(48, 48, 46, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  --shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 12px 34px rgba(0, 0, 0, 0.26);
+  --shadow-lg: 0 28px 80px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
+
+/* ==========================================================================
+   基底
+   ========================================================================== */
 
 *,
 *::before,
@@ -43,19 +120,66 @@
   box-sizing: border-box;
 }
 
-html,
-body,
-#root {
+html {
   height: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
+  min-height: 100%;
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(
+      1100px 760px at 6% -14%,
+      rgba(243, 226, 203, 0.9) 0%,
+      transparent 58%
+    ),
+    radial-gradient(980px 720px at 102% -2%, rgba(246, 223, 211, 0.8) 0%, transparent 56%),
+    radial-gradient(900px 700px at 50% 108%, rgba(231, 232, 207, 0.55) 0%, transparent 60%);
   color: var(--ink);
-  font: 16px/1.7 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei',
-    'PingFang SC', 'Noto Sans SC', sans-serif;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+:root[data-theme='dark'] body {
+  background-image: radial-gradient(
+      1100px 760px at 4% -14%,
+      rgba(84, 49, 35, 0.38) 0%,
+      transparent 60%
+    ),
+    radial-gradient(1000px 720px at 104% -4%, rgba(83, 59, 32, 0.28) 0%, transparent 58%),
+    radial-gradient(900px 760px at 50% 112%, rgba(48, 59, 40, 0.32) 0%, transparent 62%);
+}
+
+#root {
+  min-height: 100%;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.18;
 }
 
 button,
@@ -67,39 +191,86 @@ select {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-strong);
   text-decoration: none;
 }
 
-h1,
-h2,
-h3,
-p {
-  margin: 0;
+strong {
+  font-weight: 650;
 }
 
-/* 通用按钮：全站统一尺寸，避免每个页面自己搓一套 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* 细滚动条，别在玻璃上留一条系统灰 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+}
+
+/* ==========================================================================
+   液态玻璃
+   ========================================================================== */
+
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow), var(--glass-highlight);
+}
+
+/* 给不支持 backdrop-filter 的浏览器留一层足够实的底，文字不会糊进背景 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: color-mix(in srgb, var(--bg-soft) 92%, var(--card-solid));
+  }
+}
+
+/* ==========================================================================
+   通用控件
+   ========================================================================== */
+
 .btn {
   appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--ink);
-  border-radius: 10px;
-  padding: 9px 14px;
-  /* 触摸目标下限：44px 是 iOS HIG / WCAG 2.5.5 的常用口径，只在视觉上撑高，不改字号 */
+  gap: 8px;
   min-height: 44px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  padding: 10px 17px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-strong);
+  color: var(--ink);
+  box-shadow: 0 1px 1px rgba(64, 48, 32, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
   white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--accent-strong);
+  box-shadow: 0 8px 20px rgba(64, 48, 32, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .btn:disabled {
@@ -108,48 +279,151 @@ p {
 }
 
 .btnPrimary {
-  background: var(--accent);
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 80%, #000 6%);
+  background: linear-gradient(135deg, #e58d6d 0%, var(--accent) 52%, #c96645 100%);
   color: var(--accent-ink);
+  box-shadow: 0 10px 24px rgba(166, 77, 49, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 86%, #000);
-  border-color: color-mix(in srgb, var(--accent) 86%, #000);
   color: var(--accent-ink);
+  border-color: var(--accent-strong);
+  box-shadow: 0 12px 28px rgba(166, 77, 49, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  filter: brightness(1.025);
 }
 
 .btnGhost {
+  border-color: transparent;
   background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.btnGhost:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent-strong);
+  box-shadow: none;
 }
 
 .input,
-.textarea {
+.textarea,
+.select {
   width: 100%;
+  min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-strong);
+  padding: 10px 13px;
+  color: var(--ink);
   outline: none;
+  box-shadow: inset 0 1px 2px rgba(64, 48, 32, 0.035);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--faint);
+}
+
+.input:hover,
+.textarea:hover,
+.select:hover {
+  border-color: var(--line-strong);
 }
 
 .input:focus,
-.textarea:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+.textarea:focus,
+.select:focus {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+  box-shadow: 0 0 0 4px var(--accent-soft),
+    inset 0 1px 2px rgba(64, 48, 32, 0.035);
 }
 
 .textarea {
   resize: vertical;
-  min-height: 88px;
+  min-height: 96px;
+  line-height: 1.7;
+}
+
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' fill='none' stroke='%23736d63' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  cursor: pointer;
+}
+
+:root[data-theme='dark'] .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' fill='none' stroke='%23a59d90' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .hint {
   color: var(--muted);
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .danger {
   color: var(--wrong);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 小标签，用来做 eyebrow / mono 印章 */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: '';
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

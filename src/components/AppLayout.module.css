@@ -1,98 +1,289 @@
 .shell {
+  position: relative;
+  isolation: isolate;
   min-height: 100%;
   display: flex;
   flex-direction: column;
 }
 
+/* --------------------------------------------------------------------------
+   顶部悬浮玻璃导航
+   -------------------------------------------------------------------------- */
+
 .header {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 40;
+  padding: 12px clamp(12px, 3.4vw, 28px) 0;
+  background: linear-gradient(
+    to bottom,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 62%, transparent) 58%,
+    transparent 100%
+  );
+}
+
+.headerBar {
+  width: 100%;
+  max-width: var(--page-max);
+  height: 64px;
+  margin: 0 auto;
+  padding: 0 12px 0 16px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 20px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  gap: 18px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   color: var(--ink);
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.01em;
+  flex: 0 0 auto;
+}
+
+.seal {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px 11px 11px 4px;
+  background: linear-gradient(145deg, #e99777 0%, var(--accent) 52%, #c35f3e 100%);
+  color: var(--accent-ink);
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 6px 14px rgba(166, 77, 49, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transform: rotate(-2deg);
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1;
+}
+
+.brandZh {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
 .brandEn {
   color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
   font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-}
-
-.dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 .nav {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
 }
 
 .link {
-  /* 导航是每个页面都能点的入口：撑到 44px 并用 inline-flex 让文字在框内居中 */
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 7px 12px;
-  border-radius: 9px;
+  min-height: 38px;
+  padding: 6px 15px;
+  border-radius: 999px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .link:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--surface-strong) 72%, transparent);
+  color: var(--ink);
 }
 
 .active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
+  background: var(--surface-strong);
+  color: var(--accent-strong);
+  font-weight: 650;
+  box-shadow: 0 2px 7px rgba(64, 48, 32, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.iconBtn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    color 0.18s ease,
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+
+.iconBtn:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--surface-strong);
+  color: var(--accent-strong);
+}
+
+/* 当前就在设置页：给齿轮一个和文字导航一致的选中态 */
+.iconBtnOn {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.moreWrap {
+  display: flex;
+  align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   主内容与页脚
+   -------------------------------------------------------------------------- */
 
 .main {
   flex: 1 1 auto;
   width: 100%;
-  max-width: 820px;
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: 22px 20px 48px;
+  padding: 26px clamp(16px, 3.4vw, 28px) 56px;
 }
 
 .footer {
-  padding: 18px 20px 26px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 12px;
+  display: flex;
+  justify-content: center;
+  padding: 0 20px 26px;
 }
 
-@media (max-width: 520px) {
+.footerInner {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+/* --------------------------------------------------------------------------
+   移动端玻璃底坞
+   -------------------------------------------------------------------------- */
+
+.dock {
+  display: none;
+}
+
+@media (max-width: 760px) {
   .header {
-    padding: 12px 14px;
+    padding: 8px 10px 0;
+  }
+
+  .headerBar {
+    height: 58px;
+    padding: 0 8px 0 12px;
+    gap: 10px;
+    border-radius: 18px;
+  }
+
+  .seal {
+    width: 33px;
+    height: 33px;
+    border-radius: 10px 10px 10px 4px;
+    font-size: 17px;
+  }
+
+  .brandZh {
+    font-size: 17.5px;
+  }
+
+  .brandEn {
+    font-size: 7.5px;
+    letter-spacing: 0.12em;
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .iconBtn {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
   }
 
   .main {
-    padding: 16px 14px 40px;
+    padding: 16px 14px calc(104px + env(safe-area-inset-bottom));
+  }
+
+  .footer {
+    display: none;
+  }
+
+  .dock {
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(360px, calc(100vw - 24px));
+    padding: 6px;
+    border-radius: 22px;
+    transform: translateX(-50%);
+    box-shadow: 0 18px 44px rgba(55, 39, 25, 0.17), var(--glass-highlight);
+  }
+
+  .dockLink {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 54px;
+    border-radius: 16px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 550;
+    letter-spacing: 0.04em;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+
+  .dockLink:active {
+    transform: scale(0.97);
+  }
+
+  .dockActive {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
   }
 }

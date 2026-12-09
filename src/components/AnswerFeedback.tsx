@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AnswerFeedback as Feedback } from '../app/store';
+import { CheckIcon, CrossIcon } from './Icons';
 import styles from './AnswerFeedback.module.css';
 
 interface Props {
@@ -9,26 +10,33 @@ interface Props {
 }
 
 export function AnswerFeedback({ feedback, children }: Props) {
-  const className = feedback.isCorrect ? styles.right : styles.wrong;
+  const tone = feedback.isCorrect ? styles.right : styles.wrong;
   return (
-    <div className={`${styles.banner} ${className}`} role="status" aria-live="polite">
+    <div
+      className={`${styles.banner} ${tone}`}
+      role="status"
+      aria-live="polite"
+      data-state={feedback.isCorrect ? 'right' : 'wrong'}
+    >
       <div className={styles.head}>
-        <strong>{feedback.isCorrect ? '答对了' : '答错了'}</strong>
-        {feedback.isCorrect ? null : (
-          <span className={styles.next}>马上出下一题</span>
-        )}
+        <span className={styles.badge} aria-hidden="true">
+          {feedback.isCorrect ? <CheckIcon size={15} /> : <CrossIcon size={14} />}
+        </span>
+        <strong className={styles.title}>{feedback.isCorrect ? '答对了' : '答错了'}</strong>
+        {feedback.isCorrect ? null : <span className={styles.next}>马上出下一题</span>}
       </div>
       <p className={styles.line}>
         <span className={styles.k}>正确答案</span>
-        {feedback.correctText}
+        <span className={styles.v}>{feedback.correctText}</span>
       </p>
       {feedback.userText ? (
         <p className={styles.line}>
           <span className={styles.k}>你的作答</span>
-          {feedback.userText}
+          <span className={styles.v}>{feedback.userText}</span>
         </p>
       ) : null}
       {children}
+      {feedback.isCorrect ? null : <span className={styles.timer} aria-hidden="true" />}
     </div>
   );
 }

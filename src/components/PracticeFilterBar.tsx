@@ -1,4 +1,5 @@
 import type { PracticeFilter } from '../app/practiceFilter';
+import { CrossIcon } from './Icons';
 import styles from './PracticeFilterBar.module.css';
 
 interface Props {
@@ -36,7 +37,11 @@ function minStarsOf(value: string): number | null {
 export function PracticeFilterBar({ filter, subjects, matchedCount, onChange }: Props) {
   const active = isFilterActive(filter);
   return (
-    <div className={styles.bar} role="group" aria-label="出题筛选">
+    <div className={`glass ${styles.bar}`} role="group" aria-label="出题筛选">
+      <span className={styles.caption} aria-hidden="true">
+        筛选
+      </span>
+
       <label className={styles.check}>
         <input
           type="checkbox"
@@ -80,9 +85,25 @@ export function PracticeFilterBar({ filter, subjects, matchedCount, onChange }: 
       </label>
 
       {active ? (
-        <span className={styles.hit} role="status">
+        <span
+          className={styles.hit}
+          role="status"
+          data-empty={matchedCount === 0 ? 'true' : 'false'}
+        >
           {matchedCount === 0 ? '当前筛选下没有题' : `命中 ${matchedCount} 题`}
         </span>
+      ) : null}
+
+      {active ? (
+        <button
+          type="button"
+          className={styles.reset}
+          onClick={() => onChange({ onlyWrong: false, subject: null, minStars: null })}
+          aria-label="重置筛选"
+        >
+          <CrossIcon size={12} />
+          重置
+        </button>
       ) : null}
     </div>
   );

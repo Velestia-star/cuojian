@@ -3,6 +3,12 @@ import { useAppStore } from '../app/useAppStore';
 import { formatDateTime } from '../features/backup/backup';
 import { CSV_MIME, JSON_MIME, downloadText } from '../features/backup/download';
 import { importFromFile, type Notice } from '../features/backup/importFlow';
+import {
+  DownloadIcon,
+  LockIcon,
+  ShieldIcon,
+  UploadIcon,
+} from '../components/Icons';
 import styles from './BackupPage.module.css';
 
 function messageOf(error: unknown): string {
@@ -68,19 +74,41 @@ export function BackupPage() {
   return (
     <div className={styles.wrap}>
       <header className={styles.head}>
+        <span className="eyebrow">Data Archive · 数据存档</span>
         <h1 className={styles.title}>备份与恢复</h1>
         <p className={styles.sub}>
           数据只存在这台设备的浏览器里。清缓存、换浏览器之前，先在这里导一份 JSON。
         </p>
       </header>
 
-      <p className={styles.meta}>
-        最近备份：
-        <strong>{lastBackupAt === null ? '还没有备份过' : formatDateTime(lastBackupAt)}</strong>
-      </p>
+      <div className={`glass ${styles.metaCard}`}>
+        <span className={styles.metaIcon} aria-hidden="true">
+          <ShieldIcon size={19} />
+        </span>
+        <span className={styles.metaText}>
+          <span className={styles.metaLabel}>最近备份</span>
+          <strong className={styles.metaValue}>
+            {lastBackupAt === null ? '还没有备份过' : formatDateTime(lastBackupAt)}
+          </strong>
+        </span>
+        <span className={styles.metaTag}>
+          <LockIcon size={11} />
+          本地优先
+        </span>
+      </div>
 
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>导出</h2>
+      <section className={`glass ${styles.section}`} aria-labelledby="backup-export-title">
+        <div className={styles.sectionHead}>
+          <span className={styles.sectionIcon} aria-hidden="true">
+            <DownloadIcon size={18} />
+          </span>
+          <div className={styles.sectionText}>
+            <h2 id="backup-export-title" className={styles.sectionTitle}>
+              导出
+            </h2>
+            <p className={styles.sectionSub}>留一份完整的本地副本，或导出一张可打印的表格。</p>
+          </div>
+        </div>
         <div className={styles.row}>
           <button
             type="button"
@@ -88,6 +116,7 @@ export function BackupPage() {
             disabled={busy}
             onClick={() => void onExportJson()}
           >
+            <DownloadIcon size={16} />
             导出 JSON 备份
           </button>
           <button
@@ -104,13 +133,22 @@ export function BackupPage() {
           是唯一能恢复的格式。
         </p>
         <p className={styles.note}>
-          CSV 是题目级表格，用 Excel 打开方便看和打印，
-          <strong>仅可读，不可导入</strong>。
+          CSV 是题目级表格，用 Excel 打开方便看和打印，<strong>仅可读，不可导入</strong>。
         </p>
       </section>
 
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>导入</h2>
+      <section className={`glass ${styles.section}`} aria-labelledby="backup-import-title">
+        <div className={styles.sectionHead}>
+          <span className={styles.sectionIcon} aria-hidden="true">
+            <UploadIcon size={18} />
+          </span>
+          <div className={styles.sectionText}>
+            <h2 id="backup-import-title" className={styles.sectionTitle}>
+              导入
+            </h2>
+            <p className={styles.sectionSub}>用一份 JSON 备份整表替换当前题库。</p>
+          </div>
+        </div>
         <div className={styles.row}>
           <button
             type="button"
@@ -118,6 +156,7 @@ export function BackupPage() {
             disabled={busy}
             onClick={() => fileRef.current?.click()}
           >
+            <UploadIcon size={16} />
             选择 JSON 备份文件…
           </button>
           <input
@@ -136,14 +175,29 @@ export function BackupPage() {
       </section>
 
       {notice === null ? null : notice.kind === 'ok' ? (
-        <p className={styles.ok} role="status">
+        <p className={`${styles.notice} ${styles.ok}`} role="status">
           {notice.text}
         </p>
       ) : (
-        <p className={styles.err} role="alert">
+        <p className={`${styles.notice} ${styles.err}`} role="alert">
           {notice.text}
         </p>
       )}
+
+      <div className={styles.privacy}>
+        <span className={styles.privacyItem}>
+          <b>01</b>
+          IndexedDB
+        </span>
+        <span className={styles.privacyItem}>
+          <b>02</b>
+          无账号
+        </span>
+        <span className={styles.privacyItem}>
+          <b>03</b>
+          不联网
+        </span>
+      </div>
     </div>
   );
 }

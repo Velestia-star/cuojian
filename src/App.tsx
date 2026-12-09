@@ -2,15 +2,63 @@ import { useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { appStore } from './app/deps';
 import { useAppStore } from './app/useAppStore';
+import { UiModeProvider, useUiMode } from './app/uiMode';
+import { ClassicApp } from './classic/App';
+import { AmbientCanvas } from './components/AmbientCanvas';
 import { AppLayout } from './components/AppLayout';
 import { BackupPage } from './pages/BackupPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { NewQuestionPage } from './pages/NewQuestionPage';
 import { PracticePage } from './pages/PracticePage';
+import { SettingsPage } from './pages/SettingsPage';
 import { SummaryPage } from './pages/SummaryPage';
 import styles from './App.module.css';
 
 let booted = false;
+
+function BootScreen({ detail }: { detail?: string }) {
+  return (
+    <div className={styles.bootShell}>
+      <AmbientCanvas />
+      <div className={styles.boot}>
+        <span className={styles.bootSeal} aria-hidden="true">
+          笺
+        </span>
+        <p className={styles.bootTitle}>错笺</p>
+        {detail ? (
+          <>
+            <p className={styles.bootText}>本地数据库打不开</p>
+            <p className={styles.detail}>{detail}</p>
+          </>
+        ) : (
+          <>
+            <p className={styles.bootText}>正在打开本地题库…</p>
+            <span className={styles.bootLine} aria-hidden="true" />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AppRoutes() {
+  const { mode } = useUiMode();
+  if (mode === 'classic') return <ClassicApp />;
+
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<LibraryPage />} />
+        <Route path="/new" element={<NewQuestionPage />} />
+        <Route path="/practice" element={<PracticePage />} />
+        <Route path="/summary" element={<SummaryPage />} />
+        <Route path="/backup" element={<BackupPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}
 
 export default function App() {
   const ready = useAppStore((s) => s.ready);
@@ -23,30 +71,14 @@ export default function App() {
     void appStore.getState().init();
   }, []);
 
-  if (!ready) {
-    return <div className={styles.boot}>正在打开本地题库…</div>;
-  }
-  if (bootError) {
-    return (
-      <div className={styles.boot}>
-        <p>本地数据库打不开</p>
-        <p className={styles.detail}>{bootError}</p>
-      </div>
-    );
-  }
+  if (!ready) return <BootScreen />;
+  if (bootError) return <BootScreen detail={bootError} />;
 
   return (
-    <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route path="/" element={<LibraryPage />} />
-          <Route path="/new" element={<NewQuestionPage />} />
-          <Route path="/practice" element={<PracticePage />} />
-          <Route path="/summary" element={<SummaryPage />} />
-          <Route path="/backup" element={<BackupPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </HashRouter>
+    <UiModeProvider>
+      <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <AppRoutes />
+      </HashRouter>
+    </UiModeProvider>
   );
 }

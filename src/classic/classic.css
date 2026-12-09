@@ -1,0 +1,189 @@
+/* ==========================================================================
+   原生界面（Classic）—— 完全独立的视觉层
+   这里的变量与规则全部挂在 .classicRoot 下，不会污染新版界面。
+   ========================================================================== */
+
+.classicRoot {
+  --bg: #f7f6f2;
+  --card: #ffffff;
+  --ink: #1b1c1e;
+  --muted: #6b6d73;
+  --line: #e6e4de;
+  --accent: #0e6b58;
+  --accent-soft: #e6f1ed;
+  --accent-ink: #ffffff;
+  --wrong: #b3261e;
+  --wrong-soft: #fbeae8;
+  --right: #0e6b58;
+  --right-soft: #e6f1ed;
+  --gold: #b8860b;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.7 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei',
+    'PingFang SC', 'Noto Sans SC', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] .classicRoot {
+  --bg: #121316;
+  --card: #1a1c20;
+  --ink: #e8e9ec;
+  --muted: #9a9ca4;
+  --line: #2b2e35;
+  --accent: #5fd3b6;
+  --accent-soft: #16302a;
+  --accent-ink: #07211b;
+  --wrong: #f08a8a;
+  --wrong-soft: #2f1d1d;
+  --right: #5fd3b6;
+  --right-soft: #16302a;
+  --gold: #e5b454;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+
+.classicRoot > * {
+  flex: 1 1 auto;
+}
+
+:where(.classicRoot) *,
+:where(.classicRoot) *::before,
+:where(.classicRoot) *::after {
+  box-sizing: border-box;
+}
+
+:where(.classicRoot) button,
+:where(.classicRoot) input,
+:where(.classicRoot) textarea,
+:where(.classicRoot) select {
+  font: inherit;
+  color: inherit;
+}
+
+:where(.classicRoot) a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+:where(.classicRoot) h1,
+:where(.classicRoot) h2,
+:where(.classicRoot) h3,
+:where(.classicRoot) p {
+  margin: 0;
+}
+
+/* 恢复原生界面的无衬线标题，不让新版 global.css 的衬线规则渗进来。
+   只覆盖 font-family，字号/行高/字距仍交给各页面自己的 class。 */
+:root .classicRoot h1,
+:root .classicRoot h2,
+:root .classicRoot h3,
+:root .classicRoot h4 {
+  font-family: inherit;
+}
+
+:where(.classicRoot) :focus-visible {
+  outline-color: var(--accent);
+}
+
+:where(.classicRoot) .btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 9px 14px;
+  min-height: 44px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
+  /* 清掉新版液态玻璃按钮的投影与悬浮位移 */
+  box-shadow: none;
+  transform: none;
+}
+
+:where(.classicRoot) .btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: none;
+  transform: none;
+}
+
+:where(.classicRoot) .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:where(.classicRoot) .btnPrimary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+
+:where(.classicRoot) .btnPrimary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 86%, #000);
+  border-color: color-mix(in srgb, var(--accent) 86%, #000);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+
+:where(.classicRoot) .btnGhost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:where(.classicRoot) .btnGhost:hover:not(:disabled) {
+  background: transparent;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+:where(.classicRoot) .input,
+:where(.classicRoot) .textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 10px 12px;
+  outline: none;
+}
+
+:where(.classicRoot) .input:focus,
+:where(.classicRoot) .textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+:where(.classicRoot) .textarea {
+  resize: vertical;
+  min-height: 88px;
+}
+
+/* 原生 select 保留系统箭头，新版 global.css 的 .select 是给新版下拉用的 */
+:where(.classicRoot) select.input {
+  appearance: auto;
+  -webkit-appearance: auto;
+  background-image: none;
+  padding-right: 10px;
+}
+
+:where(.classicRoot) .hint {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+:where(.classicRoot) .danger {
+  color: var(--wrong);
+}

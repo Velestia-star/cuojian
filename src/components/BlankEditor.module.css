@@ -1,44 +1,52 @@
 .wrap {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 13px;
 }
 
 .row {
   display: grid;
-  grid-template-columns: 46px 1fr auto;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
   gap: 8px;
   align-items: start;
 }
 
 .index {
-  padding-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--muted);
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .area {
-  min-height: 74px;
+  min-height: 84px;
+  font-size: 13.5px;
 }
 
 .del {
+  min-height: 36px;
   margin-top: 4px;
+  padding: 5px 8px;
   border: 1px solid transparent;
-  background: none;
-  color: var(--muted);
-  font-size: 13px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--faint);
+  font-size: 11px;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .del:hover:not(:disabled) {
+  background: var(--wrong-soft);
   color: var(--wrong);
 }
 
 .del:disabled {
-  opacity: 0.35;
+  opacity: 0.32;
   cursor: not-allowed;
 }
 
@@ -48,37 +56,61 @@
   flex-wrap: wrap;
 }
 
+.footer .btn {
+  min-height: 38px;
+  padding: 7px 13px;
+  font-size: 12px;
+}
+
 .switches {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 4px;
+  gap: 2px;
+  margin-top: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-strong) 42%, transparent);
 }
 
 .switch {
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  font-size: 14px;
+  padding: 5px 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.6;
   cursor: pointer;
 }
 
 .switch input {
-  margin-top: 5px;
-  accent-color: var(--accent);
+  flex: 0 0 auto;
+  margin-top: 3px;
 }
 
 .switch span {
   display: block;
 }
 
-@media (max-width: 520px) {
+.switch :global(.hint) {
+  font-size: 11px;
+}
+
+@media (max-width: 560px) {
   .row {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .index {
     grid-column: 1 / -1;
+    min-height: 0;
     padding-top: 0;
+  }
+
+  .del {
+    min-height: 44px;
+    min-width: 44px;
+    text-align: center;
   }
 }

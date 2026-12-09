@@ -170,8 +170,8 @@ describe('subjectOptionsOf 学科下拉选项', () => {
       bundleOf({ id: 'q3', subject: '数学' }),
       bundleOf({ id: 'q4', subject: '英语' }),
     ];
-    // 数 U+6570 < 物 U+7269 < 英 U+82F1；同样的输入两次调用结果一致
+    // 数 U+6570 < 物 U+7269 < 英 U+82F1；把输入顺序反转，结果仍是同一个顺序
     expect(subjectOptionsOf(pool)).toEqual(['数学', '物理', '英语']);
-    expect(subjectOptionsOf(pool)).toEqual(subjectOptionsOf(pool));
+    expect(subjectOptionsOf([...pool].reverse())).toEqual(['数学', '物理', '英语']);
   });
 });

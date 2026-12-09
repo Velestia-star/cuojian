@@ -41,3 +41,12 @@ Thumbs.db
 # 日志
 *.log
 npm-debug.log*
+
+# Windows 桌面版安装包产物（electron-builder）
+release/
+
+
+# 桌面版构建中间产物
+installer/generated-config.nsh
+tools/nsis/
+

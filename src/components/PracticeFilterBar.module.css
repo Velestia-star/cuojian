@@ -1,30 +1,52 @@
-/* 一行放不下就换行，375px 下三个控件各自成行也不会把页面撑出横向滚动 */
 .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 8px 12px;
   padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
+  border-radius: 16px;
+}
+
+.caption {
+  padding: 0 2px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .check {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 4px;
-  font-size: 14px;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 550;
   cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.check:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.check:has(input:checked) {
+  border-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 
 .check input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
+  flex: 0 0 auto;
 }
 
 .field {
@@ -36,9 +58,11 @@
 }
 
 .label {
-  font-size: 13px;
-  font-weight: 600;
   color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 
@@ -47,35 +71,79 @@
   width: auto;
   min-width: 0;
   max-width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
+  min-height: 40px;
+  padding: 7px 32px 7px 10px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--surface-strong) 74%, transparent);
+  font-size: 12.5px;
 }
 
 .hit {
   margin-left: auto;
-  font-size: 13px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.hit[data-empty='true'] {
+  background: var(--wrong-soft);
+  color: var(--wrong);
+}
+
+.reset {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
   color: var(--muted);
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.reset:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
 }
 
 /* 手机上两列网格：只看错题独占一行，学科 / 星数各占一列、label 在控件上方。
    minmax(0,1fr) + 子项 min-width:0 + select width:100%，保证不会按控件固有宽度撑出横向滚动。 */
-@media (max-width: 560px) {
+@media (max-width: 620px) {
   .bar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: stretch;
-    gap: 8px 12px;
+    gap: 8px 10px;
+    padding: 10px;
+  }
+
+  .caption {
+    display: none;
   }
 
   .check,
   .field,
-  .hit {
+  .hit,
+  .reset {
     min-width: 0;
   }
 
   /* 「只看错题」跨整行 */
   .check {
     grid-column: 1 / -1;
+    min-height: 44px;
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--surface-strong) 54%, transparent);
   }
 
   /* 学科 / 星数：label 在上、select 在下，并铺满所在列 */
@@ -96,7 +164,17 @@
 
   /* 命中数提示跟整行，不留在窄列里 */
   .hit {
-    grid-column: 1 / -1;
+    grid-column: 1 / 2;
+    align-self: center;
+    justify-self: start;
     margin-left: 0;
+    font-size: 10px;
+  }
+
+  .reset {
+    grid-column: 2 / 3;
+    justify-self: end;
+    min-height: 44px;
+    font-size: 11px;
   }
 }

@@ -1,0 +1,53 @@
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(560px, calc(100vw - 28px));
+  padding: 10px 12px 10px 16px;
+  border-radius: 12px;
+  /* 反转配色：深色主题下是浅底深字，浅色主题下是深底浅字；两套主题都靠 ink/bg 互换，不新增 token */
+  background: var(--ink);
+  border: 1px solid var(--line);
+  color: var(--bg);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  animation: slideUp 0.18s ease;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.undo {
+  flex: 0 0 auto;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  /* 撤销是 5 秒限时的紧急操作，按钮必须够大，否则点了没点中就等于错过窗口 */
+  min-height: 44px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

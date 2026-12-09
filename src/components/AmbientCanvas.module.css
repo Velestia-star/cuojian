@@ -1,0 +1,169 @@
+.canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(1200px 900px at 50% 120%, rgba(255, 250, 240, 0.28), transparent 62%),
+    transparent;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.42;
+  filter: blur(100px);
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.terracotta {
+  width: 52vw;
+  height: 52vw;
+  min-width: 460px;
+  min-height: 460px;
+  top: -16%;
+  left: -14%;
+  background: radial-gradient(
+    circle at 38% 36%,
+    rgba(236, 167, 132, 0.95) 0%,
+    rgba(217, 119, 87, 0.7) 46%,
+    rgba(217, 119, 87, 0) 72%
+  );
+  animation: driftA 26s ease-in-out infinite alternate;
+}
+
+.sage {
+  width: 48vw;
+  height: 48vw;
+  min-width: 420px;
+  min-height: 420px;
+  right: -16%;
+  bottom: -22%;
+  background: radial-gradient(
+    circle at 52% 48%,
+    rgba(170, 188, 140, 0.92) 0%,
+    rgba(118, 138, 98, 0.62) 48%,
+    rgba(118, 138, 98, 0) 74%
+  );
+  animation: driftB 34s ease-in-out infinite alternate;
+}
+
+.amber {
+  width: 44vw;
+  height: 44vw;
+  min-width: 360px;
+  min-height: 360px;
+  top: 28%;
+  left: 38%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(238, 198, 126, 0.9) 0%,
+    rgba(217, 159, 76, 0.5) 48%,
+    rgba(217, 159, 76, 0) 74%
+  );
+  filter: blur(140px);
+  opacity: 0.32;
+  animation: driftC 30s ease-in-out infinite alternate;
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.32;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+:global(:root[data-theme='dark']) .canvas {
+  background:
+    radial-gradient(1200px 900px at 50% 120%, rgba(38, 37, 34, 0.36), transparent 62%),
+    transparent;
+}
+
+:global(:root[data-theme='dark']) .blob {
+  opacity: 0.34;
+  mix-blend-mode: screen;
+}
+
+:global(:root[data-theme='dark']) .amber {
+  opacity: 0.22;
+}
+
+:global(:root[data-theme='dark']) .grain {
+  opacity: 0.2;
+  mix-blend-mode: overlay;
+}
+
+@keyframes driftA {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5vw, 4vh, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-2vw, 9vh, 0) scale(0.97);
+  }
+}
+
+@keyframes driftB {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-6vw, -4vh, 0) scale(0.94);
+  }
+  100% {
+    transform: translate3d(3vw, -8vh, 0) scale(1.06);
+  }
+}
+
+@keyframes driftC {
+  0% {
+    transform: translate3d(-2vw, -2vh, 0) scale(0.98);
+  }
+  50% {
+    transform: translate3d(5vw, 3vh, 0) scale(1.1);
+  }
+  100% {
+    transform: translate3d(-4vw, 6vh, 0) scale(1);
+  }
+}
+
+@media (max-width: 720px) {
+  .blob {
+    filter: blur(72px);
+    opacity: 0.38;
+  }
+
+  .terracotta {
+    width: 76vw;
+    height: 76vw;
+    min-width: 300px;
+    min-height: 300px;
+    top: -8%;
+    left: -30%;
+  }
+
+  .sage {
+    width: 70vw;
+    height: 70vw;
+    min-width: 280px;
+    min-height: 280px;
+    right: -32%;
+    bottom: -8%;
+  }
+
+  .amber {
+    width: 62vw;
+    height: 62vw;
+    min-width: 250px;
+    min-height: 250px;
+    top: 36%;
+    left: 32%;
+    filter: blur(90px);
+  }
+}

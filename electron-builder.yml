@@ -1,0 +1,51 @@
+﻿# 错笺 Windows 桌面版：Electron 应用打包配置（只产出 release/win-unpacked）
+#
+# 安装包不在这一步生成：scripts/build-desktop.mjs 会再用 installer/cuojian.nsi
+# 编出一个单文件 setup.exe。分工是：
+#   electron-builder → Electron 运行时 + app.asar + exe 图标/版本信息
+#   NSIS             → 安装向导、安装目录、快捷方式、卸载项
+# 详细说明见 docs/WINDOWS-DESKTOP.md
+
+appId: com.cuojian.desktop
+productName: 错笺
+copyright: Copyright © 2026 Velestia-star
+
+directories:
+  output: release
+  buildResources: build
+
+# 只把运行必需的东西打进 asar：
+# - dist/      Vite 构建产物（业务代码全在这里）
+# - electron/  主进程 + 窗口图标
+# - package.json   Electron 靠 main 字段找入口，版本号也来自这里
+# 业务依赖（react / dexie…）已经被 Vite 打进 dist，不需要再带一份 node_modules
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+  - '!**/*.map'
+  - '!node_modules/**/*'
+
+asar: true
+compression: maximum
+npmRebuild: false
+
+# 直接复用 npm 装好的 Electron（node_modules/electron/dist 已解压好）。
+# 不写这一行，electron-builder 会再去 GitHub 下一个 158MB 的 electron zip——国内网络经常卡在 0 字节。
+electronDist: node_modules/electron/dist
+
+# Chromium 自带几十种语言包，中文软件只留简中 / 英文，安装包能省十几 MB
+electronLanguages:
+  - zh-CN
+  - en-US
+
+win:
+  target:
+    - target: dir
+      arch:
+        - x64
+  icon: build/icon.ico
+  # 应用本身不需要管理员权限（安装包也不要求，见 installer/cuojian.nsi）
+  requestedExecutionLevel: asInvoker
+  signAndEditExecutable: true
+  legalTrademarks: 错笺 CuoJian

@@ -50,23 +50,22 @@ export function PracticePage() {
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.top}>
-        <ProgressBar
-          served={progress.served}
-          total={progress.total}
-          label={progressLabel(round)}
-        />
-        <button
-          type="button"
-          className="btn btnGhost"
-          onClick={() => void finishRound()}
-        >
+      <div className={`glass ${styles.top}`}>
+        <div className={styles.progressWrap}>
+          <span className={styles.progressLabel}>本轮进度 · Round in progress</span>
+          <ProgressBar
+            served={progress.served}
+            total={progress.total}
+            label={progressLabel(round)}
+          />
+        </div>
+        <button type="button" className={`btn btnGhost ${styles.end}`} onClick={() => void finishRound()}>
           结束本轮
         </button>
       </div>
 
-      <article className={styles.card}>
-        <div className={styles.meta}>
+      <article className={`glass ${styles.card}`}>
+        <div className={styles.cardTop}>
           <span className={styles.kind}>
             {bundle.question.kind === 'choice' ? '选择题' : '填空题'}
           </span>
@@ -82,6 +81,9 @@ export function PracticePage() {
           ) : (
             <span className={styles.hint}>选项每次作答重新打乱</span>
           )}
+          <span className={styles.folio}>
+            No. {String(Math.max(1, progress.served + 1)).padStart(2, '0')}
+          </span>
         </div>
 
         <p className={styles.stem}>{bundle.question.stem}</p>

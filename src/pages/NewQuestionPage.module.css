@@ -2,104 +2,316 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 4px 2px 20px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding-bottom: 8px;
 }
 
 .head {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 18px;
+  padding: 4px 3px 6px;
 }
 
-.title {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.switch {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--card);
-}
-
-.tab {
-  border: 0;
-  background: none;
-  padding: 7px 16px;
-  border-radius: 8px;
-  color: var(--muted);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.tabOn {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.field {
+.headText {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
 
-.label {
-  font-size: 13px;
+.title {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 4vw, 40px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+.sub {
   color: var(--muted);
-  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.7;
 }
 
-.inline {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.inline input {
-  margin-top: 5px;
-  accent-color: var(--accent);
-}
-
-.warn {
-  color: var(--gold);
+.back {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 6px 12px;
   font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   表单纸板
+   -------------------------------------------------------------------------- */
+
+.panel {
+  padding: 0 clamp(20px, 4vw, 36px);
+  border-radius: var(--radius-lg);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 0;
+}
+
+.section + .section {
+  border-top: 1px solid var(--line);
+}
+
+.section:first-child {
+  padding-top: 27px;
+}
+
+.section:last-child {
+  padding-bottom: 28px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.step {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.sectionTitle {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.sectionHint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.switch {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+}
+
+.tab {
+  appearance: none;
+  min-height: 38px;
+  padding: 7px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tabOn {
+  background: var(--card-solid);
+  color: var(--accent-strong);
+  font-weight: 650;
+  box-shadow: 0 2px 7px rgba(64, 48, 32, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 550;
+  letter-spacing: 0.06em;
+}
+
+.stemInput {
+  min-height: 132px;
+  font-size: 15.5px;
+  line-height: 1.75;
 }
 
 .row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
-.error {
-  color: var(--wrong);
-  background: var(--wrong-soft);
-  border: 1px solid color-mix(in srgb, var(--wrong) 30%, var(--line));
-  border-radius: 10px;
-  padding: 9px 12px;
-  font-size: 14px;
-}
-
-.footer {
+.toggles {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding-top: 6px;
+  gap: 9px 18px;
   flex-wrap: wrap;
 }
 
-@media (max-width: 560px) {
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.inline input {
+  flex: 0 0 auto;
+}
+
+.warn {
+  flex: 1 1 100%;
+  color: var(--amber-strong);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.error {
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--wrong) 24%, var(--line));
+  border-radius: 13px;
+  background: var(--wrong-soft);
+  color: var(--wrong);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* --------------------------------------------------------------------------
+   底部保存条
+   -------------------------------------------------------------------------- */
+
+.footer {
+  position: sticky;
+  bottom: 18px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 13px 11px 18px;
+  border-radius: 16px;
+}
+
+.footerHint {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  .wrap {
+    gap: 13px;
+  }
+
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 2px 2px 2px;
+  }
+
+  .title {
+    font-size: 31px;
+  }
+
+  .sub {
+    font-size: 12px;
+  }
+
+  .back {
+    min-height: 44px;
+    padding: 5px 11px;
+  }
+
+  .panel {
+    padding: 0 16px;
+    border-radius: 21px;
+  }
+
+  .section {
+    gap: 12px;
+    padding: 20px 0;
+  }
+
+  .section:first-child {
+    padding-top: 21px;
+  }
+
+  .section:last-child {
+    padding-bottom: 22px;
+  }
+
+  .sectionTitle {
+    font-size: 18px;
+  }
+
+  .sectionHint {
+    width: 100%;
+    margin-left: 0;
+    padding-left: 25px;
+  }
+
+  .switch {
+    width: 100%;
+  }
+
+  .tab {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 7px 10px;
+  }
+
   .row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stemInput {
+    min-height: 116px;
+    font-size: 14.5px;
+  }
+
+  .footer {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .footerHint {
+    font-size: 10px;
+    text-align: center;
+  }
+
+  .footer > .btnPrimary {
+    width: 100%;
   }
 }

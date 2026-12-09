@@ -3,19 +3,20 @@
   left: 50%;
   bottom: 22px;
   transform: translateX(-50%);
-  z-index: 40;
+  z-index: 70;
   display: flex;
   align-items: center;
   gap: 14px;
   max-width: min(560px, calc(100vw - 28px));
-  padding: 10px 12px 10px 16px;
-  border-radius: 12px;
-  /* 反转配色：深色主题下是浅底深字，浅色主题下是深底浅字；两套主题都靠 ink/bg 互换，不新增 token */
-  background: var(--ink);
-  border: 1px solid var(--line);
+  padding: 8px 8px 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 93%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
   color: var(--bg);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  animation: slideUp 0.18s ease;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  animation: slideUp 0.2s ease-out;
 }
 
 .label {
@@ -23,22 +24,42 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
 }
 
 .undo {
   flex: 0 0 auto;
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 6px 12px;
   /* 撤销是 5 秒限时的紧急操作，按钮必须够大，否则点了没点中就等于错过窗口 */
   min-height: 44px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 650;
   cursor: pointer;
+}
+
+.undo:hover {
+  filter: brightness(1.04);
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 0 0 14px 14px;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: undoCountdown 5s linear forwards;
 }
 
 @keyframes slideUp {
@@ -49,5 +70,21 @@
   to {
     opacity: 1;
     transform: translate(-50%, 0);
+  }
+}
+
+@keyframes undoCountdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .toast {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
   }
 }

@@ -1,0 +1,91 @@
+.wrap {
+  max-width: 620px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+}
+
+.sub {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* 刻意不用卡片：备份页是表单，不是仪表盘，少一层边框少一层噪音 */
+.meta {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.meta strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.sectionTitle {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 移动端主操作要 ≥44px，免得点歪 */
+.row button {
+  min-height: 44px;
+}
+
+.file {
+  display: none;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.ok,
+.err {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.ok {
+  border: 1px solid var(--right);
+  background: var(--right-soft);
+  color: var(--ink);
+}
+
+.err {
+  border: 1px solid var(--wrong);
+  background: var(--wrong-soft);
+  color: var(--ink);
+}

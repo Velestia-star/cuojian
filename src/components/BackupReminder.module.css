@@ -1,39 +1,51 @@
 .bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--accent-soft);
+  gap: 11px;
+  margin-bottom: 15px;
+  padding: 10px 11px 10px 12px;
+  border-color: color-mix(in srgb, var(--amber) 20%, var(--glass-border));
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--amber-soft) 54%, var(--glass-bg));
   color: var(--ink);
+}
+
+.icon {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--amber) 16%, transparent);
+  color: var(--amber-strong);
 }
 
 .text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
 .title {
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 600;
+  line-height: 1.45;
 }
 
 .hint {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 10.5px;
   line-height: 1.5;
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex: 0 0 auto;
+  margin-left: auto;
 }
 
 /* 主操作触控高度 ≥44px */
@@ -41,47 +53,60 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 38px;
+  padding: 0 13px;
   border-radius: 9px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--amber);
+  color: #241304;
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: 0 5px 12px rgba(166, 99, 10, 0.18);
+}
+
+.go:hover {
+  filter: brightness(1.04);
 }
 
 .close {
   appearance: none;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 38px;
+  min-height: 38px;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 11px;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .close:hover {
-  background: var(--card);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
 }
 
-/* 手机上允许换行：说明文字可收缩，按钮组不拉伸；
-   放得下就同一行，放不下文字自然折行，不让「去备份」独占整行。 */
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .bar {
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
+    padding: 10px;
+    margin-bottom: 12px;
   }
 
   .text {
     flex: 1 1 150px;
-    min-width: 0;
+  }
+
+  .hint {
+    display: none;
   }
 
   .actions {
     flex: 0 0 auto;
+  }
+
+  .go,
+  .close {
+    min-height: 44px;
   }
 }

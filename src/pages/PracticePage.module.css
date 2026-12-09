@@ -1,78 +1,143 @@
 .wrap {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-top: 4px;
+  gap: 14px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding-top: 2px;
 }
+
+/* --------------------------------------------------------------------------
+   进度条
+   -------------------------------------------------------------------------- */
 
 .top {
   display: flex;
   align-items: center;
-  gap: 14px;
-  /* 进度文案「已做 X · 剩余 Y」比 "12/30" 长得多：允许换行 + 允许收缩，
-     窄屏下宁可让「结束本轮」掉到第二行，也不让整页横向滚动 */
-  flex-wrap: wrap;
+  gap: 18px;
+  padding: 11px 14px 11px 18px;
+  border-radius: 16px;
 }
 
-.top > div {
+.progressWrap {
   flex: 1 1 auto;
-  /* flex 项默认 min-width: auto 会按内容撑开，长文案下这里必须显式归零才能真的收缩 */
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
+
+.progressLabel {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.end {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   题卡
+   -------------------------------------------------------------------------- */
 
 .card {
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
-  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(22px, 4vw, 38px);
+  border-radius: var(--radius-lg);
 }
 
-.meta {
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  pointer-events: none;
+}
+
+.cardTop {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 18px;
 }
 
 .kind,
 .subject,
 .lock {
-  font-size: 11px;
-  line-height: 18px;
-  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid transparent;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .kind {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
   background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.subject {
+  border-color: var(--line);
+  color: var(--muted);
 }
 
 .lock {
-  color: var(--gold);
-  border-color: color-mix(in srgb, var(--gold) 35%, var(--line));
+  background: var(--amber-soft);
+  color: var(--amber-strong);
 }
 
 .hint {
   color: var(--muted);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
 }
 
 .spacer {
   flex: 1 1 auto;
 }
 
+.folio {
+  padding-left: 9px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
 .stem {
+  margin-bottom: 22px;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 2.6vw, 26px);
+  font-weight: 500;
+  line-height: 1.62;
+  letter-spacing: 0.01em;
   white-space: pre-wrap;
-  font-size: 17px;
-  line-height: 1.7;
-  margin-bottom: 16px;
+  word-break: break-word;
 }
 
 .choiceRow {
@@ -80,25 +145,57 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
+/* --------------------------------------------------------------------------
+   响应式
+   -------------------------------------------------------------------------- */
 
-@media (max-width: 520px) {
-  .card {
-    padding: 16px 14px;
+@media (max-width: 560px) {
+  .wrap {
+    gap: 11px;
   }
 
   .top {
-    flex-direction: column;
-    align-items: stretch;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 10px 10px 13px;
+  }
+
+  .progressWrap {
+    gap: 5px;
+  }
+
+  .progressLabel {
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .end {
+    align-self: center;
+    min-height: 44px;
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+
+  .card {
+    padding: 19px 15px 17px;
+    border-radius: 21px;
+  }
+
+  .cardTop {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .stem {
+    margin-bottom: 17px;
+    font-size: 20px;
+    line-height: 1.58;
   }
 }
