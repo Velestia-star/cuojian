@@ -58,7 +58,7 @@ Electron 自带 Chromium，IndexedDB / CSS / 字体和 Chrome 完全一致，且
 | 装完不需要额外环境 | Electron 运行时随包安装 | 安装目录 311MB 自包含；应用在干净目录启动成功 |
 | 「应用和功能」可卸载，删安装目录 | HKCU Uninstall 键 + 卸载段 `RMDir /r $INSTDIR` | 卸载后目录、快捷方式、注册表项全部消失 |
 | 名称 / 版本 / 图标 / 发布者 | `VIProductVersion` + `VIAddVersionKey` + MUI 图标 | `(Get-Item setup.exe).VersionInfo`：错笺 CuoJian / 0.4.0 / Velestia-star |
-| 单文件 setup.exe，体积合理 | NSIS 单 exe，LZMA 整包压缩 | 104,892,244 字节（100.0 MB） |
+| 单文件 setup.exe，体积合理 | NSIS 单 exe，LZMA 整包压缩 | 104,896,310 字节（100.0 MB） |
 
 ---
 
@@ -272,7 +272,7 @@ A：先用任务管理器确认没有残留的 `错笺.exe`；调试时可以用
 
 ## 12. 本机验证记录（2026-12-09）
 
-- `npm run desktop:build` → `release/CuoJian-0.4.0-Setup.exe`，104,892,244 字节（100.0 MB），LZMA 压缩率 32.1%，SHA-256 `1E6ED1FFDD38D90BEA673C95B68A37AEC6B5B5BD665A861A7FE7F9CB270D26F8`。
+- `npm run desktop:build`（合并 v0.3.0 题目互传之后重建）→ `release/CuoJian-0.4.0-Setup.exe`，104,896,310 字节（100.0 MB），LZMA 压缩率 32.1%，SHA-256 `9C28EB787336BC51A6002440B505ED6BC830C391DF717D9BD3F808D37ED8E301`。
 - `(Get-Item Setup.exe).VersionInfo`：ProductName `错笺 CuoJian`、FileVersion/ProductVersion `0.4.0`、CompanyName `Velestia-star`、FileDescription `错笺 CuoJian 安装程序`。
 - 静默安装到自定义目录：22 个顶层文件/目录，桌面与开始菜单快捷方式生成，HKCU Uninstall 键包含 DisplayName/DisplayVersion/Publisher/InstallLocation/UninstallString/EstimatedSize。
 - 启动已安装的 `错笺.exe`（带 `--remote-debugging-port`），CDP 检查：`origin = app://cuojian`、`document.title = 错笺 CuoJian`、页面渲染、设置页显示 `v0.4.0`、**IndexedDB 可用**、`%APPDATA%\CuoJian` 生成。
