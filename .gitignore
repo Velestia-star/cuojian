@@ -48,5 +48,6 @@ release/
 
 # 桌面版构建中间产物
 installer/generated-config.nsh
+installer/generated-payload.nsh
 tools/nsis/
 

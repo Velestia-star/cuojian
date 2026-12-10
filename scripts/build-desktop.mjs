@@ -28,6 +28,16 @@ const installerDir = path.join(root, 'installer');
 const nsiFile = path.join(installerDir, 'cuojian.nsi');
 const configFile = path.join(installerDir, 'generated-config.nsh');
 const setupFile = path.join(releaseDir, `CuoJian-${version}-Setup.exe`);
+const payloadInclude = path.join(installerDir, 'generated-payload.nsh');
+const installerAssets = [
+  'bg.bmp',
+  'icon.bmp',
+  'btn-install.bmp',
+  'btn-done.bmp',
+  'chrome-min.bmp',
+  'chrome-close.bmp',
+  'custom.bmp',
+];
 
 const log = (message) => console.log(`\n[build-desktop] ${message}`);
 const fail = (message) => {
@@ -67,6 +77,50 @@ function directorySize(target) {
   const stat = fs.statSync(target);
   if (stat.isFile()) return stat.size;
   return fs.readdirSync(target).reduce((sum, name) => sum + directorySize(path.join(target, name)), 0);
+}
+
+/**
+ * 生成 NSIS 的 payload 宏。
+ * 按顶层条目拆成小块，安装页可以在每块之后刷新进度；主程序通常最大，放最后。
+ */
+function writePayloadInclude(payloadDirectory, targetFile) {
+  const entries = fs
+    .readdirSync(payloadDirectory, { withFileTypes: true })
+    .map((entry) => {
+      const full = path.join(payloadDirectory, entry.name);
+      return {
+        name: entry.name,
+        dir: entry.isDirectory(),
+        bytes: entry.isDirectory() ? directorySize(full) : fs.statSync(full).size,
+      };
+    })
+    .sort((a, b) => a.bytes - b.bytes);
+
+  const total = entries.reduce((sum, entry) => sum + entry.bytes, 0);
+  const divisor = Math.max(1, Math.ceil(total / 100));
+  const lines = [
+    '; 由 scripts/build-desktop.mjs 生成，不要手改，也不要提交',
+    `!define PAYLOAD_TOTAL_BYTES ${total}`,
+    `!define PAYLOAD_PERCENT_DIVISOR ${divisor}`,
+    '!macro INSTALL_PAYLOAD',
+  ];
+
+  for (const entry of entries) {
+    const source = path.join(payloadDirectory, entry.name);
+    if (entry.dir) {
+      lines.push(`  SetOutPath "$INSTDIR\\${entry.name}"`);
+      lines.push(`  File /r "${path.join(source, '*.*')}"`);
+    } else {
+      lines.push('  SetOutPath "$INSTDIR"');
+      lines.push(`  File "/oname=${entry.name}" "${source}"`);
+    }
+    lines.push(`  IntOp $BYTES_DONE $BYTES_DONE + ${entry.bytes}`);
+    lines.push('  Call UpdateProgress');
+  }
+
+  lines.push('!macroend', '');
+  fs.writeFileSync(targetFile, lines.join('\r\n'), 'utf8');
+  log(`生成 payload 宏：${entries.length} 块 / ${(total / 1024 / 1024).toFixed(1)} MB`);
 }
 
 /** 找 makensis：环境变量 → PATH → 仓库内 tools → electron-builder 缓存 → 常见安装路径 */
@@ -120,6 +174,12 @@ if (!fs.existsSync(iconFile)) {
 if (!fs.existsSync(nsiFile)) {
   fail(`缺少安装脚本：${path.relative(root, nsiFile)}`);
 }
+for (const asset of installerAssets) {
+  const file = path.join(installerDir, 'assets', asset);
+  if (!fs.existsSync(file)) {
+    fail(`缺少安装界面素材：${path.relative(root, file)}`);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // 1. Web 构建 + 2. Electron unpacked 打包
@@ -136,6 +196,9 @@ if (exeCandidates.length !== 1) {
   fail(`release/win-unpacked 里应当只有一个主程序 exe，实际：${exeCandidates.join(', ') || '无'}`);
 }
 const appExe = exeCandidates[0];
+
+// 生成安装页使用的分块 payload 宏（安装时按块刷新进度）
+writePayloadInclude(payloadDir, payloadInclude);
 
 // ---------------------------------------------------------------------------
 // 3. 生成 NSIS 配置 + 编译安装包

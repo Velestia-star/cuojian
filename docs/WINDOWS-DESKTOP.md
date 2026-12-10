@@ -1,6 +1,8 @@
 # 错笺 Windows 桌面版：方案与构建手册
 
-目标：给错笺出一个 **单文件 `setup.exe`**，双击就有安装向导（能选安装目录），装完在开始菜单和桌面各有一个快捷方式，像普通 Windows 软件一样双击启动；可以从「设置 → 应用 → 已安装的应用」卸载并清掉安装目录；安装包带名称、版本、图标、发布者；不需要用户额外装任何环境。
+目标：给错笺出一个 **单文件 `setup.exe`**，双击就有安装向导（默认一键安装，也可自定义目录），装完在开始菜单和桌面各有一个快捷方式，像普通 Windows 软件一样双击启动；可以从「设置 → 应用 → 已安装的应用」卸载并清掉安装目录；安装包带名称、版本、图标、发布者；不需要用户额外装任何环境。
+
+安装器外观是自绘的极简单页：无系统标题栏，暖纸/莫奈背景 + 中央象牙白面板 + 陶土印章；默认只显示「一键安装」、MIT 许可证勾选和「自定义安装」，安装时同一位置切换为进度条。
 
 ---
 
@@ -53,11 +55,11 @@ Electron 自带 Chromium，IndexedDB / CSS / 字体和 Chrome 完全一致，且
 
 | 需求 | 实现 | 证据 |
 | --- | --- | --- |
-| 双击 setup.exe 出现向导、可选安装位置 | NSIS MUI2：欢迎页 → **选定安装位置** → 安装 → 完成 | `shots/ui-welcome.png`、`shots/ui-dir.png` |
+| 双击 setup.exe 出现安装页、可选安装位置 | 自绘极简单页：**一键安装**；「自定义安装」打开系统目录选择框；安装时同位置显示进度 | `shots/installer-simple-welcome.png`、`shots/installer-simple-progress.png` |
 | 开始菜单 + 桌面快捷方式，双击能启动 | `CreateShortCut` 两处，指向 `$INSTDIR\错笺.exe` | 安装后 `Desktop\错笺.lnk`、`Start Menu\Programs\错笺.lnk` 存在；启动后 CDP 检查 DOM |
 | 装完不需要额外环境 | Electron 运行时随包安装 | 安装目录 311MB 自包含；应用在干净目录启动成功 |
 | 「应用和功能」可卸载，删安装目录 | HKCU Uninstall 键 + 卸载段 `RMDir /r $INSTDIR` | 卸载后目录、快捷方式、注册表项全部消失 |
-| 名称 / 版本 / 图标 / 发布者 | `VIProductVersion` + `VIAddVersionKey` + MUI 图标 | `(Get-Item setup.exe).VersionInfo`：错笺 CuoJian / 0.4.0 / Velestia-star |
+| 名称 / 版本 / 图标 / 发布者 | `VIProductVersion` + `VIAddVersionKey` + `Icon` / `UninstallIcon` | `(Get-Item setup.exe).VersionInfo`：错笺 CuoJian / 0.4.0 / Velestia-star |
 | 单文件 setup.exe，体积合理 | NSIS 单 exe，LZMA 整包压缩 | 104,896,310 字节（100.0 MB） |
 
 ---
@@ -72,14 +74,16 @@ cuojian/
 ├─ build/
 │  └─ icon.ico                 # exe + 安装包图标（16–256 多尺寸）
 ├─ installer/
-│  └─ cuojian.nsi              # 安装包脚本（向导/目录/快捷方式/卸载）
+│  ├─ cuojian.nsi              # 自绘单页安装器（一键安装/自定义目录/进度/卸载）
+│  ├─ assets/                  # bg.bmp / icon.bmp / btn-install.bmp / btn-done.bmp
+│  └─ generated-payload.nsh    # 构建时生成：分块 File 宏 + 总字节数
 ├─ scripts/
 │  └─ build-desktop.mjs        # 一条命令跑完三步构建
 ├─ electron-builder.yml        # Electron 打包配置（只产出 win-unpacked）
 └─ package.json                # main / author / desktop:* 脚本 / version
 ```
 
-`installer/generated-config.nsh` 是构建时生成的（写入版本号与绝对路径），已在 `.gitignore` 里。
+`installer/generated-config.nsh`（版本号与绝对路径）和 `installer/generated-payload.nsh`（分块 File 宏 + 总字节数）都是构建时生成的，已在 `.gitignore` 里。
 
 ---
 
@@ -141,7 +145,7 @@ Remove-Item Env:ELECTRON_RUN_AS_NODE
 
 ## 5. 安装包行为
 
-- **向导**：欢迎 → 选定安装位置（默认 `%LOCALAPPDATA%\Programs\错笺`，可改）→ 安装 → 完成（可勾选「立即运行错笺」）。
+- **向导**：无系统标题栏的单页。默认一键安装到 `%LOCALAPPDATA%\Programs\错笺`；点「自定义安装」可改目录；勾选 MIT 许可证后点「一键安装」，同位置变为进度条，完成后显示「完成」。右上角可最小化/关闭。
 - **权限**：按当前用户安装，**不弹 UAC**。想装到 `Program Files`、对全机生效：把 `installer/cuojian.nsi` 里的 `RequestExecutionLevel user` 改成 `admin`、`InstallDir` 改成 `$PROGRAMFILES64\错笺`，并把所有 `HKCU` 换成 `HKLM`。
 - **快捷方式**：桌面 `错笺.lnk` + 开始菜单 `错笺.lnk`，都指向 `错笺.exe`。
 - **卸载**：控制面板 / 设置 →「应用」→ 已安装的应用 →「错笺 CuoJian」→ 卸载（HKCU Uninstall 键）；或运行安装目录里的 `Uninstall 错笺.exe`。
@@ -270,12 +274,13 @@ A：先用任务管理器确认没有残留的 `错笺.exe`；调试时可以用
 
 ---
 
-## 12. 本机验证记录（2026-12-09）
+## 12. 本机验证记录（2026-12-10）
 
-- `npm run desktop:build`（合并 v0.3.0 题目互传之后重建）→ `release/CuoJian-0.4.0-Setup.exe`，104,896,310 字节（100.0 MB），LZMA 压缩率 32.1%，SHA-256 `9C28EB787336BC51A6002440B505ED6BC830C391DF717D9BD3F808D37ED8E301`。
+- `npm run desktop:build`（极简安装器改版后重建）→ `release/CuoJian-0.4.0-Setup.exe`，105,280,531 字节（100.4 MB），LZMA 整包压缩，SHA-256 `5B4CB4AFCA9A2C57978E60F5FCF05A235E0020B70D870400C6039394C6F65C21`。
 - `(Get-Item Setup.exe).VersionInfo`：ProductName `错笺 CuoJian`、FileVersion/ProductVersion `0.4.0`、CompanyName `Velestia-star`、FileDescription `错笺 CuoJian 安装程序`。
-- 静默安装到自定义目录：22 个顶层文件/目录，桌面与开始菜单快捷方式生成，HKCU Uninstall 键包含 DisplayName/DisplayVersion/Publisher/InstallLocation/UninstallString/EstimatedSize。
-- 启动已安装的 `错笺.exe`（带 `--remote-debugging-port`），CDP 检查：`origin = app://cuojian`、`document.title = 错笺 CuoJian`、页面渲染、设置页显示 `v0.4.0`、**IndexedDB 可用**、`%APPDATA%\CuoJian` 生成。
-- 静默卸载：退出码 0，安装目录、两个快捷方式、注册表项全部消失，`%APPDATA%\CuoJian` 保留。
-- 桌面版备份导出：点「导出 JSON 备份」后文件落在 %USERPROFILE%\Downloads\cuojian-backup-YYYYMMDD-HHmm.json（schemaVersion=1、9 张表）；再把同一文件通过「选择 JSON 备份文件」导入，走完整校验并给出明确提示（空库备份会被拒绝，数据未改动）。
-- 向导截图：`shots/ui-welcome.png`、`shots/ui-dir.png`；应用截图：`shots/desktop-app-library.png`、`shots/desktop-app-settings.png`。
+- 极简单页 UI 实测（从 `C:\Temp` 启动，避免 NSIS 在低完整性工作区写临时文件失败）：无标题栏、品牌/最小化/关闭、印章图标、一键安装、MIT 勾选、自定义安装；勾选后点「一键安装」，同位置显示进度（截图抓到 11%），完成后显示「完成」，点击后进程退出。右上角关闭同样能退出；「自定义安装」能打开系统目录选择框。
+- UI 安装完整 payload 到默认目录：22 个文件 / 310.7 MB；桌面与开始菜单快捷方式生成，HKCU Uninstall 键包含 DisplayName/DisplayVersion/Publisher/InstallLocation/UninstallString/EstimatedSize。
+- release 完整版静默安装 `/S /D=C:\Temp\cuojian-release-test` 与静默卸载也验证通过：22 个文件 / 310.7 MB，退出码 0；卸载后安装目录、快捷方式、注册表项全部消失。
+- 完整安装的卸载器删除安装目录、两个快捷方式与注册表项，`%APPDATA%\CuoJian` 保留。
+- 业务代码未改，上一轮已做的 CDP 启动/IndexedDB/备份导出检查仍适用于同一份 `dist/` 与 Electron 运行时；本轮没有重复跑那组检查。
+- 安装器截图：`shots/installer-simple-welcome.png`、`shots/installer-simple-progress.png`、`shots/installer-simple-done.png`；应用截图：`shots/desktop-app-library.png`、`shots/desktop-app-settings.png`。
