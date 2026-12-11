@@ -150,16 +150,23 @@ export function MoreMenu() {
               <span className={styles.itemHint}>选文件，合并到本机题库</span>
             </span>
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className={styles.file}
-            onChange={(event) => void onPickFile(event)}
-            aria-label="选择题目包文件"
-          />
         </div>
       ) : null}
+
+      {/*
+        文件选择框必须一直挂在 DOM 里，不能放进上面的 {open ? … : null}：
+        点「接收题目包」会先 setOpen(false) 关闭菜单，输入框跟着卸载，
+        用户在系统文件对话框里选完文件后 change 事件发给的是一个已经脱离 DOM 的元素，
+        React 收不到 → 表现就是「选完文件没反应」。
+      */}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        className={styles.file}
+        onChange={(event) => void onPickFile(event)}
+        aria-label="选择题目包文件"
+      />
     </div>
   );
 }
