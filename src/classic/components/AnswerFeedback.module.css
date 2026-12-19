@@ -25,11 +25,6 @@
   color: var(--ink);
 }
 
-.next {
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .line {
   display: flex;
   gap: 8px;
@@ -42,6 +37,12 @@
   color: var(--muted);
   font-size: 12px;
   padding-top: 2px;
+}
+
+.explainText {
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 @keyframes fadeIn {

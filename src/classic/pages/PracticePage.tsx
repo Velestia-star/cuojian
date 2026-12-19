@@ -30,12 +30,7 @@ export function PracticePage() {
     [questions, viewQuestionId],
   );
 
-  // R5：答错不弹窗，短暂反馈后自动出下一题
-  useEffect(() => {
-    if (!feedback || feedback.isCorrect) return;
-    const timer = setTimeout(() => nextQuestion(), 900);
-    return () => clearTimeout(timer);
-  }, [feedback, nextQuestion]);
+  // 答错不再自动跳题：反馈面板留到用户自己点「下一题」，方便停下来看正确答案与解析
 
   // R13：队列空 / 到 50 题上限 / 用户点结束，统一进结算页
   useEffect(() => {
@@ -94,7 +89,7 @@ export function PracticePage() {
       </article>
 
       {feedback ? (
-        <AnswerFeedback feedback={feedback}>
+        <AnswerFeedback feedback={feedback} explanation={bundle.question.explanation}>
           {feedback.isCorrect ? (
             <div className={styles.choiceRow}>
               <button type="button" className="btn" onClick={() => void chooseKeep()}>
@@ -109,7 +104,14 @@ export function PracticePage() {
               </button>
               <span className="hint">不选就关掉页面，按「保留」记账</span>
             </div>
-          ) : null}
+          ) : (
+            <div className={styles.choiceRow}>
+              <button type="button" className="btn btnPrimary" onClick={nextQuestion}>
+                下一题
+              </button>
+              <span className="hint">已排回队尾，看完解析再继续</span>
+            </div>
+          )}
         </AnswerFeedback>
       ) : null}
 

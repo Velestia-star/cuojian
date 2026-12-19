@@ -5,11 +5,16 @@ import styles from './AnswerFeedback.module.css';
 
 interface Props {
   feedback: Feedback;
-  /** 答对时显示二选一按钮，答错时只做短暂反馈 */
+  /**
+   * 题目解析（可为空）。答错后不再自动跳题，用户会停在这个面板上，
+   * 所以正确答案、你的作答、解析都放在这里一次看全。
+   */
+  explanation?: string | null;
+  /** 答对时显示二选一按钮；答错时是「下一题」按钮 */
   children?: ReactNode;
 }
 
-export function AnswerFeedback({ feedback, children }: Props) {
+export function AnswerFeedback({ feedback, explanation, children }: Props) {
   const tone = feedback.isCorrect ? styles.right : styles.wrong;
   return (
     <div
@@ -23,7 +28,6 @@ export function AnswerFeedback({ feedback, children }: Props) {
           {feedback.isCorrect ? <CheckIcon size={15} /> : <CrossIcon size={14} />}
         </span>
         <strong className={styles.title}>{feedback.isCorrect ? '答对了' : '答错了'}</strong>
-        {feedback.isCorrect ? null : <span className={styles.next}>马上出下一题</span>}
       </div>
       <p className={styles.line}>
         <span className={styles.k}>正确答案</span>
@@ -35,8 +39,13 @@ export function AnswerFeedback({ feedback, children }: Props) {
           <span className={styles.v}>{feedback.userText}</span>
         </p>
       ) : null}
+      {explanation ? (
+        <div className={styles.explain}>
+          <span className={styles.k}>解析</span>
+          <p className={styles.explainText}>{explanation}</p>
+        </div>
+      ) : null}
       {children}
-      {feedback.isCorrect ? null : <span className={styles.timer} aria-hidden="true" />}
     </div>
   );
 }
