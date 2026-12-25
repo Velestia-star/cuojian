@@ -5,13 +5,13 @@
 > 背答案没用，因为选项顺序骗了你。错笺每次作答都重新打乱选项，正确答案按**选项身份**判定；
 > 答错的题自动回到队列后方，隔几道再出现；答对的题由你决定「保留」还是「划去」。
 
-当前版本：**v0.4.2（纸笺界面 + 设置中心 + Windows 桌面版）**，一个能自己每天用的最小闭环。
+当前版本：**v0.4.3（纸笺界面 + 设置中心 + Windows 桌面版 + 学科管理）**，一个能自己每天用的最小闭环。
 
 ## 下载 Android 版
 
-[![下载 APK](https://img.shields.io/badge/下载-cuojian--0.4.2.apk-0e6b58)](https://github.com/Velestia-star/cuojian/releases/latest)
+[![下载 APK](https://img.shields.io/badge/下载-cuojian--0.4.3.apk-0e6b58)](https://github.com/Velestia-star/cuojian/releases/latest)
 
-- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.4.2.apk`（约 3.5 MB，Android 6.0+，通用包）。
+- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.4.3.apk`（约 3.9 MB，Android 6.0+，通用包）。
 - 安装：手机浏览器打开下载链接 → 允许「安装未知来源应用」→ 安装。
 - **不申请网络权限**（R14），装完完全离线；数据存在手机本机，**卸载会清空**，升级前先在 App 里导出 JSON 备份。
 - 不想装 App：网页版 <https://Velestia-star.github.io/cuojian/>，功能一致。
@@ -95,11 +95,11 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
   导入是「恢复/整表替换」，不合并、不逐条改写 `attempt`、不动 `graderVersion`；失败整体回滚，原数据不变。
 - 上次备份时间记在 `setting.lastBackupAt`；超过 7 天没备份，题库页顶部会出一条可关闭的提醒。
 
-### 出题筛选（v0.2 P0-B；选择器样式改进见「未发布」）
+### 出题筛选（v0.2 P0-B；选择器样式改进见 v0.4.3）
 
 - 题库页 hero（标题与开始按钮）**下方**、题目列表**上方**有一行紧凑筛选：**只看错题** / **学科** / **星数**（不限 / ≥1 / ≥3 / ≥5）。
 - 学科选项从现有题目去重生成：不含已划去的题、不含无学科的题，首项固定「全部学科」，按默认 `sort()` 固定排序。
-- 学科 / 星数不再使用原生 `<select>`，改为与界面风格一致的自定义选择器（**未发布**）：触发器按钮 + portal 到 `document.body` 的弹层；桌面端气泡锚定触发器（视口内夹紧、下方放不下改放上方），手机端底部抽屉 + 遮罩（纸笺 ≤620px、原生 ≤560px）；支持键盘（↑/↓/Home/End/Enter/Space/Esc/Tab）、焦点管理和 ARIA combobox/listbox 语义；星数仍是 不限 / ≥1 / ≥3 / ≥5 四档。
+- 学科 / 星数不再使用原生 `<select>`，改为与界面风格一致的自定义选择器（v0.4.3）：触发器按钮 + portal 到 `document.body` 的弹层；桌面端气泡锚定触发器（视口内夹紧、下方放不下改放上方），手机端底部抽屉 + 遮罩（纸笺 ≤620px、原生 ≤560px）；支持键盘（↑/↓/Home/End/Enter/Space/Esc/Tab）、焦点管理和 ARIA combobox/listbox 语义；星数仍是 不限 / ≥1 / ≥3 / ≥5 四档。
 - 学科选择器顶部固定「全部学科」+ 搜索框；有分类时按父级分类分组（可折叠/展开、显示该组当前学科数量、搜索分类名或学科名、未分组兜底），空分类、已不在当前题库的学科不显示；没有任何分类时平铺学科。搜索命中分类名显示整组，只命中学科名则只显示命中项。
 - 筛选语义不变：只影响开轮入池，仍只按精确 `question.subject` 匹配；父级分类只是展示分组、不是筛选值，不能整组出题（只能选「全部学科」或某个具体学科）；选中的学科失效（被划空 / 已不存在）仍回落「全部学科」。
 - 默认**全池**。筛选只决定「这一轮从哪些题里抽」，不改题目、不改排队规则、不影响正在进行的一轮。
@@ -107,9 +107,9 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - 有可恢复的一轮时，「继续练习」始终按原队列继续（不受筛选影响）；「重新开一轮」才用当前筛选。
 - 「开始练习」/「重新开一轮」把当前筛选交给 `startPractice(filter)`；空池不会创建 session，也不会跳转。
 
-### 学科管理（未发布）
+### 学科管理（v0.4.3）
 
-> 这一节描述的是已推送到 `main`、尚未发版的改动（版本仍为 v0.4.2；已通过独立 QA）。
+> 自 v0.4.3 起提供；只改筛选器的展示分组，不改题目原始 `subject`。
 
 - **入口**：纸笺顶栏 `⋯` →「学科管理」（菜单顺序：备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包）；原生界面顶栏 `⋯` →「学科管理」（位于「备份与恢复」与「设置」之间）。页面路由 `/#/subjects`。
 - **能做什么**：新建 / 重命名 / 删除父级分类；把学科归入分类、在分类之间移动、移出到未分组；「按「·」前缀分组」自动把名称形如「数学一·高数」的学科归到「数学一」分类（只处理尚未归组的学科，不覆盖手动分组；无 `·` 或前缀为空的跳过）。
@@ -137,7 +137,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
   构建时间是打包那一刻（`__APP_BUILD_TIME__`），所以不会出现「关于页写的版本」和「实际发版」对不上。
 - **检查更新不联网**：按钮只是把 GitHub Releases 页交给浏览器打开，应用自身不发任何请求（R14 不变）；
   安卓版下载新 APK 覆盖安装即可，本地题库保留。
-- 纸笺顶栏 `⋯` 菜单为四项：备份与恢复 / 学科管理（未发布）/ 导出勾选题（N）/ 接收题目包——低频动作归菜单，偏好（外观、主题）归设置（齿轮）；原生界面 `⋯` 菜单为：备份与恢复 / 学科管理（未发布）/ 设置。
+- 纸笺顶栏 `⋯` 菜单为四项：备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包——低频动作归菜单，偏好（外观、主题）归设置（齿轮）；原生界面 `⋯` 菜单为：备份与恢复 / 学科管理 / 设置。
 
 ### Windows 桌面版（v0.4）
 
@@ -202,7 +202,7 @@ src/
 ├─ features/    练习引擎（开轮、答错重排、答对二选一、结束条件）+ 备份（序列化 / CSV / 提醒）+ about（版本与链接）
 ├─ app/         Zustand store、组合根、主题（全局 store）与界面模式（唯一读真实时间/随机源的地方）
 ├─ components/  通用组件（选项列表、进度条、撤销条、更多菜单、备份提醒…）
-├─ pages/       新版「纸笺」界面：题库 / 录入 / 作答 / 结算 / 备份与恢复 / 设置 / 学科管理（未发布）
+├─ pages/       新版「纸笺」界面：题库 / 录入 / 作答 / 结算 / 备份与恢复 / 设置 / 学科管理
 ├─ classic/     原生界面快照：独立的 components / pages / classic.css，作用域隔离，供界面切换回退
 └─ styles/      全局变量与基础样式（CSS Modules，无 Tailwind）
 
@@ -240,8 +240,8 @@ npm test
   `startPractice(filter)` 空池不建 session；题库页筛选行（空池提示 + 禁用 + 命中数 + false 不跳转）
 - 设置：版本号补 `v` 前缀与脏数据兜底、构建时间本地格式化、外部链接同源；
   数据概况三档统计（总/在池/已划去）；界面风格与主题切换落盘并即时生效（两套界面各一份组件测试）
-- 学科分组（未发布）：`subjectGroups` 纯函数（归一化 / 解析 / 脏数据回落、单学科单分类、按「·」前缀分组、确定性排序、非法输入抛错）；store 5 个动作先写库后改内存、写库失败不改内存、非法输入不写库、`init` 与 `importBackup` 恢复；备份往返、旧备份无该 key 为空、坏 JSON 不崩、`counts.setting` 对账；与调度 / 计星 / 队列无关
-- 自定义选择器与学科管理页（未发布）：纸笺与原生两套 `PracticeFilterBar` 的 combobox/listbox 语义、portal 弹层、键盘 / 焦点、分组折叠、搜索、星数四档；两套 `LibraryPage` / `MoreMenu` / `SubjectManagerPage` 组件交互
+- 学科分组（v0.4.3）：`subjectGroups` 纯函数（归一化 / 解析 / 脏数据回落、单学科单分类、按「·」前缀分组、确定性排序、非法输入抛错）；store 5 个动作先写库后改内存、写库失败不改内存、非法输入不写库、`init` 与 `importBackup` 恢复；备份往返、旧备份无该 key 为空、坏 JSON 不崩、`counts.setting` 对账；与调度 / 计星 / 队列无关
+- 自定义选择器与学科管理页（v0.4.3）：纸笺与原生两套 `PracticeFilterBar` 的 combobox/listbox 语义、portal 弹层、键盘 / 焦点、分组折叠、搜索、星数四档；两套 `LibraryPage` / `MoreMenu` / `SubjectManagerPage` 组件交互
 
 ---
 
@@ -264,7 +264,7 @@ npm test
 - [ ] 批量导入 CSV、题干配图
 - [ ] 题目编辑页（保留 revision 与 attempt 历史）
 - [x] 出题筛选：只看错题 / 学科 / 星数（v0.2 P0-B，仅影响入池）
-- [ ] 学科管理与自定义筛选选择器（未发布：已实现、通过独立 QA 并推送到 main，未发版）
+- [x] 学科管理与自定义筛选选择器（v0.4.3）
 - [x] 双端界面重构 + 纸笺 / 原生界面切换（v0.2 P0-C）
 - [x] 设置中心：外观（界面风格 / 主题跟随系统）、数据概况、版本显示与检查更新入口（v0.4）
 - [x] Windows 桌面版：单文件 setup.exe（安装向导 / 快捷方式 / 卸载 / 版本与发布者信息）（v0.4）
@@ -291,12 +291,12 @@ npm test
 
 不要提交：`node_modules/`、`dist/`、任何签名文件（`*.keystore` / `*.jks`）、真实题库数据。
 
-### 自动推送约定（2026-12-25 用户授权）
+### 自动推送与发版约定（2026-12-25 用户授权）
 
-- 每轮需求改完并验证通过（`npm run typecheck`、`npm test`、`npm run build` 全绿；涉及 UI 时还要用 Puppeteer + Edge 真实浏览器实测）后，**本轮全部改动（代码、测试、文档）一次性自动 `git commit` 并 `git push` 到 `origin/main`**，不再逐次询问，也不只推送部分文件；推送后保持本地 `main` 与 `origin/main` 一致。
-- 推送后核对 GitHub Actions 的 CI 与 Deploy to GitHub Pages 成功；失败则修复后重新推送。
-- **不等于自动发版**：版本号、Windows `Setup.exe`、Android APK 与 GitHub Release 仍需用户明确确认后再做；三端同版本发布按 D21 执行。
-- 每次改动仍须同步 README / CHANGELOG / DECISIONS / STATE 与回归测试；不得把 keystore、token、真实题库写进仓库或对话。
+- 每轮需求改完并验证通过（`npm run typecheck`、`npm test`、`npm run build` 全绿；涉及 UI 时还要用 Puppeteer + Edge 真实浏览器实测）后，**本轮全部改动（代码、测试、文档）一次性自动 `git commit` + `git push` 到 `origin/main`，并自动发版**，不再逐次询问、不遗漏文件；推送后保持本地 `main` 与 `origin/main` 一致。
+- 发版默认沿用当前 0.4.x 线递增 patch 版本（用户另行指定时除外）：`package.json` / `package-lock.json` 与 Android `versionCode`（严格递增）/ `versionName` 同步；网页（GitHub Pages）、Windows `CuoJian-<ver>-Setup.exe`、Android `cuojian-<ver>.apk` 三端同版本构建，上传到同一个 GitHub Release（按 D21 附三端下载表与 SHA-256）。
+- 推送后核对 GitHub Actions 的 CI 与 Deploy to GitHub Pages 成功，并回查 Release 资产大小 / SHA-256 与本地一致；任一项失败先修复再重推或重发，不得只发部分端。
+- 发布说明与文档必须如实标注未验证项（如 Android 真机、Windows 代码签名）；每次改动仍须同步 README / CHANGELOG / DECISIONS / STATE 与回归测试；不得把 keystore、token、真实题库写进仓库或对话。
 
 ---
 

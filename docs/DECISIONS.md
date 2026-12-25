@@ -185,7 +185,7 @@
 - **背景**：网页 / Windows / Android 三端用的是同一份前端代码，却走三条独立构建发布路径：v0.4.0、v0.4.1 只发了网页与 Windows，Android 一直停在 v0.3.0，用户装上旧包来报「修了没用」。三端代码没有分叉，是发布流程漏了一端。
 - **决定**：
   - **同源**：`npm run build` 的 `dist/` 同时供网页（Pages）、Windows（`desktop:build` 内部重新 build 后由 Electron 加载）、Android（`npx cap sync android` 拷入 `android/app/src/main/assets/public`）；一个功能只写一份代码。
-  - **版本号**：`package.json` 仍是唯一手写版本号（界面 `__APP_VERSION__`、安装包文件名 / exe 版本、构建时间都从它来）；Android 的 `versionCode` / `versionName` 在 `android/app/build.gradle` 手动同步——`versionCode` 严格递增（v0.2.0=2、v0.3.0=3、v0.4.1=4、v0.4.2=5），`versionName` 与 `package.json` 一致。
+  - **版本号**：`package.json` 仍是唯一手写版本号（界面 `__APP_VERSION__`、安装包文件名 / exe 版本、构建时间都从它来）；Android 的 `versionCode` / `versionName` 在 `android/app/build.gradle` 手动同步——`versionCode` 严格递增（v0.2.0=2、v0.3.0=3、v0.4.1=4、v0.4.2=5、v0.4.3=6），`versionName` 与 `package.json` 一致。
   - **发布**：每个版本在同一个 GitHub Release 里同时挂 `CuoJian-<ver>-Setup.exe` 与 `cuojian-<ver>.apk`；说明固定放三端下载表 + 两个 SHA-256；上传用仓库外 `.tmp/release-upload-*.cjs` 走 GitHub REST API（token 由 `git credential fill` 临时取，不落盘；Node 加 `--use-system-ca`），传完回查资产 size / digest 并核对 CI / Pages。
   - 发版验收里加入「三端是否同版本、同一次构建」一项，不再默认只发两端。
 - **代价**：每次发版 Android 要多花约 15–20 分钟（cap sync + 离线 gradle 约 3 分钟 + 三项校验），还要记得手改 `versionCode`；忘记递增会导致覆盖安装失败。发布脚本仍在本机 `.tmp/`，没有进仓库（含 token 获取逻辑，不适合直接入库）。
@@ -210,7 +210,7 @@
 
 ## D24 学科分组另存 setting.subjectGroups；筛选选择器自建 listbox，不改原生 `<select>`
 
-- **背景**：题库里的学科是自由文本（如「数学一·高数」），用户想按父级分类（如「数学一」）整理筛选器，但不能因此改动题目数据或筛选语义。同时，原生 `<select>` 在 Android 上会弹出突兀的系统单选列表，长学科名显示难看，也无法带分组、搜索与界面风格；两套界面又各有自己的 CSS 作用域。本次为**未发布**改动（版本仍 v0.4.2；已推送到 `main`，尚未发版）。
+- **背景**：题库里的学科是自由文本（如「数学一·高数」），用户想按父级分类（如「数学一」）整理筛选器，但不能因此改动题目数据或筛选语义。同时，原生 `<select>` 在 Android 上会弹出突兀的系统单选列表，长学科名显示难看，也无法带分组、搜索与界面风格；两套界面又各有自己的 CSS 作用域。该改动随 **v0.4.3**（2026-12-25）发布。
 - **决定**：
   - **另存而非改建**：分组存 `setting.subjectGroups`（`SETTING_KEYS.subjectGroups`，带版本号 `version: 1` 的 JSON 字符串），不新增 Dexie 表 / 版本，不写进 `question.subject`。分类结构 `{ id, name, subjects[] }`；一个学科最多属于一个分类，允许未分组；删除分类只解除归组、不删题。
   - **纯函数模块** `src/app/subjectGroups.ts` 负责归一化 / 解析 / 增删改 / 归组 / 前缀分组 / 筛选器展示模型（`subjectPickerModel`）；排序一律用默认 `.sort()`（按 UTF-16 码元）保证确定性；脏数据安全回落为空数据不崩（`normalizeSubjectGroups` 从不 throw），非法操作（空名、重名、未知分类、空学科、id 生成耗尽）抛出清晰错误。学科标识（`subjects` 成员、`groupOfSubject`、`setSubjectGroup`、`groupSubjectsByPrefix`、`subjectPickerModel`）一律按原始字符串精确匹配，仅用 trim 判空和提取分类名 / `·` 前缀，不 trim / 改写 subject，因此 `"数学"` 与 `" 数学 "` 是两个不同学科；这保证管理页与筛选器口径一致，也保证归组操作不会误改另一个学科。
@@ -222,3 +222,13 @@
   - 两套视觉组件与测试都要维护；classic 是快照，但仍共享 `subjectGroups` 纯逻辑与 store，不复制业务。
   - portal 需要处理定位 / 视口夹紧 / resize 与捕获 scroll 重算、移动端安全区；原生界面的 classic 变量作用域在 `.classicRoot` 上，portal 必须额外包 `.portalRoot` 才能让 CSS 变量生效。
   - 真实浏览器（Puppeteer + Edge）已独立验证两套界面的 390×844 深色移动端、1280×900 浅色桌面与深色主题（179/179 断言通过，含底部抽屉 / 锚定气泡、44px 触控、持久化与零外部请求）；Android WebView / 真机、真实软键盘与 safe-area、屏幕阅读器不在本轮验证范围。
+
+## D25 验证通过后自动 commit + push + 发版；默认 patch 版本、三端同发
+
+- **背景**：用户 2026-12-25 明确授权：改完都自动推送，随后确认「发版全部确定」，把原来「push / 发版须逐次确认」的流程约束改为自动执行，减少每轮回合。
+- **决定**：
+  - 每轮需求改完并通过验证门禁（`npm run typecheck`、`npm test`、`npm run build` 全绿；涉及 UI 时用 Puppeteer + Edge 真实浏览器实测；遵循 R1–R16 / I1–I6 / D21）后，**本轮全部改动（代码、测试、文档）一次性自动 commit + push 到 `origin/main`，并自动发版**，不再逐次询问；若验证或构建失败，先修复，不发布半成品、不只发部分端。
+  - 默认版本策略：沿用当前 0.4.x 线递增 patch（用户另行指定版本时除外）；同步 `package.json` / `package-lock.json` 与 `android/app/build.gradle` 的 `versionCode`（严格递增）/ `versionName`。
+  - 三端同版本发布（D21）：网页经 `main` 的 GitHub Pages 自动部署；Windows 构建 `CuoJian-<ver>-Setup.exe`；Android 构建签名 `cuojian-<ver>.apk`（keystore 与密码只在仓库外，不进仓库/对话）；上传同一个 GitHub Release，说明附三端下载表与 SHA-256。
+  - 发布后核对 CI 与 Deploy to GitHub Pages 成功、GitHub Release 资产 size / SHA-256 与本地一致；文档同步当前版本、产物与真实未验证项（如 Android 真机、Windows 代码签名）。
+- **代价**：每轮合入都会发布新版本，验证门禁必须严格且不可跳过；Android / Windows 构建耗时与发布凭据必须可用；若某端构建环境缺失，只能如实停在未完成并报告，不能伪造发布结果。
