@@ -293,7 +293,7 @@ npm test
 
 ### 自动推送约定（2026-12-25 用户授权）
 
-- 每轮需求改完并验证通过（`npm run typecheck`、`npm test`、`npm run build` 全绿；涉及 UI 时还要用 Puppeteer + Edge 真实浏览器实测）后，**自动 `git commit` 并 `git push` 到 `origin/main`**，不再逐次询问是否推送。
+- 每轮需求改完并验证通过（`npm run typecheck`、`npm test`、`npm run build` 全绿；涉及 UI 时还要用 Puppeteer + Edge 真实浏览器实测）后，**本轮全部改动（代码、测试、文档）一次性自动 `git commit` 并 `git push` 到 `origin/main`**，不再逐次询问，也不只推送部分文件；推送后保持本地 `main` 与 `origin/main` 一致。
 - 推送后核对 GitHub Actions 的 CI 与 Deploy to GitHub Pages 成功；失败则修复后重新推送。
 - **不等于自动发版**：版本号、Windows `Setup.exe`、Android APK 与 GitHub Release 仍需用户明确确认后再做；三端同版本发布按 D21 执行。
 - 每次改动仍须同步 README / CHANGELOG / DECISIONS / STATE 与回归测试；不得把 keystore、token、真实题库写进仓库或对话。

@@ -25,7 +25,7 @@
     - 桌面端 1280×900 浅色（纸笺 + 原生）与深色主题：选择器为锚定气泡（触发器下方 6px、宽 240、四边 ≥8px 且在视口内；遮罩 `display:none`）；键盘 ArrowDown/Enter、Escape 焦点返还、点击外部关闭通过；深色下原生 portal 继承 `.classicRoot` 深色变量（面板 rgb(26,28,32) / 文字 rgb(232,233,236)，对比度 ≥14）；两套界面浅色 / 深色均可读。
   - **未验证**：Android WebView / 真机、iOS Safari / Firefox / Electron 壳（仅 Edge 159 headless Chromium）；真实软键盘 / 中文 IME 遮罩、刘海 safe-area、屏幕阅读器实际朗读；超大数据量性能（本轮 20 道合成题 / 15 个学科）；备份导出导入的浏览器端到端往返（仅单测覆盖；浏览器只验证了 IndexedDB JSON 合法与 reload 持久化）；其他临界断点 / 平板 / 横屏。
 - **仓库状态**：版本仍 **v0.4.2**（`package.json` / `package-lock.json` / `android/app/build.gradle` 未改）；本轮改动已按用户 2026-12-25 新约定自动 commit 并 push 到 `origin/main`（连同此前未推送的 2 个文档提交）；**未发版**，发版仍需用户明确确认。
-- **自动推送约定**（用户 2026-12-25 授权，详见 `README.md`「自动推送约定」）：每轮改完并验证通过（typecheck / test / build，UI 改动加 Puppeteer + Edge 实测）后自动 commit + push 到 `origin/main`，不再逐次询问，并核对 CI / Pages；版本号、三端构建与 GitHub Release **不自动执行**，仍等用户确认。
+- **自动推送约定**（用户 2026-12-25 授权，详见 `README.md`「自动推送约定」）：每轮改完并验证通过（typecheck / test / build，UI 改动加 Puppeteer + Edge 实测）后，**全部改动（代码、测试、文档）一次性自动 commit + push 到 `origin/main`**，不再逐次询问、不遗漏文件，并核对 CI / Pages；版本号、三端构建与 GitHub Release **不自动执行**，仍等用户确认。
 - **文档更新**：`README.md`、`CHANGELOG.md`（`## 未发布`）、`docs/DECISIONS.md`（D24）、`STATE.md`（本节）。本执行单元未改源码 / 测试 / 配置。
 
 ## 1. 目标 / 验收
@@ -86,7 +86,7 @@
   1. 读 `STATE.md`（本段）/ `docs/DECISIONS.md` / `README.md`（规则表 R1–R16、I1–I6）/ `CHANGELOG.md`，必要时 `docs/WINDOWS-DESKTOP.md`。
   2. `git status` / `git log --oneline -5` 确认工作区与远端；`npm run typecheck`、`npm test`（当前基线 33 文件 / 357 例全绿，以本文件顶部为准）建立基线。
   3. 改行为必须同时看 `src/`（纸笺）与 `src/classic/`（原生）两套页面 / 组件；加回归测试；更新 README 规则说明 / CHANGELOG / DECISIONS（有决策时）。
-  4. 验证通过后按用户 2026-12-25 授权：**自动 commit 并 push 到 `origin/main`**，随后核对 CI 与 Pages 成功（失败则修复后重推）；无需再逐次询问，但仍不自动发版。
+  4. 验证通过后按用户 2026-12-25 授权：**全部改动一次性自动 commit 并 push 到 `origin/main`**，随后核对 CI 与 Pages 成功（失败则修复后重推）；无需再逐次询问、不遗漏文件，但仍不自动发版。
   5. 发版（需用户明确确认）：`package.json` 版本 + Android `versionCode` / `versionName` 同升；`npm run desktop:build` 与 Android 构建；三端都发同一个 Release 并核对 SHA。
 - 遗留但**未获批准**的候选事项（用户没点名就不做）：
   - Android 真机实测（安装、覆盖升级、接收题目包、图标）；Windows 代码签名（买证书后按 `docs/WINDOWS-DESKTOP.md` 第 9 节）。
