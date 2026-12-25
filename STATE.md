@@ -6,6 +6,28 @@
 >
 > 本次交接只更新了 `STATE.md` 与 `docs/DECISIONS.md`，没有重跑测试、构建或发布。
 
+### 本次迭代（学科管理与筛选选择器，未发布）
+
+> 本节记录本轮迭代（2026-12-25）的权威现状，事实来自工作区代码、本轮实际执行与独立 QA 原始日志。上一轮历史交接中「本次交接只更新了 `STATE.md` 与 `docs/DECISIONS.md`，没有重跑测试、构建或发布」是上一轮的事实；本轮已实际重跑 typecheck / test / build，并完成真实浏览器验收。下方 `## 1` 起保留上一轮交接原文（其中 `origin/main=bdf7a81`、24 文件 / 215 例等为当时状态），本轮现状以本小节为准。
+
+- **改了什么**：
+  - 数据与业务：新增纯函数模块 `src/app/subjectGroups.ts`（归一化 / 解析 / 单学科单分类 / 前缀分组 / 展示模型，排序用默认 `.sort()`）；`SETTING_KEYS.subjectGroups`；store 新增 `subjectGroups` 状态与 5 个动作（先写库成功再改内存），`loadAll` / `applyLoaded` 读取，`init` 与 `importBackup` 恢复；备份把分类作为普通 setting 行自动随整库导入导出。critic 第 1 轮发现带首尾空白学科（如 `" 数学 "`）在管理页与筛选器口径不一致，fixer 已把学科标识统一为原始字符串精确匹配（仅判空 / 分类名 / `·` 前缀 trim），并补 `数学` 与 ` 数学 ` 双值回归测试。
+  - 纸笺 UI：`ListboxPopover` / `SubjectPicker` / `StarPicker`（portal listbox、桌面气泡 / ≤620px 底部抽屉 + 遮罩、分组折叠 / 搜索 / 未分组、键盘与 ARIA），`PracticeFilterBar` 去掉原生 `<select>`，`MoreMenu` 加「学科管理」→ `/subjects`（菜单顺序：备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包），新增 `SubjectManagerPage`，`App.tsx` 加 `/subjects` 路由。
+  - 原生 UI：`PickerPopover` / `SubjectPicker` / `StarPicker`（≤560px 底部抽屉、`.portalRoot` 作用域），classic `PracticeFilterBar` 去掉原生 `<select>`，classic `MoreMenu` 为 备份与恢复 / 学科管理 / 设置，新增 classic `SubjectManagerPage`，classic `App.tsx` 加 `/subjects` 路由。
+  - 测试与文档：新增 9 个测试文件（136 例）+ 2 个已有测试文件补 6 例，共新增 142 例；更新 `README.md`、`CHANGELOG.md`（`## 未发布`）、`docs/DECISIONS.md`（D24）与本小节。
+- **验证结果**（本轮实际执行，2026-12-25）：
+  - `npm run typecheck` exit 0。
+  - `npm test` **33 个文件 / 357 个用例全部通过**（基线 24 文件 / 215 例；新增 9 个文件 136 例：`src/app/subjectGroups.test.ts` 46、`src/app/storeSubjectGroups.test.ts` 15、`src/features/backup/subjectGroupsBackup.test.ts` 9、纸笺 `src/components/PracticeFilterBar.test.tsx` 15、`src/pages/SubjectManagerPage.test.tsx` 10、原生 `src/classic/components/MoreMenu.test.tsx` 3、`src/classic/components/PracticeFilterBar.test.tsx` 23、`src/classic/pages/LibraryPage.test.tsx` 3、`src/classic/pages/SubjectManagerPage.test.tsx` 12；另 `src/components/MoreMenu.test.tsx` 补 1 例（共 6 例）、`src/pages/LibraryPage.test.tsx` 补 5 例（共 15 例））。`typecheck` / `npm test` / `npm run build` 均通过。
+  - `npm run build` 成功（vite v5.4.21，159 modules transformed，exit 0）。
+  - **真实浏览器验收（独立 QA，Puppeteer-core + Edge headless，仓库外 `.tmp/qa/`）通过**：**179/179 断言通过，0 失败 / 0 场景异常**；25 张截图逐张目检非空白；69 次请求中 **0 外部请求**，**0 console error / 0 pageerror / 0 请求失败**（仅 10 条既有 `apple-mobile-web-app-capable` 弃用 warning）。
+    - 纸笺移动端 390×844 深色：两框无原生 `<select>`、触发器 44px、无横向溢出；学科 / 星数底部抽屉贴底（纸笺学科抽屉 390×658 贴底、顶部圆角 22px、遮罩 z-index 190 / 面板 200）、选项 44px、可滚动且固定「全部学科」不滚走；搜索 / 选择 / 命中 / 重置 / 遮罩关闭 / 键盘 Esc 焦点返还通过；`⋯` 四项顺序与「学科管理」→ `/#/subjects` 通过；管理页新建 / 空名与重名错误 / 归组 / 重命名 / 按「·」前缀（仅未分组，已手动归组不覆盖；重复点击 0/0）/ 删除只解除归组 / 刷新后持久化（4 个分类）全部通过；20/20 道题的 `question.subject` 原值未变。
+    - 原生移动端 390×844 深色：与纸笺共用分类；无原生 `<select>`；抽屉 / 遮罩 / 搜索 / 选择 / 命中数更新正常；`⋯` 三项顺序正确；管理页新建「经典新增」并归组「计算机基础」、空名错误提示、无溢出；切回纸笺后分类一致。
+    - 桌面端 1280×900 浅色（纸笺 + 原生）与深色主题：选择器为锚定气泡（触发器下方 6px、宽 240、四边 ≥8px 且在视口内；遮罩 `display:none`）；键盘 ArrowDown/Enter、Escape 焦点返还、点击外部关闭通过；深色下原生 portal 继承 `.classicRoot` 深色变量（面板 rgb(26,28,32) / 文字 rgb(232,233,236)，对比度 ≥14）；两套界面浅色 / 深色均可读。
+  - **未验证**：Android WebView / 真机、iOS Safari / Firefox / Electron 壳（仅 Edge 159 headless Chromium）；真实软键盘 / 中文 IME 遮罩、刘海 safe-area、屏幕阅读器实际朗读；超大数据量性能（本轮 20 道合成题 / 15 个学科）；备份导出导入的浏览器端到端往返（仅单测覆盖；浏览器只验证了 IndexedDB JSON 合法与 reload 持久化）；其他临界断点 / 平板 / 横屏。
+- **仓库状态**：版本仍 **v0.4.2**（`package.json` / `package-lock.json` / `android/app/build.gradle` 未改）；本轮改动已按用户 2026-12-25 新约定自动 commit 并 push 到 `origin/main`（连同此前未推送的 2 个文档提交）；**未发版**，发版仍需用户明确确认。
+- **自动推送约定**（用户 2026-12-25 授权，详见 `README.md`「自动推送约定」）：每轮改完并验证通过（typecheck / test / build，UI 改动加 Puppeteer + Edge 实测）后自动 commit + push 到 `origin/main`，不再逐次询问，并核对 CI / Pages；版本号、三端构建与 GitHub Release **不自动执行**，仍等用户确认。
+- **文档更新**：`README.md`、`CHANGELOG.md`（`## 未发布`）、`docs/DECISIONS.md`（D24）、`STATE.md`（本节）。本执行单元未改源码 / 测试 / 配置。
+
 ## 1. 目标 / 验收
 
 - 产品：**错笺 CuoJian**（<https://github.com/Velestia-star/cuojian>，公开，MIT）——本地优先、无账号、不联网的错题记录 + 刷题复习 App；技术栈 React + Vite + TypeScript + Dexie。硬约束是 README 的规则 **R1–R16** 与不变量 **I1–I6**（单测锁定），其中 **R14 零网络**（Android 不申请 INTERNET 权限、「检查更新」只开外链）与 **R9/I5 星数不参与调度** 最容易被违反。
@@ -56,22 +78,22 @@
 - **设置中心**：齿轮 → `/#/settings`（外观 / 数据概况 / 关于）；界面风格切换在设置；三态主题 `light | dark | auto`（全局 store + `matchMedia`）；版本 / 构建时间来自构建期注入 `__APP_VERSION__` / `__APP_BUILD_TIME__`；「检查更新」只开 GitHub 发布页，不发任何请求（D9 / D10 / R14）。
 - **Windows 桌面版**：Electron 45 + `app://cuojian` 自定义协议；`npm run desktop:build` 一条龙（build → electron-builder `--win dir` → makensis）输出 `release/CuoJian-<version>-Setup.exe`；按用户安装到 `%LOCALAPPDATA%\Programs\错笺`，HKCU 卸载项，卸载保留 `%APPDATA%\CuoJian` 题库；安装器是极简单页（无标题栏，D19）。安装包**未签名**（SmartScreen 提示未知发布者）。
 - **Android**：Capacitor 6 壳，`com.cuojian.app`，web 资产由 `npx cap sync android` 拷入；无 INTERNET 权限；签名 keystore 与密码在仓库外 `D:\CuoJianAndroid\keys\`（`README.txt`）；启动图标已换成陶土印章（legacy + 圆形 + 自适应前景 / 背景，D23）。APK 与网页用同一份 `dist`，不是另一套代码。
-- **测试基线**：24 文件 / 215 例（v0.4.2）。
+- **测试基线**：33 文件 / 357 例（2026-12-25 未发布改动后；v0.4.2 发布基线为 24 文件 / 215 例）。
 
 ## 3. 下一步
 
 - **当前没有已批准的新功能或 bug 待办**；交接后等用户下一条需求，不要自行开工。新功能 / 修复的惯例流程：
   1. 读 `STATE.md`（本段）/ `docs/DECISIONS.md` / `README.md`（规则表 R1–R16、I1–I6）/ `CHANGELOG.md`，必要时 `docs/WINDOWS-DESKTOP.md`。
-  2. `git status` / `git log --oneline -5` 确认工作区与远端；`npm run typecheck`、`npm test`（应 24 文件 215 例全绿）建立基线。
+  2. `git status` / `git log --oneline -5` 确认工作区与远端；`npm run typecheck`、`npm test`（当前基线 33 文件 / 357 例全绿，以本文件顶部为准）建立基线。
   3. 改行为必须同时看 `src/`（纸笺）与 `src/classic/`（原生）两套页面 / 组件；加回归测试；更新 README 规则说明 / CHANGELOG / DECISIONS（有决策时）。
-  4. 发版：`package.json` 版本 + Android `versionCode` / `versionName` 同升；`npm run desktop:build` 与 Android 构建；三端都发同一个 Release 并核对 SHA。
+  4. 验证通过后按用户 2026-12-25 授权：**自动 commit 并 push 到 `origin/main`**，随后核对 CI 与 Pages 成功（失败则修复后重推）；无需再逐次询问，但仍不自动发版。
+  5. 发版（需用户明确确认）：`package.json` 版本 + Android `versionCode` / `versionName` 同升；`npm run desktop:build` 与 Android 构建；三端都发同一个 Release 并核对 SHA。
 - 遗留但**未获批准**的候选事项（用户没点名就不做）：
   - Android 真机实测（安装、覆盖升级、接收题目包、图标）；Windows 代码签名（买证书后按 `docs/WINDOWS-DESKTOP.md` 第 9 节）。
   - `docs/WINDOWS-DESKTOP.md` §12 的验证记录还是 v0.4.0 / v0.4.1 的历史 SHA，未回填 v0.4.2。
   - `tools/make-icons.py` / `docs/app-icon.jpg` / `docs/icon-512.png` 仍是旧手账图标源，重跑脚本会把旧图写回（Web/PWA/Windows/Android 当前用的都是印章图，见 D18 / D23）。
   - `D:\错笺cuojian` 旧副本落后，需要对齐或废弃。
   - lead 交接里列的 P1 候选（键盘流、录题提效、题库搜索 / 排序、互传内容指纹去重、E2E 进 CI 等）仍是候选，未排期。
-  - 本地 `main` 的 2 个文档提交尚未推送（`origin/main` = `bdf7a81`）。
 
 ## 4. 关键文件 / 命令
 

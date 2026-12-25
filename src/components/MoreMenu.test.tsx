@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 /**
  * MoreMenu 的回归测试，重点盯一个真实踩过的坑：
@@ -85,7 +85,7 @@ afterEach(() => {
 });
 
 describe('⋯ 菜单', () => {
-  it('默认收起，点开后有三项：备份、导出勾选题、接收题目包', async () => {
+  it('默认收起，点开后是四项且顺序为：备份与恢复、学科管理、导出勾选题、接收题目包', async () => {
     const user = userEvent.setup();
     renderMenu();
 
@@ -96,10 +96,32 @@ describe('⋯ 菜单', () => {
     const items = [...menu.querySelectorAll('[role="menuitem"]')].map((node) =>
       node.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
     expect(items[0]).toContain('备份与恢复');
-    expect(items[1]).toContain('导出勾选题');
-    expect(items[2]).toContain('接收题目包');
+    expect(items[1]).toContain('学科管理');
+    expect(items[2]).toContain('导出勾选题');
+    expect(items[3]).toContain('接收题目包');
+  });
+
+  it('点「学科管理」关闭菜单并导航到 /subjects', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <MoreMenu />
+        <Routes>
+          <Route path="/" element={<div>题库页占位</div>} />
+          <Route path="/subjects" element={<div>学科管理页占位</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: '更多功能' }));
+    expect(screen.getByRole('menuitem', { name: /学科管理/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: /学科管理/ }));
+
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(await screen.findByText('学科管理页占位')).toBeInTheDocument();
+    expect(screen.queryByText('题库页占位')).toBeNull();
   });
 
   it('关掉菜单后文件选择框仍然挂在 DOM 里（选完文件事件才不会丢）', async () => {

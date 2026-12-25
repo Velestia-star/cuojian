@@ -1,0 +1,315 @@
+/* ==========================================================================
+   自定义选择器公共样式：触发器、portal 弹层、listbox / option / 分组
+   只用全局 CSS 变量，明暗主题自动跟随；层级高于页面顶栏（40）与底坞（50）。
+   ========================================================================== */
+
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  background: color-mix(in srgb, #000 34%, transparent);
+}
+
+.panel {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: calc(100vw - 16px);
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 55%, var(--glass-border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg-soft) 92%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: var(--shadow-lg), var(--glass-highlight);
+  color: var(--ink);
+  overflow: hidden;
+  animation: panelIn 0.14s ease-out;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   触发器：button 但 role=combobox，最小触控高度 44px
+   -------------------------------------------------------------------------- */
+
+.trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 11px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-strong) 74%, transparent);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.trigger:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+}
+
+.trigger[data-open='true'] {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--line));
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* 非默认筛选：克制的陶土强调态 */
+.trigger[data-active='true'] {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-strong));
+  color: var(--accent-strong);
+  font-weight: 650;
+}
+
+.triggerValue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.triggerChevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition: transform 0.18s ease;
+}
+
+.trigger[data-open='true'] .triggerChevron {
+  transform: rotate(180deg);
+}
+
+.trigger[data-active='true'] .triggerChevron {
+  color: var(--accent-strong);
+}
+
+/* --------------------------------------------------------------------------
+   列表
+   -------------------------------------------------------------------------- */
+
+.listbox {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+  margin: 2px -2px -2px;
+}
+
+.stickyTop {
+  flex: 0 0 auto;
+  padding: 0 2px 6px;
+  margin: 0 -2px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+  overflow-wrap: anywhere;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.option:hover {
+  background: var(--accent-soft);
+}
+
+.optionActive,
+.option[data-active='true'] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--ink);
+}
+
+.optionSelected,
+.option[aria-selected='true'] {
+  color: var(--accent-strong);
+  font-weight: 650;
+}
+
+.optionActive.optionSelected,
+.option[data-active='true'][aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 19%, transparent);
+}
+
+.optionLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.optionCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--accent-strong);
+}
+
+/* --------------------------------------------------------------------------
+   学科选择器里的分组标题
+   -------------------------------------------------------------------------- */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.groupHeader {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.groupHeader:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink);
+}
+
+.groupHeaderStatic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 4px;
+  color: var(--muted);
+}
+
+.groupName {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+
+.groupCount {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.groupChevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--faint);
+  transition: transform 0.16s ease;
+}
+
+.groupChevron[data-expanded='false'] {
+  transform: rotate(-90deg);
+}
+
+.empty {
+  padding: 18px 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+
+  .trigger,
+  .triggerChevron,
+  .option,
+  .groupHeader,
+  .groupChevron {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   手机端（≤620px）：底部抽屉 + 半透明遮罩
+   内联 left/top/width/maxHeight 来自桌面定位，这里用 !important 覆盖。
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 620px) {
+  .overlay {
+    display: block;
+  }
+
+  .panel {
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    max-height: 78vh !important;
+    transform: none !important;
+    padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+  }
+}

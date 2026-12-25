@@ -1,0 +1,19 @@
+.searchWrap {
+  flex: 0 0 auto;
+  padding: 2px 2px 8px;
+}
+
+/* 覆盖全局 .input 的 width:100% 仍保持 100%，只做圆角 / 字号与触控高度的贴合 */
+.searchInput {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface-strong) 82%, transparent);
+  font-size: 13px;
+}
+
+.searchInput::-webkit-search-cancel-button {
+  cursor: pointer;
+}

@@ -30,7 +30,23 @@ import {
   startRound,
 } from '../features/practice/engine';
 import type { NewQuestionInput, QuestionBundle, RoundState } from '../types';
-import { DEFAULT_PRACTICE_FILTER, filterPool, type PracticeFilter } from './practiceFilter';
+import {
+  DEFAULT_PRACTICE_FILTER,
+  filterPool,
+  subjectOptionsOf,
+  type PracticeFilter,
+} from './practiceFilter';
+import {
+  addSubjectGroup as addSubjectGroupPure,
+  deleteSubjectGroup as deleteSubjectGroupPure,
+  emptySubjectGroups,
+  groupSubjectsByPrefix as groupSubjectsByPrefixPure,
+  parseSubjectGroups,
+  renameSubjectGroup as renameSubjectGroupPure,
+  serializeSubjectGroups,
+  setSubjectGroup as setSubjectGroupPure,
+  type SubjectGroupsData,
+} from './subjectGroups';
 
 /** R10 判定规则版本：规则一改就 +1，历史 attempt 不会被追溯推翻。 */
 const GRADER_VERSION = 1;
@@ -73,6 +89,8 @@ export interface AppState {
   /** 是否该提醒备份：由 backupReminder 算好，组件只读结果，不读时钟 */
   backupDue: boolean;
   backupDays: number | null;
+  /** 学科分组（父级分类）：只给筛选器展示用，不改 question.subject，也不参与调度/判重 */
+  subjectGroups: SubjectGroupsData;
 
   init: () => Promise<void>;
   reloadQuestions: () => Promise<void>;
@@ -119,6 +137,13 @@ export interface AppState {
   importTransferPackage: (
     pkg: TransferPackage,
   ) => Promise<{ added: number; skipped: number }>;
+
+  /** 以下 5 个动作只写 setting.subjectGroups：先写库成功再 set，写库失败不改内存 */
+  createSubjectGroup: (name: string) => Promise<void>;
+  renameSubjectGroup: (groupId: string, name: string) => Promise<void>;
+  deleteSubjectGroup: (groupId: string) => Promise<void>;
+  assignSubjectToGroup: (subject: string, groupId: string | null) => Promise<void>;
+  groupSubjectsByPrefix: () => Promise<{ addedGroups: number; assignedSubjects: number }>;
 }
 
 /** loadAll 的产出：读库结果 + 自愈后的队列 + 备份提醒状态，全部来自一次一致的读取。 */
@@ -127,6 +152,7 @@ export interface LoadedAppData {
   round: RoundState | null;
   sessionFinished: boolean;
   backupStatus: Pick<AppState, 'lastBackupAt' | 'backupDue' | 'backupDays'>;
+  subjectGroups: SubjectGroupsData;
 }
 
 export type AppStore = ReturnType<typeof createAppStore>;
@@ -217,8 +243,18 @@ export function createAppStore(deps: AppDeps) {
         deps.now(),
         await deps.repo.getSetting(SETTING_KEYS.lastBackupAt),
       );
+      // 旧备份 / 首次启动没有这个 key：getSetting 返回 null，解析成空分组，不报错
+      const subjectGroups = parseSubjectGroups(
+        await deps.repo.getSetting(SETTING_KEYS.subjectGroups),
+      );
       if (!restored) {
-        return { questions, round: null, sessionFinished: false, backupStatus };
+        return {
+          questions,
+          round: null,
+          sessionFinished: false,
+          backupStatus,
+          subjectGroups,
+        };
       }
       // 自愈：已划去/已不存在的题不该留在队列里
       const alive = new Set(
@@ -241,7 +277,17 @@ export function createAppStore(deps: AppDeps) {
         round: finished,
         sessionFinished: finished.finishedAt !== null,
         backupStatus,
+        subjectGroups,
       };
+    };
+
+    /** 分组变更只写 setting.subjectGroups：顺序必须是先写库成功，再更新内存。 */
+    const commitSubjectGroups = async (next: SubjectGroupsData): Promise<void> => {
+      await deps.repo.putSetting(
+        SETTING_KEYS.subjectGroups,
+        serializeSubjectGroups(next),
+      );
+      set({ subjectGroups: next });
     };
 
     /**
@@ -254,6 +300,7 @@ export function createAppStore(deps: AppDeps) {
         round: loaded.round,
         sessionFinished: loaded.sessionFinished,
         ...loaded.backupStatus,
+        subjectGroups: loaded.subjectGroups,
         ready: true,
         bootError: null,
       });
@@ -281,6 +328,7 @@ export function createAppStore(deps: AppDeps) {
       lastBackupAt: null,
       backupDue: false,
       backupDays: null,
+      subjectGroups: emptySubjectGroups(),
       selectedQuestionIds: [],
 
       async init() {
@@ -551,6 +599,44 @@ export function createAppStore(deps: AppDeps) {
           // 文案固定：库里已经是备份数据了，带原始错误会让用户以为失败就是没导入
           throw new ImportAppliedError('数据已导入，但界面刷新失败，请手动刷新页面');
         }
+      },
+
+      async createSubjectGroup(name) {
+        // 校验在纯函数里完成：空名/重名会在这里直接 throw，既不会要 id 也不会写库
+        const next = addSubjectGroupPure(get().subjectGroups, name, deps.newId);
+        await commitSubjectGroups(next);
+      },
+
+      async renameSubjectGroup(groupId, name) {
+        const next = renameSubjectGroupPure(get().subjectGroups, groupId, name);
+        await commitSubjectGroups(next);
+      },
+
+      async deleteSubjectGroup(groupId) {
+        const next = deleteSubjectGroupPure(get().subjectGroups, groupId);
+        await commitSubjectGroups(next);
+      },
+
+      async assignSubjectToGroup(subject, groupId) {
+        const next = setSubjectGroupPure(get().subjectGroups, subject, groupId);
+        await commitSubjectGroups(next);
+      },
+
+      async groupSubjectsByPrefix() {
+        // 学科列表只取当前题库里仍在的 subject（归档题不贡献选项），按 · 前缀归入未分组学科
+        const result = groupSubjectsByPrefixPure(
+          get().subjectGroups,
+          subjectOptionsOf(get().questions),
+          deps.newId,
+        );
+        const summary = {
+          addedGroups: result.addedGroups,
+          assignedSubjects: result.assignedSubjects,
+        };
+        // 没有任何可归组学科：不写库、不 set，直接返回 0/0
+        if (summary.addedGroups === 0 && summary.assignedSubjects === 0) return summary;
+        await commitSubjectGroups(result.data);
+        return summary;
       },
     };
   });

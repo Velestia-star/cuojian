@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { PracticeFilter } from '../app/practiceFilter';
+import { emptySubjectGroups, type SubjectGroupsData } from '../app/subjectGroups';
 import type { QuestionBundle, RoundState } from '../types';
 
 /**
@@ -54,6 +55,7 @@ const h = vi.hoisted(() => {
       round: null as RoundState | null,
       sessionFinished: false,
       busy: false,
+      subjectGroups: { version: 1, groups: [] } as SubjectGroupsData,
       startPractice: vi.fn<(filter?: PracticeFilter) => Promise<boolean>>(),
       archiveQuestion: vi.fn<(questionId: string) => Promise<void>>(),
       restoreQuestion: vi.fn<(questionId: string) => Promise<void>>(),
@@ -100,11 +102,31 @@ function renderLibrary() {
   return render(pageElement());
 }
 
+/** 自定义学科选择器：点开 combobox，在弹层的 listbox 里点具体学科（或「全部学科」）。 */
+async function chooseSubject(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+): Promise<void> {
+  await user.click(screen.getByRole('combobox', { name: /学科/ }));
+  const listbox = screen.getByRole('listbox', { name: /学科/ });
+  await user.click(within(listbox).getByRole('option', { name }));
+}
+
+async function chooseStars(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+): Promise<void> {
+  await user.click(screen.getByRole('combobox', { name: /星数/ }));
+  const listbox = screen.getByRole('listbox', { name: /星数/ });
+  await user.click(within(listbox).getByRole('option', { name }));
+}
+
 beforeEach(() => {
   h.state.questions = [];
   h.state.round = null;
   h.state.sessionFinished = false;
   h.state.busy = false;
+  h.state.subjectGroups = emptySubjectGroups();
   h.state.startPractice.mockReset();
   h.state.startPractice.mockResolvedValue(true);
   h.state.archiveQuestion.mockReset();
@@ -216,7 +238,7 @@ describe('题库页出题筛选', () => {
     expect(screen.getByRole('button', { name: '重新开一轮' })).toBeInTheDocument();
 
     // 先把学科切到「英语」：筛选把池子缩到 1 题，但继续练习不该被影响
-    await user.selectOptions(screen.getByRole('combobox', { name: /学科/ }), '英语');
+    await chooseSubject(user, '英语');
     await user.click(resume);
 
     expect(await screen.findByText('练习页占位')).toBeInTheDocument();
@@ -229,7 +251,7 @@ describe('题库页出题筛选', () => {
     const user = userEvent.setup();
 
     renderLibrary();
-    await user.selectOptions(screen.getByRole('combobox', { name: /学科/ }), '英语');
+    await chooseSubject(user, '英语');
     expect(screen.getByText('命中 1 题')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '重新开一轮' }));
@@ -243,7 +265,7 @@ describe('题库页出题筛选', () => {
     expect(await screen.findByText('练习页占位')).toBeInTheDocument();
   });
 
-  it('学科下拉：首项「全部学科」，去重、排除无学科与已划去题，按默认 sort 排序', () => {
+  it('学科选择器：顶部「全部学科」，去重、排除无学科与已划去题，按默认 sort 排序', async () => {
     h.state.questions = [
       h.bundleOf('q1', '英语', 0),
       h.bundleOf('q2', '数学', 0),
@@ -252,22 +274,29 @@ describe('题库页出题筛选', () => {
       h.bundleOf('q5', '', 0),
       h.bundleOf('q6', '化学', 0, 1),
     ];
+    const user = userEvent.setup();
 
     renderLibrary();
 
-    const select = screen.getByRole('combobox', { name: /学科/ });
-    const options = within(select)
+    const trigger = screen.getByRole('combobox', { name: /学科/ });
+    // 未打开时选项不在 DOM 里；打开后弹层挂在 body 上，不在筛选栏内部
+    expect(screen.queryByRole('option')).toBeNull();
+    await user.click(trigger);
+    const listbox = screen.getByRole('listbox', { name: /学科/ });
+    expect(document.body).toContainElement(listbox);
+    expect(screen.getByRole('group', { name: '出题筛选' })).not.toContainElement(listbox);
+    const options = within(listbox)
       .getAllByRole('option')
       .map((option) => option.textContent);
     expect(options).toEqual(['全部学科', '数学', '英语']);
   });
 
-  it('选中的学科被划空：下拉回落「全部学科」，命中与开始都用回落后的筛选', async () => {
+  it('选中的学科被划空：选择器回落「全部学科」，命中与开始都用回落后的筛选', async () => {
     h.state.questions = [h.bundleOf('q1', '数学', 0), h.bundleOf('q2', '英语', 0)];
     const user = userEvent.setup();
 
     const view = renderLibrary();
-    await user.selectOptions(screen.getByRole('combobox', { name: /学科/ }), '数学');
+    await chooseSubject(user, '数学');
     expect(screen.getByText('命中 1 题')).toBeInTheDocument();
 
     // 模拟「数学」最后一题被划去：直接换掉假状态的 questions 再重渲染。
@@ -275,8 +304,19 @@ describe('题库页出题筛选', () => {
     h.state.questions = [h.bundleOf('q1', '数学', 0, 1), h.bundleOf('q2', '英语', 0)];
     view.rerender(pageElement());
 
-    // 学科选项里已没有「数学」：受控 select 回落到首项「全部学科」
-    expect(screen.getByRole('combobox', { name: /学科/ })).toHaveValue('');
+    // 学科选项里已没有「数学」：受控的自定义触发器回落到「全部学科」，不再有强调态
+    const subjectTrigger = screen.getByRole('combobox', { name: /学科/ });
+    expect(subjectTrigger).toHaveTextContent('全部学科');
+    expect(subjectTrigger).toHaveAttribute('data-active', 'false');
+    // 打开后选项里没有失效的「数学」，且「全部学科」是选中项
+    await user.click(subjectTrigger);
+    const listbox = screen.getByRole('listbox', { name: /学科/ });
+    expect(within(listbox).queryByRole('option', { name: '数学' })).toBeNull();
+    expect(within(listbox).getByRole('option', { name: '全部学科' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.keyboard('{Escape}');
     // 失效学科不再参与过滤：不再提示「当前筛选下没有题」，开始按钮可用
     expect(screen.queryByText('命中 1 题')).toBeNull();
     expect(screen.queryByText('当前筛选下没有题')).toBeNull();
@@ -291,5 +331,161 @@ describe('题库页出题筛选', () => {
       subject: null,
       minStars: null,
     });
+  });
+
+  it('选学科后命中数与开始参数更新，触发器显示当前值并带强调态', async () => {
+    h.state.questions = [
+      h.bundleOf('q1', '数学', 0),
+      h.bundleOf('q2', '英语', 2),
+      h.bundleOf('q3', '英语', 0),
+    ];
+    const user = userEvent.setup();
+
+    renderLibrary();
+    await chooseSubject(user, '英语');
+
+    const trigger = screen.getByRole('combobox', { name: /学科/ });
+    expect(trigger).toHaveTextContent('英语');
+    expect(trigger).toHaveAttribute('data-active', 'true');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('命中 2 题')).toBeInTheDocument();
+
+    // 再打开：选中项 aria-selected=true 且有勾选图标
+    await user.click(trigger);
+    const selected = within(screen.getByRole('listbox', { name: /学科/ })).getByRole('option', {
+      name: '英语',
+    });
+    expect(selected).toHaveAttribute('aria-selected', 'true');
+    expect(selected.querySelector('svg')).not.toBeNull();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('button', { name: '开始练习' }));
+    await waitFor(() => expect(h.state.startPractice).toHaveBeenCalledTimes(1));
+    expect(h.state.startPractice).toHaveBeenCalledWith({
+      onlyWrong: false,
+      subject: '英语',
+      minStars: null,
+    });
+    expect(await screen.findByText('练习页占位')).toBeInTheDocument();
+  });
+
+  it('选星数后命中数与开始参数更新；选回「不限」恢复默认态', async () => {
+    h.state.questions = [
+      h.bundleOf('q1', '数学', 0),
+      h.bundleOf('q2', '英语', 1),
+      h.bundleOf('q3', '数学', 3),
+      h.bundleOf('q4', '英语', 5),
+    ];
+    const user = userEvent.setup();
+
+    renderLibrary();
+    await chooseStars(user, '≥3 星');
+
+    const starTrigger = screen.getByRole('combobox', { name: /星数/ });
+    expect(starTrigger).toHaveTextContent('≥3 星');
+    expect(starTrigger).toHaveAttribute('data-active', 'true');
+    expect(screen.getByText('命中 2 题')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '开始练习' }));
+    await waitFor(() => expect(h.state.startPractice).toHaveBeenCalledTimes(1));
+    expect(h.state.startPractice).toHaveBeenCalledWith({
+      onlyWrong: false,
+      subject: null,
+      minStars: 3,
+    });
+    expect(await screen.findByText('练习页占位')).toBeInTheDocument();
+  });
+
+  it('星数选择器：选回「不限」→ minStars 为 null 且强调态取消', async () => {
+    h.state.questions = [h.bundleOf('q1', '数学', 3)];
+    const user = userEvent.setup();
+
+    renderLibrary();
+    await chooseStars(user, '≥1 星');
+    expect(screen.getByRole('combobox', { name: /星数/ })).toHaveAttribute('data-active', 'true');
+
+    await chooseStars(user, '不限');
+    const starTrigger = screen.getByRole('combobox', { name: /星数/ });
+    expect(starTrigger).toHaveTextContent('不限');
+    expect(starTrigger).toHaveAttribute('data-active', 'false');
+    expect(screen.queryByText(/命中 \d+ 题/)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: '开始练习' }));
+    await waitFor(() => expect(h.state.startPractice).toHaveBeenCalledTimes(1));
+    expect(h.state.startPractice).toHaveBeenCalledWith({
+      onlyWrong: false,
+      subject: null,
+      minStars: null,
+    });
+  });
+
+  it('学科选择器键盘操作：↓ 打开并移入搜索框，↓ 移动活动项，Enter 选择；Esc 关闭并回焦，点击外部关闭', async () => {
+    h.state.questions = [h.bundleOf('q1', '数学', 0), h.bundleOf('q2', '英语', 0)];
+    const user = userEvent.setup();
+
+    renderLibrary();
+    const trigger = screen.getByRole('combobox', { name: /学科/ });
+    trigger.focus();
+
+    await user.keyboard('{ArrowDown}');
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const search = screen.getByRole('searchbox', { name: '搜索学科' });
+    expect(search).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    const activeId = search.getAttribute('aria-activedescendant');
+    expect(activeId).not.toBeNull();
+    expect(document.getElementById(activeId as string)).toHaveTextContent('数学');
+
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveTextContent('数学');
+    expect(screen.getByText('命中 1 题')).toBeInTheDocument();
+
+    // Esc：关闭并把焦点还给触发器
+    await user.click(trigger);
+    expect(screen.getByRole('listbox', { name: /学科/ })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(trigger).toHaveFocus();
+
+    // 点击外部（document.body）关闭
+    await user.click(trigger);
+    expect(screen.getByRole('listbox', { name: /学科/ })).toBeInTheDocument();
+    await user.click(document.body);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('分组显示：传入分类后选项按组出现，未分组兜底，空分类与陈旧学科不显示', async () => {
+    h.state.subjectGroups = {
+      version: 1,
+      groups: [
+        { id: 'g-lang', name: '语言', subjects: ['英语', '陈旧学科'] },
+        { id: 'g-empty', name: '空分类', subjects: ['不存在的学科'] },
+      ],
+    };
+    h.state.questions = [
+      h.bundleOf('q1', '英语', 0),
+      h.bundleOf('q2', '数学', 0),
+      h.bundleOf('q3', '物理', 0),
+    ];
+    const user = userEvent.setup();
+
+    renderLibrary();
+    await user.click(screen.getByRole('combobox', { name: /学科/ }));
+    const listbox = screen.getByRole('listbox', { name: /学科/ });
+
+    const header = within(listbox).getByRole('button', { name: /语言/ });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(header.querySelector('span:nth-child(2)')).toHaveTextContent('1');
+    expect(within(listbox).queryByRole('button', { name: /空分类/ })).toBeNull();
+    expect(within(listbox).getByText('未分组')).toBeInTheDocument();
+    expect(within(listbox).queryByRole('option', { name: '陈旧学科' })).toBeNull();
+
+    const options = within(listbox)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(options).toEqual(['全部学科', '英语', '数学', '物理']);
   });
 });

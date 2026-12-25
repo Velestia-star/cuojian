@@ -5,6 +5,7 @@ import { LibraryPage } from './pages/LibraryPage';
 import { NewQuestionPage } from './pages/NewQuestionPage';
 import { PracticePage } from './pages/PracticePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SubjectManagerPage } from './pages/SubjectManagerPage';
 import { SummaryPage } from './pages/SummaryPage';
 
 /**
@@ -21,6 +22,7 @@ export function ClassicApp() {
           <Route path="/practice" element={<PracticePage />} />
           <Route path="/summary" element={<SummaryPage />} />
           <Route path="/backup" element={<BackupPage />} />
+          <Route path="/subjects" element={<SubjectManagerPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

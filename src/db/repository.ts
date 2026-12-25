@@ -75,4 +75,6 @@ export const SETTING_KEYS = {
   activeRound: 'activeRound',
   /** 毫秒时间戳字符串：备份提醒按它算「多少天没备份」 */
   lastBackupAt: 'lastBackupAt',
+  /** 学科分组 JSON 字符串；脏数据由 parseSubjectGroups 兜底，不进备份拒绝规则 */
+  subjectGroups: 'subjectGroups',
 } as const;

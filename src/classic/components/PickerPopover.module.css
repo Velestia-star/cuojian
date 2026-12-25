@@ -1,0 +1,66 @@
+/* portal 到 body 后不再位于 App 的 .classicRoot 子树里：
+   - 外层仍然挂 .classicRoot，classic 的明暗 token 照常生效；
+   - 这里把 .classicRoot 的整页布局（flex / min-height / 背景）覆盖成一个透明的 fixed 容器。
+   双写类名提高特异性，不依赖样式注入顺序，也不去污染全局 :root。 */
+.portalRoot.portalRoot {
+  position: fixed;
+  inset: 0;
+  display: block;
+  min-height: 0;
+  background: transparent;
+  color: var(--ink);
+  z-index: 1000;
+  pointer-events: none;
+}
+
+/* 桌面端不显示遮罩：点面板以外的地方会落到页面元素上，由 document mousedown 关闭 */
+.backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  pointer-events: auto;
+}
+
+/* 桌面端：位置来自触发器 rect（PickerPopover 写入的 CSS 变量），样式本身只认 token */
+.panel {
+  position: fixed;
+  left: var(--picker-left, 8px);
+  top: var(--picker-top, 8px);
+  width: var(--picker-width, 280px);
+  min-width: var(--picker-min-width, 240px);
+  max-width: calc(100vw - 16px);
+  max-height: var(--picker-max-height, 70vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+
+/* 手机端（原生断点 ≤560px）：底部抽屉 + 遮罩，左右贴边、仅顶部圆角 */
+@media (max-width: 560px) {
+  .backdrop {
+    display: block;
+  }
+
+  .panel {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: 78vh;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}

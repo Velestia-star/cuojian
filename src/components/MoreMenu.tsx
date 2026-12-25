@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../app/useAppStore';
 import { parseTransferPackage } from '../db/transferTypes';
 import { JSON_MIME, downloadText } from '../features/backup/download';
-import { DownloadIcon, MoreIcon, ShieldIcon, UploadIcon } from './Icons';
+import { BookIcon, DownloadIcon, MoreIcon, ShieldIcon, UploadIcon } from './Icons';
 import styles from './MoreMenu.module.css';
 
 function messageOf(error: unknown): string {
@@ -46,6 +46,11 @@ export function MoreMenu() {
   const goBackup = (): void => {
     setOpen(false);
     navigate('/backup');
+  };
+
+  const goSubjects = (): void => {
+    setOpen(false);
+    navigate('/subjects');
   };
 
   const onExport = async (): Promise<void> => {
@@ -111,6 +116,15 @@ export function MoreMenu() {
             <span className={styles.itemText}>
               <span className={styles.itemTitle}>备份与恢复</span>
               <span className={styles.itemHint}>导出 JSON / 恢复本地题库</span>
+            </span>
+          </button>
+          <button type="button" className={styles.item} role="menuitem" onClick={goSubjects}>
+            <span className={styles.itemIcon} aria-hidden="true">
+              <BookIcon size={17} />
+            </span>
+            <span className={styles.itemText}>
+              <span className={styles.itemTitle}>学科管理</span>
+              <span className={styles.itemHint}>把学科归到父级分类</span>
             </span>
           </button>
 

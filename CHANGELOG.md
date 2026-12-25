@@ -3,6 +3,30 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 版本号只在 `package.json` 维护一处，构建时注入界面（`__APP_VERSION__`），不再有第二个手写的地方。
 
+## 未发布
+
+> 状态：已推送到 `main`，尚未发版（版本仍 v0.4.2，2026-12-25）。
+
+### 新增
+
+- **学科管理**：纸笺顶栏 `⋯` →「学科管理」（菜单顺序：备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包），原生界面 `⋯` →「学科管理」（备份与恢复 / 学科管理 / 设置）；页面 `/#/subjects`。
+- 新建 / 重命名 / 删除父级分类、把学科归入或移动到分类、移出到未分组；「按「·」前缀分组」只处理尚未归组的学科（取第一个 `·` 之前的非空 trim 片段为分类名，复用同名分类或新建，不覆盖手动分组，无合适前缀跳过）。
+- 分组只改筛选器里的展示：**不改题目原 `question.subject`，题目仍按原学科精确筛选**；删除分类只解除归组、不删题；一个学科最多属于一个分类，允许未分组。
+- 分组另存 `setting.subjectGroups`（带版本号的 JSON 字符串），不新增 Dexie 表 / 版本；刷新后保留，纸笺与原生两套界面共用同一个 store。备份 / 恢复随整库 setting 行导入导出（整库替换语义，旧备份无该 key 时分类为空，坏 JSON 不崩）；互传题目包不碰分类，新学科自然未分组。
+
+### 变更
+
+- **纸笺与原生两套筛选选择器美化**：学科 / 星数不再使用原生 `<select>`，改为自定义触发器 + portal 弹层（桌面锚定触发器的气泡，手机底部抽屉 + 遮罩；纸笺 ≤620px、原生 ≤560px），带键盘导航、焦点返还与 ARIA combobox/listbox 语义。
+- 学科选择器顶部固定「全部学科」，按父级分类分组（可折叠 / 展开、数量、搜索分类名或学科名、未分组兜底、空分类 / 失效学科不显示、无分类时平铺）；星数仍为 不限 / ≥1 星 / ≥3 星 / ≥5 星 四档。
+- 筛选语义不变（只影响开轮入池，按精确 `question.subject` 匹配，父级分类不是筛选值、不能整组出题，选中学科失效回落「全部学科」）；调度、计星、判重与队列均未改动。
+
+### 测试与兼容性
+
+- 新增 9 个测试文件（共 136 例）：`src/app/subjectGroups.test.ts`（46）、`src/app/storeSubjectGroups.test.ts`（15）、`src/features/backup/subjectGroupsBackup.test.ts`（9）、纸笺 `src/components/PracticeFilterBar.test.tsx`（15）、`src/pages/SubjectManagerPage.test.tsx`（10）、原生 `src/classic/components/MoreMenu.test.tsx`（3）、`src/classic/components/PracticeFilterBar.test.tsx`（23）、`src/classic/pages/LibraryPage.test.tsx`（3）、`src/classic/pages/SubjectManagerPage.test.tsx`（12）；另在已有 `src/components/MoreMenu.test.tsx` 补 1 例（共 6 例）、`src/pages/LibraryPage.test.tsx` 补 5 例（共 15 例），旧文件共补 6 例。合计新增 142 例。
+- 原 24 个文件 / 215 例保持通过；最终 `npm test` **33 个文件 / 357 例全部通过**。`npm run typecheck` 与 `npm run build` 通过。学科标识按原始字符串精确匹配，`数学` 与 ` 数学 ` 视为不同学科（管理页与筛选器口径一致），已补双值回归测试。
+- 不新增依赖、不新增 Dexie 表 / 版本；分组随 setting 行存储，旧备份仍可导入。
+- 真实浏览器验收（独立 QA，Puppeteer + Edge headless）**179/179 断言通过**：纸笺 / 原生 390×844 深色移动端（底部抽屉、遮罩、搜索与分组选择、学科管理全流程、刷新持久化与两套界面共享分组）、1280×900 浅色桌面与深色主题、44px 触控、无横向溢出、0 外部请求、0 console error / pageerror；20/20 道题原 `subject` 未变。未验证：Android WebView / 真机、iOS / Firefox / Electron 壳、真实软键盘与 safe-area、屏幕阅读器、超大数据量性能；备份导入导出的浏览器端到端往返仅由单测覆盖。
+
 ## v0.4.2 — 2026-12-19
 
 ### 变更

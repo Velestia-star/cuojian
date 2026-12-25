@@ -208,3 +208,17 @@
   - 每次构建后校验三件：`aapt2 dump badging`（包名 / versionCode / versionName / 权限）、`apksigner verify --print-certs`（同一张证书 `cc6876…26f8`）、解包读 `assets/public/assets/index-*.js` 确认含新文案且不含旧文案；`cap sync` 带来的 `android/app/capacitor.build.gradle`、`android/capacitor.settings.gradle` 行尾噪声用 `git checkout --` 还原，不提交。
 - **代价**：构建要多一步拷贝与清理，且 `C:\Temp\node_modules` 是固定全局路径，与已有同名真实目录冲突时不能建联接；`tools/make-icons.py` 未改源（仍读 `docs/app-icon.jpg` 旧手账图），以后重跑脚本会把旧图重新写回 Android/各端，需要先把脚本源头切到印章。
 
+## D24 学科分组另存 setting.subjectGroups；筛选选择器自建 listbox，不改原生 `<select>`
+
+- **背景**：题库里的学科是自由文本（如「数学一·高数」），用户想按父级分类（如「数学一」）整理筛选器，但不能因此改动题目数据或筛选语义。同时，原生 `<select>` 在 Android 上会弹出突兀的系统单选列表，长学科名显示难看，也无法带分组、搜索与界面风格；两套界面又各有自己的 CSS 作用域。本次为**未发布**改动（版本仍 v0.4.2；已推送到 `main`，尚未发版）。
+- **决定**：
+  - **另存而非改建**：分组存 `setting.subjectGroups`（`SETTING_KEYS.subjectGroups`，带版本号 `version: 1` 的 JSON 字符串），不新增 Dexie 表 / 版本，不写进 `question.subject`。分类结构 `{ id, name, subjects[] }`；一个学科最多属于一个分类，允许未分组；删除分类只解除归组、不删题。
+  - **纯函数模块** `src/app/subjectGroups.ts` 负责归一化 / 解析 / 增删改 / 归组 / 前缀分组 / 筛选器展示模型（`subjectPickerModel`）；排序一律用默认 `.sort()`（按 UTF-16 码元）保证确定性；脏数据安全回落为空数据不崩（`normalizeSubjectGroups` 从不 throw），非法操作（空名、重名、未知分类、空学科、id 生成耗尽）抛出清晰错误。学科标识（`subjects` 成员、`groupOfSubject`、`setSubjectGroup`、`groupSubjectsByPrefix`、`subjectPickerModel`）一律按原始字符串精确匹配，仅用 trim 判空和提取分类名 / `·` 前缀，不 trim / 改写 subject，因此 `"数学"` 与 `" 数学 "` 是两个不同学科；这保证管理页与筛选器口径一致，也保证归组操作不会误改另一个学科。
+  - **筛选语义不变**：原始 `question.subject` 不动；`PracticeFilter` / `filterPool` 仍按精确 `question.subject` 匹配；父级分类只是展示分组、不是筛选值，不能整组出题（只有「全部学科」与具体学科可选）；不改 D13 的「只影响开轮入池」，不动调度 / 计星 / 判重 / 队列。筛选器只显示当前未归档题目里仍存在的学科（`subjectOptionsOf`），空分类 / 失效学科不显示；选中学科失效仍回落「全部学科」。
+  - **快速分组**：「按「·」前缀分组」只处理尚未归组的学科，取第一个 `·` 之前的非空 trim 片段为分类名，复用同名分类或新建；不覆盖手动分组，无合适前缀（没有 `·` 或前缀为空）跳过；没有可归组学科时不调用 id 生成器、不写库。
+  - **store 与持久化**：store 新增 `subjectGroups` 状态与 5 个动作（`createSubjectGroup` / `renameSubjectGroup` / `deleteSubjectGroup` / `assignSubjectToGroup` / `groupSubjectsByPrefix`），全部先 `putSetting` 成功再更新内存；写库失败不改 UI 状态。`init` 与 `importBackup` 都通过 `loadAll` / `applyLoaded` 读取恢复分组。备份把分类当作普通 setting 行自动随整库导出 / 导入，维持整库替换语义（导入恢复备份里的分类；旧备份无该 key 时分类为空；坏 JSON 不崩）；互传题目包不碰分类，新学科自然未分组。
+  - **两套 UI 各自实现自定义选择器**：原因是原生 `<select>` 在 Android 弹出突兀的系统单选列表、长学科名难看；portal 到 `document.body` 避开页面 `backdrop-filter` / `overflow` 裁剪；桌面端锚定触发器的气泡 + 手机端底部抽屉 + 遮罩；带 combobox / listbox ARIA 语义与键盘操作；学科选择器含分组折叠、搜索、未分组兜底与固定「全部学科」，星数仍四档。实现落点：`src/app/subjectGroups.ts`；`src/components/ListboxPopover|SubjectPicker|StarPicker` 与 `src/classic/components/PickerPopover|SubjectPicker|StarPicker`；两套 `PracticeFilterBar`、两套 `SubjectManagerPage`、两套 `MoreMenu` 与 `App.tsx` 路由 `/subjects`。
+- **代价**：
+  - 两套视觉组件与测试都要维护；classic 是快照，但仍共享 `subjectGroups` 纯逻辑与 store，不复制业务。
+  - portal 需要处理定位 / 视口夹紧 / resize 与捕获 scroll 重算、移动端安全区；原生界面的 classic 变量作用域在 `.classicRoot` 上，portal 必须额外包 `.portalRoot` 才能让 CSS 变量生效。
+  - 真实浏览器（Puppeteer + Edge）已独立验证两套界面的 390×844 深色移动端、1280×900 浅色桌面与深色主题（179/179 断言通过，含底部抽屉 / 锚定气泡、44px 触控、持久化与零外部请求）；Android WebView / 真机、真实软键盘与 safe-area、屏幕阅读器不在本轮验证范围。

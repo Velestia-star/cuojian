@@ -27,6 +27,7 @@ export function LibraryPage() {
   const startPractice = useAppStore((s) => s.startPractice);
   const archiveQuestion = useAppStore((s) => s.archiveQuestion);
   const restoreQuestion = useAppStore((s) => s.restoreQuestion);
+  const subjectGroups = useAppStore((s) => s.subjectGroups);
   const selectedIds = useAppStore((s) => s.selectedQuestionIds);
   const toggleQuestionSelected = useAppStore((s) => s.toggleQuestionSelected);
   const selectAllQuestions = useAppStore((s) => s.selectAllQuestions);
@@ -153,6 +154,7 @@ export function LibraryPage() {
         <PracticeFilterBar
           filter={effectiveFilter}
           subjects={subjects}
+          groups={subjectGroups}
           matchedCount={matched.length}
           onChange={setFilter}
         />

@@ -52,6 +52,9 @@ export function MoreMenu() {
           <button type="button" className={styles.item} role="menuitem" onClick={() => go('/backup')}>
             备份与恢复
           </button>
+          <button type="button" className={styles.item} role="menuitem" onClick={() => go('/subjects')}>
+            学科管理
+          </button>
           <span className={styles.divider} aria-hidden="true" />
           <button type="button" className={styles.item} role="menuitem" onClick={() => go('/settings')}>
             设置

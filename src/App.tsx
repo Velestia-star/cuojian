@@ -11,6 +11,7 @@ import { LibraryPage } from './pages/LibraryPage';
 import { NewQuestionPage } from './pages/NewQuestionPage';
 import { PracticePage } from './pages/PracticePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SubjectManagerPage } from './pages/SubjectManagerPage';
 import { SummaryPage } from './pages/SummaryPage';
 import styles from './App.module.css';
 
@@ -54,6 +55,7 @@ function AppRoutes() {
         <Route path="/summary" element={<SummaryPage />} />
         <Route path="/backup" element={<BackupPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/subjects" element={<SubjectManagerPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
