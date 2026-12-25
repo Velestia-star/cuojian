@@ -140,4 +140,71 @@
   - 固定 `127.0.0.1` 而不是 localhost：两者是不同源，IndexedDB 不互通；`strictPort` 防止悄悄换端口后变成空题库。
 - **代价**：多维护一个 `.ps1`（依赖 Windows PowerShell，Win10+ 自带）；启动器只面向 Windows，其他系统仍走 `npm run dev`。
 
+## D17 新版「纸笺」界面作为默认 UI，原生界面冻结为快照，设置里运行时切换
+
+- **背景**：用户要 Anthropic Claude 暖纸/墨色、Apple 液态玻璃与 Monet 流动底色的双端界面升级；同时要求保留原界面可切回。旧顶栏在窄屏已排满，不能为切换再加按钮。
+- **决定**：
+  - 新版为默认 `monet`：暖纸背景（`#f7f2e8`）、墨色（`#141413`）、陶土强调色（`#d97757`）、衬线标题；`AmbientCanvas` 三团模糊色块做莫奈背景，卡片/顶栏用 `backdrop-filter` 玻璃层，双端响应式布局。
+  - 原界面整体冻结到 `src/classic/`（页面、组件、`classic.css`），样式全部收在 `.classicRoot` 下；数据层、store、队列与 Repository 两套界面共用，不在 classic 里复制一份业务逻辑。
+  - `src/app/uiMode.tsx` 提供 `UiModeProvider` / `useUiMode`；`localStorage` 键 `cuojian:ui`，只有精确等于 `classic` 才进入原生界面，其余默认 `monet`。首帧前 `applyUiMode` 把 `data-ui` 写到 `<html>` 并同步 `theme-color`，避免先闪新版再切原生。
+  - 切换入口放在设置的「外观」；两套界面的设置页读取同一个 `UiModeProvider`，切换立即生效，无需刷新。
+- **代价**：两套页面、样式与测试面都要维护；classic 是快照，不再同步新版视觉。改共享业务逻辑时两套 UI 的测试都要跑。
+
+## D18 Web/PWA 与 Windows 的软件图标换成陶土印章「笺」
+
+- **背景**：双端界面完成后，用户要求把软件图标换成另一张陶土印章图。
+- **决定**：
+  - Web/PWA：`public/favicon.ico`、`favicon-16/32/48.png`、`icons/icon-192/512.png`、`icon-maskable-512.png`、`apple-touch-icon.png` 与 `manifest.webmanifest` 统一使用印章；`index.html` 的 favicon / apple-touch / manifest 引用同步更新。
+  - Windows：`build/icon.ico`（exe/安装包）、`electron/assets/icon.ico`（窗口/任务栏）与 `installer/assets/icon.bmp`（安装页中央）换成同源印章。
+  - 安装页印章使用象牙白底 `icon.bmp`，由 `public/icons/icon-512.png` 缩放生成；不再使用旧的手账图。
+- **代价 / 遗留**：本对话只处理 Web/PWA 与 Windows 图标。仓库原有的 `docs/app-icon.jpg`、`docs/icon-512.png` 仍是旧手账图，`tools/make-icons.py` 也仍从旧图生成；后续若用该脚本重建图标，需要先把源头切到印章，否则会覆盖回旧图。
+
+## D19 Windows 安装器改为用户指定的「B 站式」极简单页，不写额外文字
+
+- **背景**：v0.4.0 最初的安装器是「左品牌 + 右侧卡片 + 标题/说明/路径选项」的富 UI；用户拿 B 站安装器截图纠正：「错了错了，改成这样的，不要写其他字，保持简洁」。
+- **决定**：
+  - `installer/cuojian.nsi` 改成 800×400 无系统标题栏单页：暖纸/莫奈底 + 中央象牙白面板。默认只显示左上「错笺」、右上最小化/关闭、中央印章 +「一键安装」、左下「阅读并同意《MIT 许可证》」勾选、右下「自定义安装」；不显示标题、说明或默认安装路径文字。
+  - 一键安装到 `%LOCALAPPDATA%\Programs\错笺`；「自定义安装」打开系统文件夹选择框，只有选了之后才在按钮下方显示一行截断路径。
+  - 未勾选许可证时用一条 MessageBox 阻止；安装中在同一位置显示居中的百分比，完成后只保留「完成」按钮；最小化/关闭/完成都可用。
+  - NSIS 交互约束：可点击控件用静态位图 + `${NSD_OnClick}`；「完成」按钮在安装结束后动态创建；关闭/完成给主窗口发 `WM_CLOSE`（自定义页里直接 `Quit` 会被页面框架吞掉）；`Page instfiles` 只给 `/S` 静默安装保留 Section 执行路径；UI 与静默安装共用 `InstallAll`。
+  - `scripts/build-desktop.mjs` 生成 `installer/generated-payload.nsh`（按顶层条目分块 + 总字节数/百分比除数，不提交）；新增 `installer/assets/` 下的背景、印章、按钮、窗口图标、自定义安装文字等位图。
+- **代价 / 已知限制**：无标题栏意味着当前不能拖动或缩放窗口；自定义页上的原生进度条未稳定显示，进度态目前只有百分比；解压期间 UI 线程阻塞；安装包 100MB 级且 `release/` 不入库；从低完整性工作区启动会报 NSIS 临时文件写入错误，验证要从 `C:\Temp` 或 Downloads 等正常路径启动。
+
+## D20 把 v0.3.0 题目互传并入纸笺界面：协议沿用，入口按新 UI 重排
+
+- **背景**：v0.4.0 的纸笺界面 / 设置中心 / 桌面版与 v0.3.0 的题目互传在两条线上并行开发，合并时题库页、`⋯` 菜单、`package.json`、README 都出现冲突；不能为了新版界面丢掉已经上线的互传，也不能恢复被设置中心收走的旧入口。
+- **决定**：
+  - 互传的数据语义完全沿用 D14（文件包、只带题目、按题目 id 去重、不碰 attempt / 当前队列），不在合并时改协议。
+  - 入口按纸笺 UI 重排：`LibraryPage` 在新卡片上加勾选框、已勾选计数、全选 / 清除；`MoreMenu` 三项：备份与恢复 / 导出勾选题（N）/ 接收题目包；不把「界面风格」加回 `⋯`（仍走设置页）。
+  - `package.json` 同时保留纸笺线新增的 Electron 依赖与 v0.3.0 新增的 `@capacitor/*` 依赖，`package-lock.json` 重新生成；README 两节都保留。
+  - 合并后版本统一往 0.4.x 走（0.4.0 → 0.4.1 → 0.4.2）；互传入口只在默认（纸笺）界面提供，`src/classic/` 快照不补。
+- **代价**：原生界面没有互传菜单，需要时得切回默认界面；两套界面在互传这一块不对称，是「classic 冻结为快照」的必然结果。
+
+## D21 三端同源发布：版本号单一真相、每次三端齐发、逐个核对资产
+
+- **背景**：网页 / Windows / Android 三端用的是同一份前端代码，却走三条独立构建发布路径：v0.4.0、v0.4.1 只发了网页与 Windows，Android 一直停在 v0.3.0，用户装上旧包来报「修了没用」。三端代码没有分叉，是发布流程漏了一端。
+- **决定**：
+  - **同源**：`npm run build` 的 `dist/` 同时供网页（Pages）、Windows（`desktop:build` 内部重新 build 后由 Electron 加载）、Android（`npx cap sync android` 拷入 `android/app/src/main/assets/public`）；一个功能只写一份代码。
+  - **版本号**：`package.json` 仍是唯一手写版本号（界面 `__APP_VERSION__`、安装包文件名 / exe 版本、构建时间都从它来）；Android 的 `versionCode` / `versionName` 在 `android/app/build.gradle` 手动同步——`versionCode` 严格递增（v0.2.0=2、v0.3.0=3、v0.4.1=4、v0.4.2=5），`versionName` 与 `package.json` 一致。
+  - **发布**：每个版本在同一个 GitHub Release 里同时挂 `CuoJian-<ver>-Setup.exe` 与 `cuojian-<ver>.apk`；说明固定放三端下载表 + 两个 SHA-256；上传用仓库外 `.tmp/release-upload-*.cjs` 走 GitHub REST API（token 由 `git credential fill` 临时取，不落盘；Node 加 `--use-system-ca`），传完回查资产 size / digest 并核对 CI / Pages。
+  - 发版验收里加入「三端是否同版本、同一次构建」一项，不再默认只发两端。
+- **代价**：每次发版 Android 要多花约 15–20 分钟（cap sync + 离线 gradle 约 3 分钟 + 三项校验），还要记得手改 `versionCode`；忘记递增会导致覆盖安装失败。发布脚本仍在本机 `.tmp/`，没有进仓库（含 token 获取逻辑，不适合直接入库）。
+
+## D22 「接收题目包」的文件选择框必须常驻：承载系统回调的元素不随菜单卸载
+
+- **背景**：v0.4.1 修的 bug——`MoreMenu` 里隐藏的 `<input type="file">` 原本在 `{open ? … : null}` 分支中；点「接收题目包」会先 `setOpen(false)` 关菜单，输入框随之卸载。用户在系统文件对话框选完文件后，`change` 事件落到一个已脱离 DOM 的 input 上，React 收不到，表现就是「选完文件没反应」，数据也没导入。网页 / Windows / Android（同源）都中招。
+- **决定**：
+  - 把隐藏 input 移出条件分支、常驻菜单容器（视觉隐藏但始终挂载）；菜单项点击只负责触发它的 `click()`，不再依赖菜单保持打开。
+  - 增加 `src/components/MoreMenu.test.tsx` 5 个回归用例：菜单关闭后文件框仍在 DOM、选文件后调用 `importTransferPackage` 等（jsdom 需给 `URL.createObjectURL`、`File.prototype.text` 打桩）。
+  - 作为通用规则：文件选择、下载触发、系统分享等由**系统异步回调**驱动的隐藏元素，一律不放进会随瞬时 UI 状态（菜单开关、弹窗显隐）卸载的子树。
+- **代价**：菜单关闭后 DOM 里仍留一个隐藏 input（可忽略）；教训是这类 bug 不会被类型检查或逻辑单测发现，必须有「关菜单后元素是否还在」的组件级回归。
+
+## D23 Android 图标统一为陶土印章；Android 构建走 ASCII 临时副本 + node_modules 目录联接
+
+- **背景**：D18 只换了 Web/PWA 与 Windows 图标，Android 还是旧手账插画，三端图标不一致。Android 构建本机还有三个老问题：仓库路径含中文被 AGP 拒绝；`gradlew.bat` 起不来（要联网下载 Gradle 且 TLS 失败）；单拷 `android/` 到 ASCII 路径时 `capacitor.settings.gradle` 用 `../node_modules/...` 相对路径引用插件会找不到模块。
+- **决定**：
+  - 图标：以 `public/icons/icon-512.png`、`public/icons/icon-maskable-512.png`（陶土印章「笺」）为源，用 Pillow 生成 5 档 mipmap 的 `ic_launcher`（legacy）、`ic_launcher_round`（圆形）与 `ic_launcher_foreground` / `ic_launcher_background`（自适应，前景留安全区），替换 `android/app/src/main/res/mipmap-*/ic_launcher*.png`；与 D18 的 Web/Windows 同源。
+  - 构建：`npm run build` → `npx cap sync android` → robocopy `android/` 到 ASCII 路径 `C:\Temp\cuojian-android-<ver>`（排除 `build`、`.gradle`）→ 建目录联接 `C:\Temp\node_modules` → 仓库 `node_modules` → 在副本目录用 `D:\CuoJianAndroid\gradle-dist\bin\gradle.bat -p . assembleRelease --offline --console=plain` 构建（环境变量 `JAVA_HOME`、`ANDROID_HOME`、`ANDROID_SDK_ROOT`、`CUOJIAN_KEYSTORE*`）。完事删联接与副本。
+  - 每次构建后校验三件：`aapt2 dump badging`（包名 / versionCode / versionName / 权限）、`apksigner verify --print-certs`（同一张证书 `cc6876…26f8`）、解包读 `assets/public/assets/index-*.js` 确认含新文案且不含旧文案；`cap sync` 带来的 `android/app/capacitor.build.gradle`、`android/capacitor.settings.gradle` 行尾噪声用 `git checkout --` 还原，不提交。
+- **代价**：构建要多一步拷贝与清理，且 `C:\Temp\node_modules` 是固定全局路径，与已有同名真实目录冲突时不能建联接；`tools/make-icons.py` 未改源（仍读 `docs/app-icon.jpg` 旧手账图），以后重跑脚本会把旧图重新写回 Android/各端，需要先把脚本源头切到印章。
 

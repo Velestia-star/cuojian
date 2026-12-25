@@ -1,3 +1,290 @@
+# STATE.md —— 交接（当前权威版，2026-12-25）
+
+> **这一段是当前权威交接**，覆盖项目截至 2026-12-25 的整体状态。本对话负责 2026-12-11 ~ 2026-12-19 的 v0.4.1（「接收题目包」修复 + Android 同步补齐）与 v0.4.2（答错不自动跳题 + 解析显示）以及三端发布。
+>
+> 文件下方还有两段历史交接（「纸笺 UI / Windows 桌面版 / 图标 / 安装器」与「lead v0.1–v0.3」），保留作实现细节参考；**凡与本段冲突的现状 / 下一步 / 未决问题，以本段为准**。
+>
+> 本次交接只更新了 `STATE.md` 与 `docs/DECISIONS.md`，没有重跑测试、构建或发布。
+
+## 1. 目标 / 验收
+
+- 产品：**错笺 CuoJian**（<https://github.com/Velestia-star/cuojian>，公开，MIT）——本地优先、无账号、不联网的错题记录 + 刷题复习 App；技术栈 React + Vite + TypeScript + Dexie。硬约束是 README 的规则 **R1–R16** 与不变量 **I1–I6**（单测锁定），其中 **R14 零网络**（Android 不申请 INTERNET 权限、「检查更新」只开外链）与 **R9/I5 星数不参与调度** 最容易被违反。
+- 本对话的目标与验收：
+  - **v0.4.1**：修「接收题目包选完文件没反应」；把 Android 从 v0.3.0 同步到 v0.4.1（纸笺界面、设置中心、互传修复、陶土印章图标，同一签名证书可覆盖安装、题库保留）。
+  - **v0.4.2**：答错后**不再自动跳题**——删掉 900ms 定时器，反馈面板停在「正确答案 / 你的作答 / 解析」，用户点「下一题」才继续；答对仍是「保留在错题集 / 划去这题」；不改调度、计星、重排。
+  - **三端同版本发布**：v0.4.2 的网页 / Windows / Android 都从同一份代码构建、发到同一个 GitHub Release，并逐个核对资产 SHA-256 与版本号。
+  - 文档同步：README（规则表 R5 行、流程图、练习说明）、CHANGELOG（v0.4.2 / v0.4.1）、`docs/DECISIONS.md`（D12、D20–D23）。
+- 验收结果（当时真实执行的结果；交接时未重跑）：
+  - `npm run typecheck` exit 0；`npm test` **24 个文件 / 215 个用例全部通过**（含新增 `src/pages/PracticePage.test.tsx` 4 例）；`npm run build` 通过。
+  - 浏览器实测（Puppeteer + Edge，预览 `dist`）：答错后等 **3 秒**仍是同一题、反馈面板可见；点「下一题」才切题且反馈清空；答对仍是保留/划去；解析有则显示、无则不显示、保留换行；移动端 390×844 无横向溢出、按钮高 44px。
+  - Windows 安装包实测：从 `C:\Temp` 静默安装 `/S /D=...` 退出码 0、22 个文件、桌面快捷方式与 HKCU 卸载项正确；安装后的应用启动，设置页显示 `v0.4.2`；卸载后安装目录 / 快捷方式 / 注册表清理干净。
+  - Android（静态校验）：`aapt2 dump badging` → `com.cuojian.app`、versionCode 5 / versionName 0.4.2、无 INTERNET 权限；`apksigner verify` 证书 SHA-256 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`（与 v0.2.0 起同一张）；解包确认 bundle `index-BYJWzYN1.js` 含「已排回队尾」「下一题」、不含「马上出下一题」，图标资源已换。
+  - GitHub Release v0.4.2 资产经 API 回查：size 与 digest 与本地 SHA-256 一致（见下表）；CI 与 Deploy to GitHub Pages 对 `bdf7a81` 均 `success`。
+  - ❌ **未验收**：Android 真机安装 / 覆盖升级 / 系统文件选择器（本机没有 adb 设备或模拟器）。
+
+## 2. 现状
+
+### 仓库与提交
+
+- 唯一在维护的工作副本：`C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian`；远端 `origin = https://github.com/Velestia-star/cuojian.git`，分支 `main`。
+- **代码最后提交**：`bdf7a81` `feat(practice): 答错后不再自动跳题，点「下一题」才继续；反馈面板显示解析（v0.4.2）`，已推送；CI / Pages 在它上面均成功。
+- 本对话更早的两个提交（均已推送）：`83ef88d` `chore(android): 同步 v0.4.1 APK（纸笺界面 / 设置中心 / 互传修复 / 印章图标）`；`9106574` `fix(transfer): 接收题目包选完文件没反应（文件选择框被菜单卸载）`。
+- 文档提交：`a576e4c`（lead 的 STATE 段 + D13–D16，**未推送**）；`a576e4c` 之后还有一个本次交接的文档提交（`git log -1` 可见，含上一位同事的 STATE 段 + D17–D19 与本段的 STATE + D20–D23，**未推送**）。**`origin/main` 仍停在 `bdf7a81`**，本地 `main` 比远端多 2 个纯文档提交；推不推、何时推由下一次对话或用户决定。
+- 旧副本 `D:\错笺cuojian`：停在 `caf4079`（v0.4.0 时期），**不是权威**，不要在上面开发。
+- 交接时工作区：上述文档提交后应只剩无改动的干净工作区（`npx cap sync` 造成的两个 gradle 文件行尾噪声已还原）。
+
+### 版本与发布（最新 `v0.4.2`）
+
+- 版本号：`package.json` / `package-lock.json` = `0.4.2`；`android/app/build.gradle` = `versionCode 5` / `versionName "0.4.2"`；桌面 exe FileVersion `0.4.2`；网页设置页显示 `v0.4.2`。
+- Release：<https://github.com/Velestia-star/cuojian/releases/tag/v0.4.2>（latest，2026-12-19 发布）
+
+| 端 | 资产 | 字节数 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows 10/11 x64 | `CuoJian-0.4.2-Setup.exe` | 105,245,540 | `1A692F656C99967766E61045AB8F08B59F8B46F48DDA7A4032DB41E229C87B8C` |
+| Android | `cuojian-0.4.2.apk` | 3,942,336 | `9447F254FD980B997BE4EDCF940384CB6E39F8C340029123BF0E2A22C2F22F2C` |
+| 网页 | GitHub Pages 自动部署（`main` 的 `bdf7a81`） | — | <https://Velestia-star.github.io/cuojian/> |
+
+- 上一版 `v0.4.1`（<https://github.com/Velestia-star/cuojian/releases/tag/v0.4.1>）：`CuoJian-0.4.1-Setup.exe` 105,236,687 B / SHA-256 `49808C1FE9E8D2C43CC7BCA829648A62D1C25BFB2B4760B73F24F2BFEFA0CAEB`；`cuojian-0.4.1.apk` 3,942,315 B / SHA-256 `93F64196B1448A1832695A1F3C0E33B8DA89EFE80E6F132C9CF5179DC5ABA28A`（APK 是后来补传的）。
+- v0.4.0 及更早的 Android APK 历史见各 Release；v0.4.0 只有 Windows 安装包与网页（Android 当时漏同步）。
+- 本地构建产物在 `cuojian/release/`（被 `.gitignore` 忽略，不入库）：`CuoJian-0.4.2-Setup.exe`、`cuojian-0.4.2.apk`、`win-unpacked/` 等。
+
+### 功能面（当前代码）
+
+- **双界面**：默认纸笺（`monet`：暖纸 / 墨色 / 陶土 + 玻璃 + AmbientCanvas），`src/classic/` 是原生界面冻结快照，可在设置 → 外观切换（存储键 `cuojian:ui`）。两套界面共用 store / Repository。**v0.4.2 的改动两套都改了**。
+- **练习（v0.4.2）**：答错 → 星数 +1、按冷却 + 尾部窗口重排回队尾 → **停在反馈面板**，显示正确答案、你的作答、解析（`question.explanation`，有才显示，`white-space: pre-wrap` 保留换行）→ 底部「下一题」主按钮 + 提示「已排回队尾，看完解析再继续」→ 点了才 `nextQuestion()`。已删除：900ms `setTimeout`、「马上出下一题」文字、倒计时条、`.timer/.countdown` 样式。答对 → 「保留在错题集 / 划去这题」不变，解析也显示。单选点选即判、多选 / 填空提交答案、进度「已做 X · 剩余 Y」、50 题上限等均不变。
+- **互传（v0.3.0 并入纸笺界面）**：题库卡片带勾选框 / 已勾选计数 / 全选 / 清除；`⋯` 菜单三项：备份与恢复 / 导出勾选题（N）/ 接收题目包。v0.4.1 修复：隐藏 `<input type="file">` 从 `{open ? … : null}` 分支移出、常驻组件树，选完文件能正常合并去重并提示新增 / 跳过数量。协议与去重语义见 D14。**classic 原生界面没有互传入口**（只在默认界面）。
+- **设置中心**：齿轮 → `/#/settings`（外观 / 数据概况 / 关于）；界面风格切换在设置；三态主题 `light | dark | auto`（全局 store + `matchMedia`）；版本 / 构建时间来自构建期注入 `__APP_VERSION__` / `__APP_BUILD_TIME__`；「检查更新」只开 GitHub 发布页，不发任何请求（D9 / D10 / R14）。
+- **Windows 桌面版**：Electron 45 + `app://cuojian` 自定义协议；`npm run desktop:build` 一条龙（build → electron-builder `--win dir` → makensis）输出 `release/CuoJian-<version>-Setup.exe`；按用户安装到 `%LOCALAPPDATA%\Programs\错笺`，HKCU 卸载项，卸载保留 `%APPDATA%\CuoJian` 题库；安装器是极简单页（无标题栏，D19）。安装包**未签名**（SmartScreen 提示未知发布者）。
+- **Android**：Capacitor 6 壳，`com.cuojian.app`，web 资产由 `npx cap sync android` 拷入；无 INTERNET 权限；签名 keystore 与密码在仓库外 `D:\CuoJianAndroid\keys\`（`README.txt`）；启动图标已换成陶土印章（legacy + 圆形 + 自适应前景 / 背景，D23）。APK 与网页用同一份 `dist`，不是另一套代码。
+- **测试基线**：24 文件 / 215 例（v0.4.2）。
+
+## 3. 下一步
+
+- **当前没有已批准的新功能或 bug 待办**；交接后等用户下一条需求，不要自行开工。新功能 / 修复的惯例流程：
+  1. 读 `STATE.md`（本段）/ `docs/DECISIONS.md` / `README.md`（规则表 R1–R16、I1–I6）/ `CHANGELOG.md`，必要时 `docs/WINDOWS-DESKTOP.md`。
+  2. `git status` / `git log --oneline -5` 确认工作区与远端；`npm run typecheck`、`npm test`（应 24 文件 215 例全绿）建立基线。
+  3. 改行为必须同时看 `src/`（纸笺）与 `src/classic/`（原生）两套页面 / 组件；加回归测试；更新 README 规则说明 / CHANGELOG / DECISIONS（有决策时）。
+  4. 发版：`package.json` 版本 + Android `versionCode` / `versionName` 同升；`npm run desktop:build` 与 Android 构建；三端都发同一个 Release 并核对 SHA。
+- 遗留但**未获批准**的候选事项（用户没点名就不做）：
+  - Android 真机实测（安装、覆盖升级、接收题目包、图标）；Windows 代码签名（买证书后按 `docs/WINDOWS-DESKTOP.md` 第 9 节）。
+  - `docs/WINDOWS-DESKTOP.md` §12 的验证记录还是 v0.4.0 / v0.4.1 的历史 SHA，未回填 v0.4.2。
+  - `tools/make-icons.py` / `docs/app-icon.jpg` / `docs/icon-512.png` 仍是旧手账图标源，重跑脚本会把旧图写回（Web/PWA/Windows/Android 当前用的都是印章图，见 D18 / D23）。
+  - `D:\错笺cuojian` 旧副本落后，需要对齐或废弃。
+  - lead 交接里列的 P1 候选（键盘流、录题提效、题库搜索 / 排序、互传内容指纹去重、E2E 进 CI 等）仍是候选，未排期。
+  - 本地 `main` 的 2 个文档提交尚未推送（`origin/main` = `bdf7a81`）。
+
+## 4. 关键文件 / 命令
+
+根目录：`C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian`（Node 不在 PATH 时用 `D:\node.js`，先 `$env:Path="D:\node.js;"+$env:Path`）。
+
+```
+本对话改动 / 相关
+  src/pages/PracticePage.tsx、src/pages/PracticePage.test.tsx（新，4 例）
+  src/components/AnswerFeedback.tsx、src/components/AnswerFeedback.module.css
+  src/classic/pages/PracticePage.tsx、src/classic/components/AnswerFeedback.tsx、src/classic/components/AnswerFeedback.module.css
+  src/components/MoreMenu.tsx、src/components/MoreMenu.test.tsx（v0.4.1 修复 + 5 例）
+  src/app/store.ts（advanceView / nextQuestion / chooseKeep：只读参考，v0.4.2 未改调度）
+  src/features/practice/engine.ts（MAX_PER_ROUND=50、progressOf、finishIfNeeded）
+  android/app/build.gradle（versionCode / versionName）、android/app/src/main/res/mipmap-*/ic_launcher*.png（印章图标）
+  README.md（R5 行 + 流程图 + 练习说明）、CHANGELOG.md（v0.4.2 / v0.4.1）、docs/DECISIONS.md（D12、D20–D23）
+  docs/WINDOWS-DESKTOP.md、electron/main.cjs、electron-builder.yml、installer/cuojian.nsi、scripts/build-desktop.mjs
+  package.json、package-lock.json、vite.config.ts
+  交接：STATE.md（本文件）
+```
+
+```powershell
+cd C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian
+$env:Path = "D:\node.js;" + $env:Path
+npm run dev            # 或 npm run preview -- --host 127.0.0.1 --port 5201（配合 Puppeteer）
+npm run typecheck
+npm test
+npm run build
+npx vitest run src/pages/PracticePage.test.tsx --reporter=verbose   # 单跑练习页 4 例
+
+# Windows 安装包（先清 ELECTRON_RUN_AS_NODE，见「坑」）
+Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
+$env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://npmmirror.com/mirrors/electron-builder-binaries/"
+npm run desktop:build   # → release/CuoJian-<ver>-Setup.exe；本次日志 .tmp\desktop-build-042.log
+
+# Android（本机流程，详见 D23 与「坑」）
+npx cap sync android
+# robocopy android → C:\Temp\cuojian-android-<ver>；建 C:\Temp\node_modules junction 指向仓库 node_modules
+# 在副本目录执行（环境变量 JAVA_HOME / ANDROID_HOME / ANDROID_SDK_ROOT / CUOJIAN_KEYSTORE* 见 keys\README.txt）：
+D:\CuoJianAndroid\gradle-dist\bin\gradle.bat -p . assembleRelease --offline --console=plain
+
+# 发布（本地脚本，仓库外 .tmp\release-upload-042-setup.cjs / -apk.cjs；由 make-upload-042.py 生成）
+node --use-system-ca C:\Users\23216\Documents\deepseek-harness\项目开发\.tmp\release-upload-042-setup.cjs
+node --use-system-ca C:\Users\23216\Documents\deepseek-harness\项目开发\.tmp\release-upload-042-apk.cjs
+```
+
+- 验证脚本（都在仓库外 `项目开发\.tmp\`，Puppeteer 在 `.tmp\pptr\node_modules\puppeteer-core`，Edge 在 `C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`）：`verify-manual-next.cjs`（答错停留 / 桌面截图）、`verify-manual-next2.cjs`（点下一题 → 答对 → 保留）、`verify-manual-next-mobile.cjs`（390 宽移动端）、`verify-desktop-version-042.cjs`（安装后应用设置页版本号）。
+- 截图（仓库外 `项目开发\shots\`）：`manual-next-desktop.png`、`manual-next-mobile.png`、`manual-next-correct.png`。
+- 发布说明草稿：`.tmp\release-notes-v0.4.2.md`、`.tmp\release-notes-v0.4.1.md`。
+- APK 校验：`D:\CuoJianAndroid\sdk\build-tools\34.0.0\aapt2.exe dump badging <apk>`、同目录 `apksigner.bat verify --print-certs <apk>`；证书 SHA-256 应为 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`。
+
+## 5. 坑与已否决
+
+**网络 / GitHub**
+- `github.com` 的 DNS 常返回坏 IP，git 超时 / 重置 → **push / fetch 加钉 IP**：`git -c http.curloptResolve=github.com:443:140.82.112.3 push origin main`（本次实测 140.82.112.3 可用；`ls-remote` 同理）。`api.github.com`、`uploads.github.com` 正常。
+- Node 访问 GitHub API 报 `unable to verify the first certificate` → 加 `node --use-system-ca`（本次上传即如此解决）；PowerShell `Invoke-RestMethod` 正常。
+- 发布 token 从 `git credential fill` 临时取，不写进仓库、不写进文档 / 日志；上传完用 API 回查资产 `size` / `digest`（Release 刚 PATCH 完可能有几秒缓存，稍等再查）。
+- git 命令 stderr 的中文警告（LF→CRLF、`To https://...`）在 PowerShell 5 会显示成 NativeCommandError，不代表失败，看 `exit=0` 与输出末行。
+
+**Electron / NSIS / 安装包**
+- DSH 环境带 `ELECTRON_RUN_AS_NODE=1`，会让 electron.exe 变纯 Node；跑 electron / 构建前先 `Remove-Item Env:ELECTRON_RUN_AS_NODE`。
+- 首次装 electron 用镜像 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`、`ELECTRON_BUILDER_BINARIES_MIRROR=https://npmmirror.com/mirrors/electron-builder-binaries/`；electron-builder 自带 nsis 目标在本机会 `exit 2`，不要用，继续走自写 `installer/cuojian.nsi`。
+- 工作区是低完整性（Low Mandatory Level）目录：直接在工作区运行任何 NSIS 安装包会报 `NSIS Error / Error writing temporary file`。测安装包先复制到 `C:\Temp`（如 `C:\Temp\cj-042-setup.exe`），用 .NET `ProcessStartInfo` 静默装：`Arguments="/S /D=C:\Temp\cuojian-042"`（`/D=` 放最后、路径不带引号）；再用 `C:\Temp\cuojian-042\Uninstall 错笺.exe /S` 卸载并清理。用户正常安装不受影响。
+- NSIS LZMA 压 ~330MB 载荷要数分钟（本次约 4 分钟，视机器可到 5–30 分钟；makensis 内存 700MB+，setup.exe 先 0 字节再增长）；`desktop:build` 里已含 `npm run build`（会按 `package.json` 重新注入版本号），不要另跑半套。
+- `release/`、`installer/generated-*.nsh`、`tools/nsis/`、`dist/` 都是忽略产物；`release/win-unpacked/` 留着也无所谓，但别 `git add -f`。
+
+**Android**
+- 仓库路径含中文，AGP 拒绝 → 构建前把 `android/`（排除 `build`、`.gradle`）robocopy 到 ASCII 路径 `C:\Temp\cuojian-android-<ver>`；`capacitor.settings.gradle` 引用 `../node_modules/@capacitor/android/capacitor`，所以要在 `C:\Temp` 建目录联接 `New-Item -ItemType Junction -Path C:\Temp\node_modules -Target <仓库>\node_modules`；测完 `cmd /c rmdir C:\Temp\node_modules`（只删联接，别用 `Remove-Item -Recurse` 误删真 node_modules），再删临时目录。**不要**在 `C:\Temp` 已有真实同名 `node_modules` 时建联接。
+- `gradlew.bat` 会联网下 gradle 且 TLS 失败 → 直接用 `D:\CuoJianAndroid\gradle-dist\bin\gradle.bat ... --offline --console=plain`；`JAVA_HOME=D:\CuoJianAndroid\jdk`、`ANDROID_HOME` / `ANDROID_SDK_ROOT=D:\CuoJianAndroid\sdk`、`PATH` 前置 `D:\CuoJianAndroid\jdk\bin;D:\node.js;`。
+- 签名用环境变量 `CUOJIAN_KEYSTORE`（`D:\CuoJianAndroid\keys\cuojian-release.keystore`）、`CUOJIAN_KEYSTORE_PASSWORD`、`CUOJIAN_KEY_ALIAS=cuojian`、`CUOJIAN_KEY_PASSWORD`（值只存在 `keys\README.txt`，**绝不入库 / 写进 STATE / 提示词**）；没有这些变量会出未签名包，无法覆盖安装。
+- `npx cap sync android` 会重写 `android/app/capacitor.build.gradle`、`android/capacitor.settings.gradle`（本机表现为纯行尾 / 空白 diff，`git diff --ignore-all-space --stat` 为空）→ 不要提交，`git checkout --` 还原即可（本次交接前已还原）。`npx cap` 前确认 `node_modules/@capacitor/cli` 存在（本次会话前执行过 `npm install`）。
+- 升级必须同一张 keystore + `versionCode` 严格递增（v0.2.0=2、v0.3.0=3、v0.4.1=4、v0.4.2=5）。
+
+**测试 / Puppeteer**
+- `page.setViewport({isMobile:true})` 在页面运行中切换会触发重载 → 移动端测试一开始就用移动视口新建 page。
+- 无用户手势的 `element.click()` 可能被 Chromium 拦截文件选择 / 下载 → 用 `page.mouse.click(x, y)`。
+- jsdom 组件测试需补 `URL.createObjectURL`、`File.prototype.text` 桩；`MoreMenu` 的 `<input type=file>` 必须常驻（v0.4.1 的教训，见 D22）。
+- PracticePage 测试里「你的作答 A」与选项字母 A 重名，用 `getByText('你的作答').closest('p')` 定位。
+
+**别踩的产品 / 发布规则**
+- 改练习页行为时 **纸笺 `src/` 与原生 `src/classic/` 两套都要改 / 测**；classic 是快照但跟随全部功能修复。
+- 答错不自动跳题只改了视图层；`applyWrong` / `reinsert` / 星数一律未动（R9/I5）。答对后的二选一、单选点选即判、50 题上限均不变。
+- 每次发版三端同版本：只发网页 / Windows 漏 Android 已经发生过一次（v0.4.0 → v0.4.1 补传）；Release 说明固定放三端表格与 SHA-256。
+- 不要提交真实题库 / 备份 / keystore / token；`.gitignore` 有根锚定 `/backup/`（别改成非锚定，否则吞掉 `src/features/backup/`）。
+- **已否决**：Tauri（本机无 MSVC 生成工具）；自写 WebView2 壳；electron-builder 自带 NSIS 目标；`file://` 渲染层；后台 fetch 查更新（破 R14）；卸载删题库（`deleteAppDataOnUninstall` 保持 false）；答错自动前进 / 倒计时条（v0.4.2 起改为自主点「下一题」，D12）；为「答错停住」改调度 / 计星 / 重排；富文本安装器（改极简单页，D19）；数据线直连互传（D14）；未经用户同意引入 Playwright / Tailwind 等新依赖或移除 classic 界面。
+
+## 6. 未决问题
+
+1. **Android 真机未验收**：从未在真机 / 模拟器上安装过 v0.4.1、v0.4.2 APK；覆盖安装是否保留题库、系统文件选择器能否触发接收、印章图标在真机的裁切待用户实测确认。
+2. **第 50 题答错会直接进结算**：`applyWrong → finishIfNeeded` 到上限即 finished，用户来不及在新反馈面板看解析——这是 v0.4.2 之前就有的行为，v0.4.2 没改；要不要改成先停留再结算，待用户决定。
+3. **Windows 安装包未签名**：SmartScreen 提示未知发布者；代码签名证书 / 是否签名未定（有证书后见 `docs/WINDOWS-DESKTOP.md` 第 9 节）。
+4. **文档与脚本的陈旧点**：`docs/WINDOWS-DESKTOP.md` §12 验证记录仍是 v0.4.0 / 0.4.1 的旧 SHA；`tools/make-icons.py` + `docs/app-icon.jpg` + `docs/icon-512.png` 仍是旧手账源，重跑会把旧图写回各端图标（Android 这次用 Pillow 从印章源单独生成，未改脚本）。
+5. **旧副本 `D:\错笺cuojian`** 停在 `caf4079`，是否同步或废弃未定；以后以 `C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian` 为准。
+6. **本地文档提交未推送**：`a576e4c` 与本次交接提交都在本地 `main`（领先 `origin/main` 2 个纯文档提交），是否 / 何时 push 未定。
+7. 长期 / 低优先级：classic 双界面去留；E2E 未进 CI（验证靠 `.tmp` 手写脚本）；备份仍手动、导入仍整库替换；互传去重只按题目 id（跨设备手录同题不合并）；安装器无标题栏拖动 / 缩放与原生进度条显示（用户当时未要求补）。
+
+---
+
+# STATE.md —— 交接（本对话：纸笺 UI / Windows 桌面版 / 图标 / 安装器）
+
+> **范围**：只记录本对话在 2026-12-09 ~ 2026-12-10 做的工作，对应提交 `c4b4f29`（v0.4.0：纸笺 UI、设置中心、图标、Electron 桌面版）和 `0a67ef3`（极简单页安装器）。这两个提交都已进入 `origin/main` 历史。
+>
+> 文件下方保留的 v0.1–v0.3 交接来自**另一个对话**，不是本对话产出；v0.4.1 / v0.4.2 及 Android 图标同步等后续改动也属于其他对话，本段不把它们算作本对话成果。
+>
+> 本次只更新文档，没有重跑测试 / 构建，没有安装或推送，也不代表批准新任务。
+
+## 1. 目标 / 验收
+
+- 产品：错笺 CuoJian，本地优先、无账号、不联网的错题记录 + 刷题复习 App；本对话不改动 v0.1–v0.3 的调度、判分与数据语义，仍受 README 的 R1–R16 / I1–I6 约束。
+- 本对话完成的目标：
+  - **双端 UI**：暖纸（`#f7f2e8`）/ 墨色（`#141413`）/ 陶土（`#d97757`）+ 类液态玻璃 + Monet 流动底色；暖纸视觉为默认界面，原界面作为快照保留，可在设置里切回。
+  - **设置 / 主题**：顶栏新增齿轮设置入口，集中外观、数据概况、关于；主题为「浅色 / 深色 / 跟随系统」三态；版本号与构建时间在构建期从 `package.json` 注入；「检查更新」只打开 GitHub 发布页，不新增网络请求。
+  - **Windows 桌面版**：Electron 容器 + `app://cuojian` 自定义协议；`npm run desktop:build` 产出安装包；按用户安装到 `%LOCALAPPDATA%\Programs\错笺`，生成开始菜单/桌面快捷方式与 HKCU 卸载项；卸载保留 `%APPDATA%\CuoJian` 题库数据。
+  - **图标**：Web/PWA 与 Windows 的软件图标换成用户提供的陶土印章「笺」；旧手账图不再作为这些入口的图标。
+  - **安装器**：按用户给的 B 站安装器截图改成极简单页，不写标题、说明等额外文字；最终版见 `installer/cuojian.nsi`。
+- 验收 / 验证记录（截至本对话结束，之后没有重跑）：
+  - `npm run typecheck`、`npm test`、`npm run build` 通过（会话记录为 167/167 例）。
+  - `npm run desktop:build` 生成 `CuoJian-0.4.0-Setup.exe`，105,280,531 字节，SHA-256 `5B4CB4AFCA9A2C57978E60F5FCF05A235E0020B70D870400C6039394C6F65C21`。这个 0.4.0 产物后来已被其他对话的 0.4.2 构建替代，不属于本段交付。
+  - 安装器实测：勾选 MIT 许可证 → 一键安装 → 进度 11% → 完成并退出；关闭按钮可退出；自定义安装弹出系统目录选择框；完整 payload 安装 22 个文件 / 310.7 MB；快捷方式与 HKCU 卸载项正确；静默安装 `/S /D=...` 与卸载通过。
+  - 验证安装器必须从正常路径（如 `C:\Temp` 或 Downloads）启动；在工作区低完整性目录下会报 NSIS 临时文件写入错误（不是安装包逻辑错误）。
+
+## 2. 现状
+
+- **本对话两个提交**：
+  - `c4b4f29` `feat: 纸笺双端界面 + 设置中心 + Windows 桌面安装包（v0.4.0）`：UI tokens/页面/组件、`AmbientCanvas`、`classic` 快照、`uiMode`、主题 store、设置中心、版本注入、Electron 主进程、初始自写 NSIS、Web/PWA/Windows 印章图标、文档。
+  - `0a67ef3` `feat(installer): 极简单页安装器（暖纸 / B 站风格）`：安装器脚本与位图素材、payload 宏构建、文档与 CHANGELOG。
+- **安装器最终状态**：800×400 无系统标题栏单页；左上「错笺」，右上最小化/关闭；中央印章 +「一键安装」；左下 MIT 许可证勾选；右下「自定义安装」；安装中在同一位置只显示居中的进度百分比；完成态只显示「完成」。没有任何额外说明文字。当前 `installer/cuojian.nsi` 即为此版本。
+- **NSIS 实现要点**：可点击控件是静态位图 + `${NSD_OnClick}`；「完成」按钮在安装结束后动态创建；关闭/完成向主窗口发 `WM_CLOSE`；`Page instfiles` 只服务 `/S`；UI 与静默安装共用 `InstallAll`；`scripts/build-desktop.mjs` 按顶层 payload 条目生成分块宏。
+- **UI 状态**：默认 `monet`；原界面快照在 `src/classic/`，样式收在 `.classicRoot`；存储键 `cuojian:ui`；首帧前写 `<html data-ui>` 并同步 `theme-color`；两套界面共用 store / Repository。设置页、三态主题、版本注入、更新链接均已完成。
+- **图标状态**：`public/` 的 favicon / PWA 图标、`build/icon.ico`、`electron/assets/icon.ico`、`installer/assets/icon.bmp` 是陶土印章。
+- **本对话留下的图标缺口**：`docs/app-icon.jpg` 与 `docs/icon-512.png` 仍是旧手账图，`tools/make-icons.py` 也仍从 `docs/app-icon.jpg` 生成；用该脚本重建图标会把旧图写回。本对话没有同步 Android 图标（后续 Android 同步属于其他对话）。
+- **产物状态**：本对话结束时 release 里的 `CuoJian-0.4.0-Setup.exe` 是本地验证产物，`release/` 被 `.gitignore` 忽略；后续其他对话的 v0.4.1 / v0.4.2 构建不属于本段。
+
+## 3. 下一步（本对话留下的）
+
+1. **安装器可选打磨**：当前无标题栏不能拖动/缩放；原生进度条未显示，只有百分比。若要补顶部拖动区或可见进度条，先确认用户是否需要，再重编译并从 `C:\Temp` 重测；本轮停手不处理。
+2. **图标源头统一**：把 `tools/make-icons.py`、`docs/app-icon.jpg`、`docs/icon-512.png` 与当前陶土印章对齐，或新增印章源图与生成脚本；否则后续重建图标会覆盖回旧图。Android 图标同步需另与后续负责人确认。
+3. **签名与发布**：Windows 安装包未签名，未配置代码签名证书；`release/` 不入库。若要上传 GitHub Release，需另行上传安装包并附 SHA-256。
+4. **双界面维护**：`classic` 是冻结快照，不是第二套业务逻辑；改共享 store / db / engine 时两套界面的测试都要跑。长期是否保留 classic 未决定。
+5. **自动化**：本对话的 UI/安装器验证依赖 Vitest 与本机 Win32/Python 手工脚本；没有纳入 E2E（Playwright 尚未安装）。
+
+## 4. 关键文件 / 命令
+
+根目录：`C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian`。
+
+```
+UI / 共享业务
+  src/App.tsx、src/App.module.css、src/styles/global.css
+  src/components/{AmbientCanvas,AppLayout,MoreMenu,OptionList,AnswerFeedback,Icons}.tsx(+css)
+  src/pages/*（Library / NewQuestion / Practice / Summary / Backup / Settings）
+  src/classic/*（原生界面快照；src/classic/classic.css 只作用于 .classicRoot）
+  src/app/uiMode.tsx（+ uiMode.test.ts）、src/app/useTheme.ts（+ test）
+  public/favicon*、public/icons/*、public/manifest.webmanifest、index.html
+
+Windows 桌面 / 安装器
+  electron/main.cjs、electron/assets/icon.ico、electron-builder.yml、build/icon.ico
+  scripts/build-desktop.mjs
+  installer/cuojian.nsi
+  installer/assets/{bg,icon,btn-install,btn-done,chrome-min,chrome-close,custom}.bmp
+  docs/WINDOWS-DESKTOP.md
+  忽略产物：release/、installer/generated-config.nsh、installer/generated-payload.nsh
+```
+
+```powershell
+cd C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian
+npm run dev
+npm run typecheck
+npm test
+npm run build
+npm run desktop:build
+```
+
+- Node 不在 PATH 时，旧交接记录可用 `D:\node.js\npm.cmd`。
+- `npm run desktop:build` 必须在 `cuojian` 根目录运行：先构建 dist，再 `electron-builder --win dir`，生成 `installer/generated-config.nsh` 与 `generated-payload.nsh`，最后调 `makensis`，输出 `release/CuoJian-<version>-Setup.exe`。
+- 安装器截图在仓库外：`shots/installer-simple-{welcome,progress,done}.png`，另有 1000px 版 `installer-simple-welcome-1000.png`。
+- 相关决策见 `docs/DECISIONS.md`：本对话的 D9–D11（设置/主题/Electron）与新增的 D17–D19（双界面、印章图标、极简安装器）。
+
+## 5. 坑与已否决
+
+- **UI**
+  - 原生界面样式必须收在 `.classicRoot`，`classic.css` 要放在全局样式之后；否则暖纸 token / 玻璃规则会漏回原生界面。
+  - `UiModeProvider` 必须在首帧前 `applyUiMode`，否则会先闪新版再切原生；`classic` 只在存储值精确匹配时进入，其余默认 `monet`；改存储键等于清空用户偏好。
+  - 主题只保留一个全局 store（`useTheme` + `useSyncExternalStore`）；测试要显式还原偏好。
+  - 检查更新不得加后台 fetch（R14 零网络）；只开 GitHub 发布页。
+  - `vite.config.ts` 的 `watch.ignored` 忽略 `.tmpdir` / `*.tmp`，Windows 下不能删，否则文件监听会因 EBUSY 打停 dev server。
+- **Windows 桌面版**
+  - 渲染层 origin 必须是 `app://cuojian`（standard + secure）；不要切回 `file://`，否则 IndexedDB 不稳定。
+  - 只用 electron-builder `--win dir`；不要用其自带 NSIS 目标（低完整性环境下提取卸载器会 `exit 2`）。安装包由仓库的 `installer/cuojian.nsi` 生成。
+  - 按用户安装 + HKCU 卸载项，不弹 UAC；卸载只删安装目录/快捷方式/注册表，`%APPDATA%\CuoJian` 保留。
+  - 安装器从低完整性工作区启动会报 `Error writing temporary file`；验证时把 setup 复制到 `C:\Temp` 或 Downloads 再运行。
+  - NSIS 自定义页：`Quit` 在控件回调里会被页面框架吞掉 → 关闭/完成用 `SendMessage $HWNDPARENT ${WM_CLOSE} 0 0`；可点击控件用静态位图 + `${NSD_OnClick}`；「完成」动态创建；`Page instfiles` 只为 `/S` 保留；`InstallAll` 用 `$INSTALL_DONE` 防重。
+  - 原生进度条在自绘页上未稳定显示，所以最终进度态只有百分比；不要以为它已经可见。
+  - 测试安装器会写入默认安装目录/快捷方式/注册表；测完用卸载器清理，不要拿预览 payload 覆盖真实安装。
+  - `release/` 与 `installer/generated-*.nsh` 是忽略产物，不进仓库；`npm run desktop:build` 必须在 `cuojian` 目录跑。
+- **图标**
+  - 当前 Web/PWA 与 Windows 图标是陶土印章；`tools/make-icons.py` 仍从旧手账图生成。重新运行前先统一源头。
+- **已否决**
+  - 富文本安装页（标题、说明、路径选项等）——用户明确否决，改为极简单页且不写额外文字。
+  - 系统标题栏 / 传统 MUI2 多步向导弹窗作为最终安装器外观。
+  - Tauri、Electron-builder 自带 NSIS 目标、`file://` 渲染层。
+  - 去掉原生界面（用户明确要保留并切换）；后台版本检查 / 应用内网络请求（破 R14）。
+
+## 6. 未决问题
+
+1. 安装器无标题栏的拖动/缩放、可见进度条是否要做——本轮没有确认，保持现状。
+2. `tools/make-icons.py`、`docs/app-icon.jpg`、`docs/icon-512.png` 与当前印章图不一致；谁来统一图标源头未定（Android 图标同步不属于本对话）。
+3. Windows 安装包未签名；是否上传 GitHub Release、上传哪个版本（本对话的 0.4.0 产物已被后续 0.4.2 构建替代）未定。
+4. classic 原生界面的长期命运未定：永久双界面维护，还是未来某个版本移除。
+5. 桌面端/安装器没有进入 CI 或 E2E；当前只靠本机手工验证脚本，脚本路径与截图在仓库外（`.tmp/nsis-probe`、`shots/`）。
+
+---
+
+> 以下为另一个对话（v0.1–v0.3）的交接记录，原样保留；其开头所说「v0.4.x 是其他会话产出」是当时的范围划分，不是对本文件顶部本对话交接的否定。
+
 # STATE.md —— 交接（lead，2026-12-25）
 
 > **范围**：只记录 lead 在 2026-10-24 ~ 2026-12-09 这段对话里做的工作：
