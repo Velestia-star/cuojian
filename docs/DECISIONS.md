@@ -98,4 +98,46 @@
   - 调度、计星、重排逻辑一律不动（`applyWrong` 未改），所以 R9/I5 等不变量不受影响。
 - **代价**：每题答错后多一次点击；第 50 题答错时 `applyWrong` 会直接 `finishIfNeeded` 进结算（既有行为，未改）。
 
+## D13 出题筛选只改「开轮入池」，单选点选即判，进度换成「已做 X · 剩余 Y」
+
+- **背景**：期末刷题要少点两步：快速圈定「只刷错题 / 某学科 / 某星数以上」的池子；单选每道还要「点选项 → 点提交」两次；进度 `12/30` 在 A 模型（移动分母）下会让人看不懂。但不能碰调度规则（R9/I5）。
+- **决定**：
+  - 新增 `src/app/practiceFilter.ts` 的 `filterPool(questions, {onlyWrong, subject, minStars})`：三者 AND，归档题永远排除；`onlyWrong` 按 `wrongCount > 0`（不是 stars，stars 有 5 星封顶）；`minStars` 取 不限 / ≥1 / ≥3 / ≥5。
+  - 筛选只在 `startPractice(filter?)` 决定入池；默认全池；筛完为空返回 `false` 且不建 session、不跳转；「继续练习」永远按原队列继续，只有「重新开一轮」才用当前筛选；scheduler 的 gap/window 与 stars 一律不动。
+  - 作答页：单选（`choice && !multi`）点击选项即判分（`judgedRef` 防双击重复写 attempt）；多选与填空保留「提交答案」；不给答错加撤销（R5 不可逆、attempt 只追加）。
+  - 进度文案由 `progressLabel(round)` 产出「已做 X · 剩余 Y」：剩余 = 队列剩余 + 正在等二选一的那道；R13 三种终点不变。
+  - 触控目标统一 ≥44px；手机端筛选行两列网格（只看错题跨整行，学科/星数各占一列）。
+- **代价**：单选误触即计错、计入星数（有 44px 触控兜底，但无法撤销）；A 模型下分母仍是移动的，只是文案改成「已做/剩余」更直白。
+
+## D14 题目互传用文件包，不做手机直连数据线；只带题目、按题目 id 去重合并
+
+- **背景**：用户想在两台设备间互传勾选的错题，原话是「连上数据线后一台选传输、一台选接收」。普通 Android 手机不能当 USB 从设备被另一台识别，裸线互传不是系统标准能力；走 USB 网络共享又要 INTERNET 权限，违反 R14。
+- **决定**：
+  - 题库列表加勾选框 +「全选 / 清除」；右上角 `⋯` 放两个动作：「导出勾选题（N）」与「接收题目包」。
+  - 导出文件 `cuojian-transfer-YYYYMMDD-HHmm.json`：`kind: 'cuojian-transfer'`、`version: 1`、`exportedAt`、`questions`；单次 ≤2000 题；每道题只含题干/解析/学科/难度/多选/锁序/严格度/大小写与选项（2–8 个、至少一个正确、软删除选项不导出）或填空（每空 ≥1 种可接受写法）。**不带星数、错题次数与作答历史**（用户明确选择）。
+  - 文件搬运靠任何文件通道：数据线接电脑、微信/QQ、U 盘。
+  - 接收端先全量校验（kind/版本/字段类型/题目 id 唯一/题型约束），通过后 `mergeTransferQuestions`：按**题目 id** 去重，本机已有的题整题跳过（不覆盖）；新题 `revision: 1`、`archivedAt: null`、卡片从 0 星重建；选项/答案 id 按题目 id 重新派生、不信任外部 id；单事务批量写入；不碰 `attempt/session/当前队列`。重复导入同一包返回「新增 0，跳过 N」。
+- **代价**：同一道题在两台设备上各自手录一遍（id 不同）会被当成两道题——内容指纹去重没做；互传只适合「搬题」，不能替代「整库备份/恢复」（那走 D8 的整库替换）。
+
+## D15 Android 用 Capacitor 6 壳，不申请网络权限，签名材料放仓库外
+
+- **背景**：用户要一个「手机上能下载安装的 APK」，图标用给的那张「错笺」手账图。项目技术栈预设 Capacitor + 包名 `com.cuojian.app`。
+- **决定**：
+  - 加 `@capacitor/core`、`@capacitor/android`、`@capacitor/cli`（6.x），`capacitor.config.ts`：`appId 'com.cuojian.app'`、`appName '错笺'`、`webDir 'dist'`、`androidScheme 'https'`；`src/` 业务代码一行不改，构建产物原样进壳。
+  - 图标：`tools/make-icons.py` 从 `docs/app-icon.jpg` 生成——5 档 mipmap 传统圆形/方形图标；自适应图标（anydpi-v26）用「整图铺满为 background + 全透明 foreground」；11 张启动图。手账图直接铺满，避免安全区裁掉「错笺」两字。
+  - **删除** Capacitor 模板默认的 `android.permission.INTERNET`，守住 R14（本地资源由 WebView 拦截，不需要网络权限）。
+  - 签名：gradle 从环境变量 `CUOJIAN_KEYSTORE / CUOJIAN_KEYSTORE_PASSWORD / CUOJIAN_KEY_ALIAS` 读取；keystore 与密码放仓库外 `D:\CuoJianAndroid\keys\`，仓库里只有脚本与 `.gitignore` 规则。versionCode 2（0.2.0）→ 3（0.3.0），同一把证书，覆盖升级数据保留。
+  - 发布：GitHub Release 上传 `cuojian-<version>.apk`，正文标题正下方直接给下载链接；不放大图（用户嫌巨大影响美观）。SHA-256 写进发布说明。
+- **代价**：本机构建要装 JDK 17 + Android SDK 34 + Gradle 8.2.1（放在 D:\CuoJianAndroid）；仓库路径含中文被 AGP 拒绝，构建前用 `subst X:` 映射；keystore 丢了无法覆盖升级；真机安装/升级没在自动化里验过。
+
+## D16 Windows 启动器拆成「ASCII 引导 + PowerShell 逻辑」，`.cmd` 保留 CRLF
+
+- **背景**：别人从 GitHub 下载 ZIP 后双击 `启动.cmd` 窗口闪退。查出来：仓库里的 `.cmd` 被 `core.autocrlf` 规范成 LF（GitHub ZIP 给的是原始 blob），加上批处理里中文与多行括号块在别的机器上解析脆弱；另外 npm 内部还会再调一次 `node`，只找到 node.exe 没设 PATH 也会失败。
+- **决定**：
+  - `启动.cmd` 只保留纯 ASCII 的引导：找 PowerShell → `-ExecutionPolicy Bypass -File tools\dev.ps1` → 出错 `pause`；找不到 PowerShell 时提示在线版并 `pause`。
+  - `tools/dev.ps1`（UTF-8 BOM）放全部逻辑与中文提示：找 Node（PATH / `D:\node.js` / Program Files / LocalAppData）→ 目录加进 PATH → 缺 `node_modules` 自动 `npm install` → 固定 `--port 5173 --strictPort --host 127.0.0.1 --open`；任何失败 `Read-Host` 留窗；缺 Node 时给在线版与 nodejs.org 两条路。
+  - `.gitattributes`：`* text=auto` 放最前，`*.cmd -text`、`*.bat -text` 放最后（git 规则后匹配优先）；保证 `.cmd` 以 CRLF 存进仓库，ZIP 下载也拿到 CRLF；`*.ps1 text eol=crlf`。
+  - 固定 `127.0.0.1` 而不是 localhost：两者是不同源，IndexedDB 不互通；`strictPort` 防止悄悄换端口后变成空题库。
+- **代价**：多维护一个 `.ps1`（依赖 Windows PowerShell，Win10+ 自带）；启动器只面向 Windows，其他系统仍走 `npm run dev`。
+
 
