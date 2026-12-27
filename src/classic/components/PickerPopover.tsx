@@ -25,6 +25,9 @@ interface Props {
   triggerRef: RefObject<HTMLElement>;
   /** 外部点击 / 遮罩点击时调用（调用方自己决定是否把焦点还给触发器） */
   onClose: () => void;
+  panelId?: string;
+  panelRole?: string;
+  panelLabel?: string;
   children: ReactNode;
 }
 
@@ -49,7 +52,15 @@ function clamp(value: number, min: number, max: number): number {
  * - document mousedown 判定点在面板与触发器之外（含移动端遮罩）就关闭；
  * - 手机断点（≤560px）的位置与底部抽屉形态全部交给 CSS @media 覆盖。
  */
-export function PickerPopover({ open, triggerRef, onClose, children }: Props) {
+export function PickerPopover({
+  open,
+  triggerRef,
+  onClose,
+  panelId,
+  panelRole,
+  panelLabel,
+  children,
+}: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -128,7 +139,14 @@ export function PickerPopover({ open, triggerRef, onClose, children }: Props) {
   return createPortal(
     <div className={`classicRoot ${styles.portalRoot}`}>
       <div className={styles.backdrop} aria-hidden="true" />
-      <div ref={panelRef} className={styles.panel} style={style} role="presentation">
+      <div
+        ref={panelRef}
+        id={panelId}
+        className={styles.panel}
+        style={style}
+        role={panelRole ?? 'presentation'}
+        aria-label={panelLabel}
+      >
         {children}
       </div>
     </div>,

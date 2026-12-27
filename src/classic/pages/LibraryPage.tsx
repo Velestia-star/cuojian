@@ -6,6 +6,7 @@ import {
   subjectOptionsOf,
   type PracticeFilter,
 } from '../../app/practiceFilter';
+import { sanitizeSubjectSelection } from '../../app/subjectSelection';
 import { useAppStore } from '../../app/useAppStore';
 import { PracticeFilterBar } from '../components/PracticeFilterBar';
 import { StarBadge } from '../components/StarBadge';
@@ -30,8 +31,12 @@ export function LibraryPage() {
   const archived = questions.filter((b) => b.question.archivedAt !== null);
   const resumable = round !== null && !sessionFinished;
   const subjects = subjectOptionsOf(questions);
-  // 选中的学科可能被划空：下拉已回落「全部学科」，命中数与开轮必须用同一个回落值
-  const effectiveFilter = subjects.includes(filter.subject ?? '') ? filter : { ...filter, subject: null };
+  // 多选集合里失效的学科（被划空 / 已不存在）剔除；剔除后为空则回落「全部学科」。
+  // 命中数与开轮必须用同一个 effectiveFilter。
+  const effectiveFilter: PracticeFilter = {
+    ...filter,
+    subjects: sanitizeSubjectSelection(filter.subjects, subjects),
+  };
   // 入池口径与「开始练习」同源：筛选只影响这一轮抽哪些题，不改题库、不改已有轮次
   const matched = filterPool(questions, effectiveFilter);
 

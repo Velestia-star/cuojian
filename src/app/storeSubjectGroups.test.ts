@@ -644,10 +644,10 @@ describe('分组动作只写 setting.subjectGroups，不碰练习 / 题目 / 会
     }
     vi.restoreAllMocks();
 
-    // 筛选口径不变：startPractice 仍按精确 question.subject 入池，分组不会把别的学科带进来
+    // 多选/单选都按精确 question.subject 原值入池，分组不会把别的学科带进来
     await store.getState().startPractice({
       onlyWrong: false,
-      subject: '数学',
+      subjects: ['数学'],
       minStars: null,
     });
     expect(store.getState().round?.pending).toEqual([

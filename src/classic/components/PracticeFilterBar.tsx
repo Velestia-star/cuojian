@@ -18,7 +18,7 @@ interface Props {
 
 /** 是否有任一筛选生效：只有这时才显示命中数/空池提示 */
 export function isFilterActive(filter: PracticeFilter): boolean {
-  return filter.onlyWrong || filter.subject !== null || filter.minStars !== null;
+  return filter.onlyWrong || filter.subjects.length > 0 || filter.minStars !== null;
 }
 
 /**
@@ -47,10 +47,10 @@ export function PracticeFilterBar({ filter, subjects, groups, matchedCount, onCh
         </span>
         <SubjectPicker
           labelId={subjectLabelId}
-          value={filter.subject}
+          value={filter.subjects}
           groups={groups}
           subjects={subjects}
-          onChange={(subject) => onChange({ ...filter, subject })}
+          onChange={(nextSubjects) => onChange({ ...filter, subjects: nextSubjects })}
         />
       </div>
 

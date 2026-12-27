@@ -19,7 +19,7 @@ interface Props {
 
 /** 是否有任一筛选生效：只有这时才显示命中数/空池提示 */
 export function isFilterActive(filter: PracticeFilter): boolean {
-  return filter.onlyWrong || filter.subject !== null || filter.minStars !== null;
+  return filter.onlyWrong || filter.subjects.length > 0 || filter.minStars !== null;
 }
 
 /**
@@ -52,10 +52,10 @@ export function PracticeFilterBar({ filter, subjects, groups, matchedCount, onCh
           学科
         </span>
         <SubjectPicker
-          value={filter.subject}
+          value={filter.subjects}
           subjects={subjects}
           groups={groups}
-          onChange={(subject) => onChange({ ...filter, subject })}
+          onChange={(nextSubjects) => onChange({ ...filter, subjects: nextSubjects })}
           labelledBy={subjectLabelId}
           className={styles.control}
         />
@@ -87,7 +87,7 @@ export function PracticeFilterBar({ filter, subjects, groups, matchedCount, onCh
         <button
           type="button"
           className={styles.reset}
-          onClick={() => onChange({ onlyWrong: false, subject: null, minStars: null })}
+          onClick={() => onChange({ onlyWrong: false, subjects: [], minStars: null })}
           aria-label="重置筛选"
         >
           <CrossIcon size={12} />

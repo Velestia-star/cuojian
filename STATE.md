@@ -1,14 +1,45 @@
-# STATE.md —— 交接（当前权威版，2026-12-25）
+# STATE.md —— 交接（当前权威版，2026-12-27）
 
-> **这一段是当前权威交接**，覆盖项目截至 2026-12-25 的整体状态。本对话负责 2026-12-11 ~ 2026-12-19 的 v0.4.1（「接收题目包」修复 + Android 同步补齐）与 v0.4.2（答错不自动跳题 + 解析显示）以及三端发布。
+> **这一段是当前权威交接**，覆盖项目截至 2026-12-27 的整体状态。
 >
 > 文件下方还有两段历史交接（「纸笺 UI / Windows 桌面版 / 图标 / 安装器」与「lead v0.1–v0.3」），保留作实现细节参考；**凡与本段冲突的现状 / 下一步 / 未决问题，以本段为准**。
 >
 > 本次交接只更新了 `STATE.md` 与 `docs/DECISIONS.md`，没有重跑测试、构建或发布。
 
-### 本次迭代（v0.4.3：学科管理与筛选选择器，已发布）
+### 本次迭代（v0.4.4：学科大类 / 小类圆形多选筛选，已发布）
 
-> 本节记录本轮迭代（2026-12-25）的权威现状，事实来自工作区代码、本轮实际执行与独立 QA 原始日志。上一轮历史交接中「本次交接只更新了 `STATE.md` 与 `docs/DECISIONS.md`，没有重跑测试、构建或发布」是上一轮的事实；本轮已实际重跑 typecheck / test / build、完成真实浏览器验收并发布 v0.4.3。下方 `## 1` 起保留上一轮交接原文（其中 `origin/main=bdf7a81`、24 文件 / 215 例等为当时状态），本轮现状以本小节为准。
+> 本节记录本轮迭代（2026-12-27）的权威现状；下方 v0.4.3 及更早段落保留为历史记录（测试数、版本号、Release 等为当时状态），冲突以本小节为准。
+
+- **改了什么**：
+  - 筛选模型：`src/app/practiceFilter.ts` 把 `PracticeFilter.subject: string | null` 改为 `subjects: string[]`；空数组 = 全部学科；`filterPool` 按所选多个学科的**并集**精确匹配 `question.subject` 原值（不 trim），与 `onlyWrong`、`minStars` 仍 AND，归档题永远排除；`startPractice` 只影响开轮入池，不改调度 / 计星 / 判重 / 队列 / 存储 / 备份格式。
+  - 新增纯函数 `src/app/subjectSelection.ts`：合法子集归一（去重、默认 `.sort()`、剔除失效、空集 / 全选归一为 `[]`）、切换小类（全部学科下取消 = 取补集）、切换大类（全选 / 取消 / 部分 mixed，再点补全）、触发器/底部摘要。两套 `LibraryPage` 用 `sanitizeSubjectSelection` 清洗失效学科，为空回落「全部学科」。
+  - UI：重写纸笺 `src/components/SubjectPicker.tsx` 与原生 `src/classic/components/SubjectPicker.tsx` 为多选；顶部「全部学科」、每个大类、每个小类后面都有约 22px 圆形勾选按钮（外层/整行热区 ≥44px）；大类折叠/展开按钮与圆形勾选按钮分离、互不影响；部分选中小类显示 mixed 半选；勾选时弹层保持打开，底部显示已选数量与「完成」按钮，遮罩/外部/Esc 也能关闭并还焦点；搜索、分类折叠、未分组兜底保留；`ListboxPopover` / `PickerPopover` 支持 dialog 语义；星数仍单选；`aria-checked` 为 true / false / mixed，可访问名称区分「勾选分类 X」/「勾选学科 Y」/「全部学科」。两套 `PracticeFilterBar` 改传 `filter.subjects`；学科管理页、数据库/备份格式未改。
+  - 测试与文档：新增 `src/app/subjectSelection.test.ts`（12 例）；更新 `practiceFilter`、`startPractice`、`storeSubjectGroups` 与两套 `PracticeFilterBar` / `LibraryPage` 测试并补多选、大类/小类/半选、折叠/搜索、重置/开轮回归。
+  - 文档：README（出题筛选 / 学科管理 / 验证状态 / 测试覆盖 / 路线图）、CHANGELOG（v0.4.4 — 2026-12-27）、DECISIONS（D21 versionCode=7、D26）、STATE（本节）。
+- **验证结果**（2026-12-27）：
+  - 本地真实路径含空格（`D:\deepseek harness\...`）会使 Vite 5 对 `vitest.setup.ts` 路径解析失败；测试/构建在仓库外无空格副本 `C:\Temp\cuojian-v044` 执行（robocopy 同步工作树 + `node_modules` 目录联接，不改仓库配置；提交/文档仍在原仓库）。
+  - `npm run typecheck` exit 0。
+  - `npm test` **34 个文件 / 361 例全部通过**（v0.4.3 基线 33 文件 / 357 例；本次改写旧单选用例并新增多选回归，净增 4 例）。
+  - `npm run build` 成功（vite v5.4.21，160 modules transformed；最终 web bundle `dist/assets/index-BQC4Hllw.js` 含 `0.4.4` 与「勾选分类」）。`npm run desktop:build` 成功：`CuoJian-0.4.4-Setup.exe` 105,254,320 B，SHA-256 `35E86D214D02F23A035E20CAFE015C7D9A8DACCCA595EA17B5FC0D7D0C8E5BE2`；安装程序与 `win-unpacked/错笺.exe` 的 FileVersion / ProductVersion 均为 `0.4.4`；安装包未签名，本轮未重复做静默安装/启动测试（SmartScreen 提示未知发布者）。
+  - Android 离线 Gradle 构建成功：`cuojian-0.4.4.apk` 3,962,374 B，SHA-256 `D93DE33F5D0FB4EF3130275166096C80C24203F521977846B6EAA62EAD86CB1F`；`aapt2`：`com.cuojian.app`、versionCode 7 / versionName 0.4.4、无 INTERNET 权限（仅有 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）；`apksigner` 证书 SHA-256 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`（自 v0.2.0 起同一张）；APK 内 `assets/public/assets/index-h6E7EHz6.js` 含 `0.4.4` /「已选」/「勾选分类」。
+  - **真实浏览器验收（Puppeteer-core + Edge headless，仓库外 `.tmp/qa-v044/run-qa.cjs`）通过**：**35/35 断言，0 失败 / 0 场景异常**；9 张截图（`paper-mobile-dark-01..04`、`classic-mobile-dark-01..03`、`monet/classic-desktop-light-01-grouped-mixed`）；53 次请求中 **0 外部请求**，**0 console error / 0 pageerror**。覆盖：纸笺 / 原生 390×844 深色移动端（16 个 checkbox = 全部学科 1 + 大类 3 + 小类 12；每个都有 22×22 圆形按钮、热区 ≥44px；默认全选；取消大类、单独勾小类、mixed 半选、全部恢复、搜索「商品」下点大类仍作用于完整 4 个小类、原生折叠状态下点大类仍切换整组）与 1280×900 浅色桌面（锚定气泡、遮罩 `none`、视口内）；多选「习思 3 科 + 数学 2 题」→ 命中 5 题 → 两套界面分别点「开始练习」都只进入所选学科作答页且进度为「已做 0 · 剩余 5」；无横向溢出；无原生 `<select>`。
+  - **未验证**：Android WebView / 真机安装与覆盖升级、iOS Safari / Firefox / Electron 壳（仅 Edge 159 headless Chromium）；真实软键盘 / 中文 IME 遮罩、刘海 safe-area、屏幕阅读器实际朗读；超大数据量性能（本轮 15 道合成题 / 3 大类 12 学科）；备份导入导出的浏览器端到端往返（既有单测覆盖，本轮未在浏览器重测）；Windows 安装器实际安装/启动与代码签名。
+- **版本与发布（v0.4.4）**：
+  - Release：<https://github.com/Velestia-star/cuojian/releases/tag/v0.4.4>（2026-12-27 发布）；网页由 main 的 GitHub Pages 自动部署：<https://Velestia-star.github.io/cuojian/>。
+
+    | 端 | 资产 | 字节数 | SHA-256 |
+    | --- | --- | --- | --- |
+    | Windows 10/11 x64 | `CuoJian-0.4.4-Setup.exe` | 105,254,320 | `35E86D214D02F23A035E20CAFE015C7D9A8DACCCA595EA17B5FC0D7D0C8E5BE2` |
+    | Android | `cuojian-0.4.4.apk` | 3,962,374 | `D93DE33F5D0FB4EF3130275166096C80C24203F521977846B6EAA62EAD86CB1F` |
+
+  - 本地构建产物在 `cuojian/release/`（被 `.gitignore` 忽略，不入库）：`CuoJian-0.4.4-Setup.exe`、`cuojian-0.4.4.apk`；Android 构建临时副本 `C:\Temp\cuojian-android-0.4.4`（构建后清理）；无空格验证副本 `C:\Temp\cuojian-v044`。
+- **仓库状态**：版本 **v0.4.4**（`package.json` / `package-lock.json` = 0.4.4；`android/app/build.gradle` = versionCode 7 / versionName 0.4.4）；本轮改动已按 D25 自动 commit 并 push 到 `origin/main`。
+- **自动推送与发版约定**（用户 2026-12-25 授权，详见 `README.md`「自动推送与发版约定」与 `docs/DECISIONS.md` D25）：每轮验证通过后全部改动一次性自动 commit + push 到 `origin/main`，并自动发版（默认 patch 递增、三端同版本、GitHub Release）；推送后核对 CI / Pages 与 Release 资产 SHA-256；不再逐次询问。
+- **文档更新**：`README.md`、`CHANGELOG.md`（v0.4.4）、`docs/DECISIONS.md`（D21、D26）、`STATE.md`（本节）。
+
+### 上一轮发布记录（v0.4.3：学科管理与筛选选择器，2026-12-25）
+
+> 本节为 v0.4.3（2026-12-25）发布记录，保留作历史参考；现状以 v0.4.4 小节为准。
 
 - **改了什么**：
   - 数据与业务：新增纯函数模块 `src/app/subjectGroups.ts`（归一化 / 解析 / 单学科单分类 / 前缀分组 / 展示模型，排序用默认 `.sort()`）；`SETTING_KEYS.subjectGroups`；store 新增 `subjectGroups` 状态与 5 个动作（先写库成功再改内存），`loadAll` / `applyLoaded` 读取，`init` 与 `importBackup` 恢复；备份把分类作为普通 setting 行自动随整库导入导出。critic 第 1 轮发现带首尾空白学科（如 `" 数学 "`）在管理页与筛选器口径不一致，fixer 已把学科标识统一为原始字符串精确匹配（仅判空 / 分类名 / `·` 前缀 trim），并补 `数学` 与 ` 数学 ` 双值回归测试。
@@ -90,13 +121,13 @@
 - **设置中心**：齿轮 → `/#/settings`（外观 / 数据概况 / 关于）；界面风格切换在设置；三态主题 `light | dark | auto`（全局 store + `matchMedia`）；版本 / 构建时间来自构建期注入 `__APP_VERSION__` / `__APP_BUILD_TIME__`；「检查更新」只开 GitHub 发布页，不发任何请求（D9 / D10 / R14）。
 - **Windows 桌面版**：Electron 45 + `app://cuojian` 自定义协议；`npm run desktop:build` 一条龙（build → electron-builder `--win dir` → makensis）输出 `release/CuoJian-<version>-Setup.exe`；按用户安装到 `%LOCALAPPDATA%\Programs\错笺`，HKCU 卸载项，卸载保留 `%APPDATA%\CuoJian` 题库；安装器是极简单页（无标题栏，D19）。安装包**未签名**（SmartScreen 提示未知发布者）。
 - **Android**：Capacitor 6 壳，`com.cuojian.app`，web 资产由 `npx cap sync android` 拷入；无 INTERNET 权限；签名 keystore 与密码在仓库外 `D:\CuoJianAndroid\keys\`（`README.txt`）；启动图标已换成陶土印章（legacy + 圆形 + 自适应前景 / 背景，D23）。APK 与网页用同一份 `dist`，不是另一套代码。
-- **测试基线**：33 文件 / 357 例（v0.4.3；v0.4.2 发布基线为 24 文件 / 215 例）。
+- **测试基线**：34 文件 / 361 例（v0.4.4；v0.4.3 为 33 / 357，v0.4.2 发布基线为 24 文件 / 215 例）。
 
 ## 3. 下一步
 
 - **当前没有已批准的新功能或 bug 待办**；交接后等用户下一条需求，不要自行开工。新功能 / 修复的惯例流程：
   1. 读 `STATE.md`（本段）/ `docs/DECISIONS.md` / `README.md`（规则表 R1–R16、I1–I6）/ `CHANGELOG.md`，必要时 `docs/WINDOWS-DESKTOP.md`。
-  2. `git status` / `git log --oneline -5` 确认工作区与远端；`npm run typecheck`、`npm test`（当前基线 33 文件 / 357 例全绿，以本文件顶部为准）建立基线。
+  2. `git status` / `git log --oneline -5` 确认工作区与远端；`npm run typecheck`、`npm test`（当前基线 34 文件 / 361 例全绿，以本文件顶部为准）建立基线。
   3. 改行为必须同时看 `src/`（纸笺）与 `src/classic/`（原生）两套页面 / 组件；加回归测试；更新 README 规则说明 / CHANGELOG / DECISIONS（有决策时）。
   4. 验证通过后按用户 2026-12-25 授权：**全部改动一次性自动 commit + push 到 `origin/main`，并自动发版**（默认 patch 递增；`package.json` / `package-lock.json` + Android `versionCode` / `versionName` 同升；`npm run desktop:build` 与 Android 构建；三端同版本发同一个 GitHub Release）；推送后核对 CI / Pages 与 Release 资产 SHA-256（失败则修复后重推或重发）。
 - 遗留但**未获批准**的候选事项（用户没点名就不做）：

@@ -30,6 +30,9 @@ interface Props {
   onClose: () => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   className?: string;
+  panelId?: string;
+  panelRole?: string;
+  panelLabel?: string;
   children: ReactNode;
 }
 
@@ -98,7 +101,16 @@ function samePanelStyle(a: PanelStyle | null, b: PanelStyle): boolean {
  * - ≤620px 由 CSS 媒体查询改写成底部抽屉（内联尺寸在媒体查询里用 !important 覆盖）；
  * - document mousedown 命中面板与触发器之外、或点遮罩时关闭；resize / scroll 时重算位置。
  */
-export function ListboxPopover({ anchorRef, onClose, onKeyDown, className, children }: Props) {
+export function ListboxPopover({
+  anchorRef,
+  onClose,
+  onKeyDown,
+  className,
+  panelId,
+  panelRole,
+  panelLabel,
+  children,
+}: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelStyle, setPanelStyle] = useState<PanelStyle | null>(() => {
     const anchor = anchorRef.current;
@@ -141,6 +153,9 @@ export function ListboxPopover({ anchorRef, onClose, onKeyDown, className, child
       <div className={styles.overlay} aria-hidden="true" onClick={onClose} />
       <div
         ref={panelRef}
+        id={panelId}
+        role={panelRole}
+        aria-label={panelLabel}
         className={`${styles.panel} ${className ?? ''}`}
         style={panelStyle ?? undefined}
         onKeyDown={onKeyDown}

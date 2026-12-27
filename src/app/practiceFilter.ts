@@ -1,20 +1,21 @@
 import type { QuestionBundle } from '../types';
 
 /**
- * 出题筛选条件。三个条件互相 AND，null 一律表示「不限」。
+ * 出题筛选条件。三个条件互相 AND：onlyWrong / subjects / minStars。
+ * `subjects` 是多选学科集合：空数组表示不限学科（全部学科），非空时按学科原值精确匹配并集。
  * 放在 app 层是有意的：它是「开新一轮时怎么选题」的业务口径，
  * 不属于调度/判分（那些在 features/practice 里，本片一行不动）。
  */
 export interface PracticeFilter {
   onlyWrong: boolean;
-  subject: string | null;
+  subjects: string[];
   minStars: number | null;
 }
 
-/** 默认全池：不筛错题、不限学科、不设星数门槛。 */
+/** 默认全池：不筛错题、不限学科（空数组）、不设星数门槛。 */
 export const DEFAULT_PRACTICE_FILTER: PracticeFilter = {
   onlyWrong: false,
-  subject: null,
+  subjects: [],
   minStars: null,
 };
 
@@ -32,7 +33,13 @@ export function filterPool(
     if (bundle.question.archivedAt !== null) return false;
     // 错题口径用 wrongCount 而不是 stars：stars 有 5 星上限，答错 9 次和 5 次在 stars 上没区别
     if (filter.onlyWrong && bundle.card.wrongCount <= 0) return false;
-    if (filter.subject !== null && bundle.question.subject !== filter.subject) return false;
+    // 多选学科取并集：空数组 = 全部学科；非空时按 question.subject 原值精确匹配（不 trim）
+    if (
+      filter.subjects.length > 0 &&
+      (bundle.question.subject === null || !filter.subjects.includes(bundle.question.subject))
+    ) {
+      return false;
+    }
     if (filter.minStars !== null && bundle.card.stars < filter.minStars) return false;
     return true;
   });

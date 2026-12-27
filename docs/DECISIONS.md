@@ -185,7 +185,7 @@
 - **背景**：网页 / Windows / Android 三端用的是同一份前端代码，却走三条独立构建发布路径：v0.4.0、v0.4.1 只发了网页与 Windows，Android 一直停在 v0.3.0，用户装上旧包来报「修了没用」。三端代码没有分叉，是发布流程漏了一端。
 - **决定**：
   - **同源**：`npm run build` 的 `dist/` 同时供网页（Pages）、Windows（`desktop:build` 内部重新 build 后由 Electron 加载）、Android（`npx cap sync android` 拷入 `android/app/src/main/assets/public`）；一个功能只写一份代码。
-  - **版本号**：`package.json` 仍是唯一手写版本号（界面 `__APP_VERSION__`、安装包文件名 / exe 版本、构建时间都从它来）；Android 的 `versionCode` / `versionName` 在 `android/app/build.gradle` 手动同步——`versionCode` 严格递增（v0.2.0=2、v0.3.0=3、v0.4.1=4、v0.4.2=5、v0.4.3=6），`versionName` 与 `package.json` 一致。
+  - **版本号**：`package.json` 仍是唯一手写版本号（界面 `__APP_VERSION__`、安装包文件名 / exe 版本、构建时间都从它来）；Android 的 `versionCode` / `versionName` 在 `android/app/build.gradle` 手动同步——`versionCode` 严格递增（v0.2.0=2、v0.3.0=3、v0.4.1=4、v0.4.2=5、v0.4.3=6、v0.4.4=7），`versionName` 与 `package.json` 一致。
   - **发布**：每个版本在同一个 GitHub Release 里同时挂 `CuoJian-<ver>-Setup.exe` 与 `cuojian-<ver>.apk`；说明固定放三端下载表 + 两个 SHA-256；上传用仓库外 `.tmp/release-upload-*.cjs` 走 GitHub REST API（token 由 `git credential fill` 临时取，不落盘；Node 加 `--use-system-ca`），传完回查资产 size / digest 并核对 CI / Pages。
   - 发版验收里加入「三端是否同版本、同一次构建」一项，不再默认只发两端。
 - **代价**：每次发版 Android 要多花约 15–20 分钟（cap sync + 离线 gradle 约 3 分钟 + 三项校验），还要记得手改 `versionCode`；忘记递增会导致覆盖安装失败。发布脚本仍在本机 `.tmp/`，没有进仓库（含 token 获取逻辑，不适合直接入库）。
@@ -232,3 +232,14 @@
   - 三端同版本发布（D21）：网页经 `main` 的 GitHub Pages 自动部署；Windows 构建 `CuoJian-<ver>-Setup.exe`；Android 构建签名 `cuojian-<ver>.apk`（keystore 与密码只在仓库外，不进仓库/对话）；上传同一个 GitHub Release，说明附三端下载表与 SHA-256。
   - 发布后核对 CI 与 Deploy to GitHub Pages 成功、GitHub Release 资产 size / SHA-256 与本地一致；文档同步当前版本、产物与真实未验证项（如 Android 真机、Windows 代码签名）。
 - **代价**：每轮合入都会发布新版本，验证门禁必须严格且不可跳过；Android / Windows 构建耗时与发布凭据必须可用；若某端构建环境缺失，只能如实停在未完成并报告，不能伪造发布结果。
+
+## D26 学科筛选改为大类 / 小类圆形多选；按具体学科并集开轮
+
+- **背景**：v0.4.3 的学科选择器仍是单选，用户 2026-12-27 截图指出「将大类和每一个小类后面加一个小圆按钮，能够勾选哪些大类或哪些小类这样开始刷题」，需要一次选多个大类/小类并按其并集开始练习。
+- **决定**：
+  - **多选集合**：`PracticeFilter.subject: string | null` 改为 `subjects: string[]`；新增纯函数模块 `src/app/subjectSelection.ts` 负责归一化与勾选集合运算。空数组表示「全部学科」；选中集合覆盖全部当前有效学科也归一为空数组；全部学科状态下取消某小类/大类得到「全部有效学科减去它」的显式补集；取消最后一个选中项回到全部学科。集合去重、默认 `.sort()`（UTF-16）排序，`question.subject` 仍按原始字符串精确匹配、不 trim。
+  - **入池语义**：`filterPool` 在 `subjects` 非空时仅保留 `question.subject` 属于该集合的题（并集），空数组不限学科；与 `onlyWrong`、`minStars` 仍 AND；归档题永远排除。只影响开轮入池；「继续练习」不受筛选影响，「重新开一轮」用 effectiveFilter；不改调度 / 计星 / 判重 / 队列 / 存储 / 备份格式（D13 的入池范围延续，筛选字段扩展为多选）。
+  - **大类勾选**：这是对 D24「父级分类只是展示分组、不能整组出题」的**部分更新**——大类本身仍不是独立筛选值（不存 group id），但每个大类后有圆形 checkbox，勾选时把该大类全部当前有效小类展开进 `subjects` 集合，取消时移除该组全部小类；部分选中显示 mixed（indeterminate），点一下补齐全选。搜索或折叠状态下勾大类仍作用于该大类完整有效成员。未分组只提供小类勾选，不设大类 checkbox。
+  - **UI / 交互**：顶部「全部学科」、每个大类、每个小类后都有圆形勾选按钮（视觉约 22px 圆，外层按钮/整行热区 ≥44px）；小类整行可点；大类折叠按钮与圆形勾选按钮分离、互不触发；勾选时弹层保持打开，底部显示已选数量与「完成」按钮，遮罩/外部/Esc 也能关闭并还焦点；`aria-checked` 使用 true/false/mixed，可访问名称区分「勾选分类 X」/「勾选学科 Y」/「全部学科」。两套界面（`src/components/SubjectPicker.tsx` 与 `src/classic/components/SubjectPicker.tsx`）同步实现，共用 `subjectSelection` 纯逻辑与 `subjectPickerModel` 分组。
+  - **触发器与回落**：触发器显示「全部学科」/ 单个学科原名 /「已选 N 个学科」；`LibraryPage`（两套）用 `sanitizeSubjectSelection` 剔除失效学科，剔除后为空回落「全部学科」；命中数与 `startPractice(effectiveFilter)` 用同一结果。
+- **代价**：取消「单选」后勾选行为与旧习惯不同（默认全部勾选、取消勾选即排除）；一次勾多个学科会增加 pool 的不确定性（仍受单轮 50 题与冷却调度约束）；测试需覆盖归一化、半选、补集与两套 UI；多选状态仍是页面本地 state，不跨刷新持久化（与旧筛选一致）。

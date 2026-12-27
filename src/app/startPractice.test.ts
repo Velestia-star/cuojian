@@ -74,7 +74,7 @@ describe('P0-B startPractice 按筛选开轮', () => {
     const store = makeStore(repo);
     await store.getState().init();
     const createSession = vi.spyOn(repo, 'createSession');
-    const filter: PracticeFilter = { onlyWrong: false, subject: '数学', minStars: null };
+    const filter: PracticeFilter = { onlyWrong: false, subjects: ['数学'], minStars: null };
 
     const started = await store.getState().startPractice(filter);
 
@@ -90,7 +90,7 @@ describe('P0-B startPractice 按筛选开轮', () => {
     await seedQuestion(repo, '英语一', '英语');
     const store = makeStore(repo);
     await store.getState().init();
-    const filter: PracticeFilter = { onlyWrong: false, subject: '数学', minStars: null };
+    const filter: PracticeFilter = { onlyWrong: false, subjects: ['数学'], minStars: null };
 
     const started = await store.getState().startPractice(filter);
 
@@ -100,6 +100,26 @@ describe('P0-B startPractice 按筛选开轮', () => {
     // 双向断言：没有多出来的英语题，也没有漏掉任何一道数学题
     for (const id of pending) expect([math1, math2]).toContain(id);
     for (const id of [math1, math2]) expect(pending).toContain(id);
+    expect(store.getState().round?.total).toBe(2);
+  });
+
+  it('多选学科取并集：队列只含所选学科的题，其他学科不漏进', async () => {
+    const repo = new MemoryRepository();
+    const math = await seedQuestion(repo, '数学一', '数学');
+    const english = await seedQuestion(repo, '英语一', '英语');
+    await seedQuestion(repo, '物理一', '物理');
+    const store = makeStore(repo);
+    await store.getState().init();
+    const filter: PracticeFilter = {
+      onlyWrong: false,
+      subjects: ['英语', '数学'],
+      minStars: null,
+    };
+
+    const started = await store.getState().startPractice(filter);
+
+    expect(started).toBe(true);
+    expect(pendingOf(store).slice().sort()).toEqual([math, english].sort());
     expect(store.getState().round?.total).toBe(2);
   });
 

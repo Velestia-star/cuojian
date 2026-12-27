@@ -73,15 +73,29 @@ describe('filterPool 出题筛选', () => {
     expect(idsOf(filterPool(pool, filterOf({ onlyWrong: true })))).toEqual(['q2', 'q3']);
   });
 
-  it('subject：精确匹配，null 表示不限', () => {
+  it('subjects：多选并集、空数组表示不限、按原始字符串精确匹配', () => {
     const pool = [
       bundleOf({ id: 'q1', subject: '数学' }),
       bundleOf({ id: 'q2', subject: '数学分析' }),
       bundleOf({ id: 'q3', subject: null }),
+      bundleOf({ id: 'q4', subject: '英语' }),
+      bundleOf({ id: 'q5', subject: ' 数学 ' }),
     ];
     // 「数学」不能把「数学分析」捞进来，null 学科也不能兜底匹配
-    expect(idsOf(filterPool(pool, filterOf({ subject: '数学' })))).toEqual(['q1']);
-    expect(idsOf(filterPool(pool, filterOf({})))).toEqual(['q1', 'q2', 'q3']);
+    expect(idsOf(filterPool(pool, filterOf({ subjects: ['数学'] })))).toEqual(['q1']);
+    // 空数组 = 全部学科（不限学科）
+    expect(idsOf(filterPool(pool, filterOf({})))).toEqual(['q1', 'q2', 'q3', 'q4', 'q5']);
+    // 多选 = 所选学科的并集
+    expect(idsOf(filterPool(pool, filterOf({ subjects: ['数学', '英语'] })))).toEqual([
+      'q1',
+      'q4',
+    ]);
+    // 原始字符串精确匹配：带空白的学科只匹配它自己，不 trim 合并
+    expect(idsOf(filterPool(pool, filterOf({ subjects: [' 数学 '] })))).toEqual(['q5']);
+    expect(idsOf(filterPool(pool, filterOf({ subjects: [' 数学 ', '数学'] })))).toEqual([
+      'q1',
+      'q5',
+    ]);
   });
 
   it('minStars：stars >= 门槛（等于门槛也要留下）', () => {
@@ -103,8 +117,8 @@ describe('filterPool 出题筛选', () => {
       bundleOf({ id: 'q4', subject: '数学', wrongCount: 0, stars: 0 }),
     ];
     expect(
-      idsOf(filterPool(pool, filterOf({ onlyWrong: true, subject: '数学', minStars: 2 }))),
-    ).toEqual(['q2']);
+        idsOf(filterPool(pool, filterOf({ onlyWrong: true, subjects: ['数学'], minStars: 2 }))),
+      ).toEqual(['q2']);
   });
 
   it('archived 题在任何筛选组合下都排除', () => {
@@ -113,7 +127,7 @@ describe('filterPool 出题筛选', () => {
       bundleOf({ id: 'q2', subject: '数学', wrongCount: 3, stars: 3, archivedAt: T0 }),
     ];
     // 已划去的题即使满足全部条件也不出：它是软删除，不是偏好
-    expect(idsOf(filterPool(pool, filterOf({ onlyWrong: true, subject: '数学' })))).toEqual([
+    expect(idsOf(filterPool(pool, filterOf({ onlyWrong: true, subjects: ['数学'] })))).toEqual([
       'q1',
     ]);
     // 默认全池同样要排除归档题（否则「不筛选」会把删掉的题又放回来）

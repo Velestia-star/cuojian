@@ -5,7 +5,7 @@
   max-width: 100%;
 }
 
-/* 触发器：按钮 + role=combobox。最小触控高度 44px，非默认筛选时用绿松石描边 + 浅底强调 */
+/* 触发器：按钮。最小触控高度 44px，有具体学科勾选时用绿松石描边 + 浅底强调 */
 .trigger {
   appearance: none;
   display: inline-flex;
@@ -67,7 +67,15 @@
   color: var(--accent);
 }
 
-/* 弹层内部：面板是 flex column，listbox 撑满剩余高度，只有下方列表区滚动 */
+/* 弹层内部：picker panel 是 flex column，sheet 撑满剩余高度，只有列表区滚动 */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
 .fixedHead {
   flex: 0 0 auto;
   display: flex;
@@ -106,15 +114,7 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.listbox {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  outline: none;
-}
-
-.allOption {
+.allWrap {
   flex: 0 0 auto;
   padding: 4px 6px;
   border-bottom: 1px solid var(--line);
@@ -135,12 +135,20 @@
   min-width: 0;
 }
 
+.groupRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
 .groupToggle {
   appearance: none;
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 44px;
   padding: 6px 8px;
   border: 0;
@@ -186,35 +194,74 @@
   font-variant-numeric: tabular-nums;
 }
 
+.groupHeaderStatic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 8px 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.groupCheck {
+  appearance: none;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.groupCheck:hover {
+  background: var(--bg);
+}
+
 .groupOptions {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
+/* 小类 / 全部学科整行：右侧圆形按钮，整行 ≥44px 可点 */
 .option {
+  appearance: none;
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
   color: var(--ink);
+  font-family: inherit;
   font-size: 14px;
   line-height: 1.45;
+  text-align: left;
   cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
 }
 
-.groupOptions .option {
-  padding-left: 26px;
-}
-
-.optionActive {
+.option:hover {
   background: var(--accent-soft);
 }
 
-.optionSelected {
+.optionIndent {
+  padding-left: 26px;
+}
+
+.optionChecked {
   color: var(--accent);
   font-weight: 600;
 }
@@ -225,9 +272,48 @@
   overflow-wrap: anywhere;
 }
 
+/* 小圆按钮本体：约 22px，视觉克制；热区由整行或 groupCheck 撑到 ≥44px */
+.round {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent-ink);
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease;
+}
+
+.option:hover .round,
+.groupCheck:hover .round {
+  border-color: var(--accent);
+}
+
+.roundChecked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.roundMixed {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.roundDash {
+  width: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
 .check {
   flex: 0 0 auto;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .empty {
@@ -236,6 +322,45 @@
   font-size: 13px;
   line-height: 1.6;
   text-align: center;
+}
+
+/* 底部：已选摘要 + 完成 */
+.footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px 2px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.footerInfo {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.doneBtn {
+  appearance: none;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.doneBtn:hover {
+  filter: brightness(1.05);
 }
 
 @media (max-width: 560px) {
