@@ -9,13 +9,14 @@
   gap: 14px;
   max-width: min(560px, calc(100vw - 28px));
   padding: 8px 8px 8px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 70%, var(--glass-border));
   border-radius: 14px;
-  background: color-mix(in srgb, var(--ink) 93%, transparent);
+  /* 跟随主题：浅色模式是暖纸玻璃，深色模式是暗玻璃；不再反转 ink/bg（深色下会变成浅底弹窗） */
+  background: color-mix(in srgb, var(--bg-soft) 94%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
-  color: var(--bg);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg), var(--glass-highlight);
   animation: slideUp 0.2s ease-out;
 }
 

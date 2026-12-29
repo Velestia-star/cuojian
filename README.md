@@ -5,13 +5,13 @@
 > 背答案没用，因为选项顺序骗了你。错笺每次作答都重新打乱选项，正确答案按**选项身份**判定；
 > 答错的题自动回到队列后方，隔几道再出现；答对的题由你决定「保留」还是「划去」。
 
-当前版本：**v0.4.4（纸笺界面 + 设置中心 + Windows 桌面版 + 学科管理与多选筛选）**，一个能自己每天用的最小闭环。
+当前版本：**v0.4.5（纸笺界面 + 设置中心 + Windows 桌面版 + 学科管理与多选筛选 + 深色主题修复）**，一个能自己每天用的最小闭环。
 
 ## 下载 Android 版
 
-[![下载 APK](https://img.shields.io/badge/下载-cuojian--0.4.4.apk-0e6b58)](https://github.com/Velestia-star/cuojian/releases/latest)
+[![下载 APK](https://img.shields.io/badge/下载-cuojian--0.4.5.apk-0e6b58)](https://github.com/Velestia-star/cuojian/releases/latest)
 
-- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.4.4.apk`（约 3.9 MB，Android 6.0+，通用包）。
+- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.4.5.apk`（约 3.9 MB，Android 6.0+，通用包）。
 - 安装：手机浏览器打开下载链接 → 允许「安装未知来源应用」→ 安装。
 - **不申请网络权限**（R14），装完完全离线；数据存在手机本机，**卸载会清空**，升级前先在 App 里导出 JSON 备份。
 - 不想装 App：网页版 <https://Velestia-star.github.io/cuojian/>，功能一致。
@@ -118,7 +118,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - **只改分类展示，不改题目原学科**：题目仍按原 `question.subject` 精确筛选；v0.4.4 起筛选器勾选大类会把该大类的全部小类加入多选集合（状态仍是具体学科数组，不是分类 id）。删除分类只解除归组、不删除题目；删除后成员回到未分组。
 - **存储**：分组另存为 `setting.subjectGroups`（带版本号的 JSON 字符串），不新增 Dexie 表 / 版本，不写入 `question.subject`；一个学科最多属于一个分类，允许未分组。刷新后保留；纸笺与原生两套界面共用同一个 store。
 - **备份 / 恢复 / 互传**：分类作为普通 setting 行随整库备份自动导出 / 导入（整库替换语义：导入恢复备份里的分类；旧备份没有这个 key 时分类为空；坏 JSON 不崩）。互传题目包不碰分类；互传进来的新学科自然落在未分组。
-- **验证状态**：v0.4.3 时已用 Puppeteer + Edge 完成 179/179 断言验收；v0.4.4 多选筛选另以 Puppeteer + Edge 完成 **35/35 断言**验收（纸笺与原生 390×844 深色移动端、1280×900 浅色桌面、大/小类圆形多选与半选、折叠/搜索下的大类勾选、按多选并集开始练习、0 外部请求、0 console error），详见 `STATE.md` 顶部「本次迭代」小节。Android WebView / 真机、真实软键盘、safe-area 与屏幕阅读器仍未验证。
+- **验证状态**：v0.4.3 以 Puppeteer + Edge 完成 179/179 断言验收；v0.4.4 多选筛选 35/35；v0.4.5 撤销提示条主题 61/61（纸笺 / 原生 × 深 / 浅色 390×844 手机，另加两套 1280×900 深色桌面；深色模式提示条为暗底浅字、文字对比度 15.66 / 14.05，划去后归档 1 题、点撤销恢复在池，0 外部请求、0 console error / pageerror），脚本、日志与截图在仓库外 `.tmp/qa-v045/`。Android WebView / 真机、真实软键盘、safe-area 与屏幕阅读器仍未验证。
 
 ### 双端界面与界面切换（v0.2 P0-C）
 
@@ -128,6 +128,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
   （原生界面顶栏在窄屏已排满，设置从它自己的 `⋯` →「设置」进入；两套界面共用同一个设置页。）
 - 切换**只换视觉与布局**：两套界面共用同一个 Zustand store、HashRouter 与 IndexedDB，当前一轮、筛选条件、主题都不会丢；不会迁移或复制数据。
 - 原生界面的样式全部作用域在 `.classicRoot` 下（`src/classic/classic.css`），不会把暖纸 token 或玻璃规则漏回新版。
+- **撤销提示条跟随主题（v0.4.5）**：划去后底部「已划去「…」撤销」提示条在浅色模式为浅色玻璃（原生为白卡）深字，深色模式为暗底浅字，不再反转 `--ink` / `--bg`；撤销按钮、纸笺 5 秒进度条与撤销恢复行为不变（D28）。
 
 ### 设置与版本（v0.4 设置中心）
 
@@ -245,6 +246,7 @@ npm test
 - 学科分组（v0.4.3）：`subjectGroups` 纯函数（归一化 / 解析 / 脏数据回落、单学科单分类、按「·」前缀分组、确定性排序、非法输入抛错）；store 5 个动作先写库后改内存、写库失败不改内存、非法输入不写库、`init` 与 `importBackup` 恢复；备份往返、旧备份无该 key 为空、坏 JSON 不崩、`counts.setting` 对账；与调度 / 计星 / 队列无关
 - 自定义选择器与学科管理页（v0.4.3）：纸笺与原生两套 `PracticeFilterBar` 的 combobox/listbox 语义、portal 弹层、键盘 / 焦点、分组折叠、搜索、星数四档；两套 `LibraryPage` / `MoreMenu` / `SubjectManagerPage` 组件交互
 - 学科多选筛选（v0.4.4）：`subjectSelection` 纯函数（合法子集归一、空集合/全选为全部学科、全部下取消单个得到补集、大类全选/取消/半选、原始字符串精确匹配）；`filterPool` 与 `startPractice` 按多学科并集入池、与只看错题/星数 AND；纸笺与原生多选选择器（顶部/大类/小类圆形勾选、aria-checked=true/false/mixed、弹层勾选不关闭、完成/Esc/外部关闭、搜索与折叠、失效回落）及两套 `LibraryPage` 多选命中/开轮/计数/重置/继续练习交互
+- 撤销提示条主题（v0.4.5）：`src/components/undoToastTheme.test.ts`（3 例）锁住纸笺用随主题的 `--bg-soft`、原生用 `--card` 作底，文字用 `--ink`，禁止再反转 ink/bg，并核对两套深色主题的表面 / 墨色令牌
 
 ---
 
@@ -269,6 +271,7 @@ npm test
 - [x] 出题筛选：只看错题 / 学科 / 星数（v0.2 P0-B，仅影响入池）
 - [x] 学科管理与自定义筛选选择器（v0.4.3）
 - [x] 学科多选筛选：大类 / 小类圆形勾选，按所选学科并集开始刷题（v0.4.4）
+- [x] 撤销提示条跟随主题：深色模式不再弹浅色条（v0.4.5）
 - [x] 双端界面重构 + 纸笺 / 原生界面切换（v0.2 P0-C）
 - [x] 设置中心：外观（界面风格 / 主题跟随系统）、数据概况、版本显示与检查更新入口（v0.4）
 - [x] Windows 桌面版：单文件 setup.exe（安装向导 / 快捷方式 / 卸载 / 版本与发布者信息）（v0.4）

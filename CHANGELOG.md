@@ -3,6 +3,20 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 版本号只在 `package.json` 维护一处，构建时注入界面（`__APP_VERSION__`），不再有第二个手写的地方。
 
+## v0.4.5 — 2026-12-29
+
+### 修复
+
+- **深色模式下「已划去…撤销」提示条不再是浅色弹窗**：底部撤销条在两套界面都改为跟随当前主题——浅色模式为浅色玻璃（原生为白卡）深字，深色模式为暗底浅字；撤销按钮、纸笺的 5 秒进度条、撤销恢复行为与计时均不变。
+- 根因：`UndoToast` 之前用 `background: var(--ink)` + `color: var(--bg)` 做反色提示条；深色主题里 `--ink` 是浅米色，于是深色模式出现浅底弹条。现改用随主题变化的表面色 / 墨色 token，不新增 token，不新增 JS。
+
+### 测试与兼容性
+
+- 新增 `src/components/undoToastTheme.test.ts`（3 例）：纸笺 `--bg-soft` 作底、原生 `--card` 作底、文字用 `--ink`，禁止再反转 ink/bg，并核对两套深色主题令牌。
+- `npm run typecheck` exit 0；`npm test` **35 个文件 / 364 例全部通过**；`npm run build` 通过；Windows 桌面版与 Android 离线 Gradle 构建通过。
+- 真实浏览器验收（Puppeteer + Edge headless）**61/61 断言通过**：纸笺 / 原生 × 深 / 浅色 390×844 手机，两套界面各加 1280×900 深色桌面；深色提示条合成亮度 0.009（纸笺）/ 0.0115（原生），文字对比度 15.66 / 14.05，浅色 17.21 / 17.05（均 ≥ 7:1）；划去后 IDB 归档 1 题、点撤销恢复 0 题并留在作答页；0 外部请求、0 console error / pageerror；6 张截图。
+- 兼容性：不改数据库 / 备份 / 调度 / 计星 / 队列 / 筛选 / 练习逻辑；版本 0.4.5，Android versionCode 8。未验证同前（Android 真机、iOS / Firefox / Electron 壳、真实软键盘与安全区、屏幕阅读器、Windows 安装器实际安装 / 启动与代码签名）。
+
 ## v0.4.4 — 2026-12-27
 
 ### 新增

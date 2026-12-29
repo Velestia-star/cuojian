@@ -252,3 +252,11 @@
 - **决定**：`STATE.md` 固定为七段——目标 / 验收、现状、下一步、关键文件、有效命令、坑、未决问题；只写当前结论。过程、历史数据、已替换的中间实现交给 `git log`、`CHANGELOG.md` 与 `docs/DECISIONS.md`；DECISIONS 记录取舍与已否决方案，不写流水账。
 - **代价**：不再在 STATE 里保留历史交接全文，查旧细节需翻 git / CHANGELOG / DECISIONS；每次交接需更新当前结论而不是追加历史段。
 - **已否决**：继续在 STATE 顶部不断追加历史段（信息重复，过期数字与当前状态冲突）。
+
+## D28 撤销提示条跟随主题，不再用 ink / bg 反转配色
+
+- **背景**：v0.4.5 用户反馈深色模式下点「划去这题」后，底部「已划去「…」撤销」提示条是浅色弹窗。原因是两套界面的 `UndoToast` 都用 `background: var(--ink)` + `color: var(--bg)` 做反色提示条；深色主题里 `--ink` 是浅米色、`--bg` 是深墨色，于是深色模式弹出浅底条。
+- **决定**：两套 `UndoToast.module.css` 改用随主题的语义 token——纸笺用 `background: color-mix(in srgb, var(--bg-soft) 94%, transparent)`、`color: var(--ink)`，边框 `color-mix(line-strong, glass-border)`，阴影 `var(--shadow-lg), var(--glass-highlight)`，保留 18px 玻璃模糊；原生用 `background: var(--card)`、`color: var(--ink)`、`border: var(--line)`、`box-shadow: var(--shadow)`。撤销按钮仍用 `var(--accent)` / `var(--accent-ink)`；纸笺 5 秒进度条、撤销计时与恢复逻辑不变；不新增 token、不改 JS / 存储 / 调度，主题切换时随 `data-theme` 即时变化。
+- **结果**：浅色模式 → 浅色提示条深字，深色模式 → 暗底浅字。Puppeteer + Edge 实测：纸笺深色合成亮度 0.009 / 对比度 15.66，浅色 0.9301 / 17.21；原生深色 0.0115 / 14.05，浅色 1.0 / 17.05；划去后归档 1 题、点撤销后恢复 0 题。
+- **代价**：浅色模式下提示条也从「黑底浅字」改为「浅底深字」，与周围玻璃卡片更一致，但不再有反色 toast 的强对比；由 `undoToastTheme.test.ts` 锁住 token 用法。
+- **已否决**：只用 `:root[data-theme='dark']` 给 UndoToast 打补丁单独换色（两套界面都要写主题特例，容易遗漏 light / auto）；保留反色 toast 但把深色下的 ink / bg 对调（两套主题都变成深底提示条，不再跟随主题）；新增专门的 toast 背景 token（现有表面 token 已足够，不为单个组件扩令牌）。
