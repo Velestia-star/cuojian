@@ -3,6 +3,12 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 版本号只在 `package.json` 维护一处，构建时注入界面（`__APP_VERSION__`），不再有第二个手写的地方。
 
+## 未发布
+
+### 文档 / 流程
+
+- **发版改为等用户明确下令（D31）**：每轮验证通过后仍自动 `git commit` + `git push` 到 `origin/main`，但不再自动 bump 版本 / `versionCode`、构建三端发布资产或创建 GitHub Release；收到用户当轮明确发版指令后，才按 D21 / D25 / D31 执行三端同版本发布。纯文档提交不 bump 版本、不发版；产品功能相对 v0.4.6 无变化。
+
 ## v0.4.6 — 2026-12-29
 
 ### 变更

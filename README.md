@@ -301,11 +301,12 @@ npm test
 
 不要提交：`node_modules/`、`dist/`、任何签名文件（`*.keystore` / `*.jks`）、真实题库数据。
 
-### 自动推送与发版约定（2026-12-25 用户授权）
+### 自动推送与发版约定（2026-12-29 更新，D31）
 
-- 每轮需求改完并验证通过（`npm run typecheck`、`npm test`、`npm run build` 全绿；涉及 UI 时还要用 Puppeteer + Edge 真实浏览器实测）后，**本轮全部改动（代码、测试、文档）一次性自动 `git commit` + `git push` 到 `origin/main`，并自动发版**，不再逐次询问、不遗漏文件；推送后保持本地 `main` 与 `origin/main` 一致。
-- 发版默认沿用当前 0.4.x 线递增 patch 版本（用户另行指定时除外）：`package.json` / `package-lock.json` 与 Android `versionCode`（严格递增）/ `versionName` 同步；网页（GitHub Pages）、Windows `CuoJian-<ver>-Setup.exe`、Android `cuojian-<ver>.apk` 三端同版本构建，上传到同一个 GitHub Release（按 D21 附三端下载表与 SHA-256）。
-- 推送后核对 GitHub Actions 的 CI 与 Deploy to GitHub Pages 成功，并回查 Release 资产大小 / SHA-256 与本地一致；任一项失败先修复再重推或重发，不得只发部分端。
+- 每轮需求改完并验证通过（`npm run typecheck`、`npm test`、`npm run build` 全绿；涉及 UI 时还要用 Puppeteer + Edge 真实浏览器实测）后，**本轮全部改动（代码、测试、文档）一次性自动 `git commit` + `git push` 到 `origin/main`**，不遗漏文件；推送后保持本地 `main` 与 `origin/main` 一致。
+- **不自动发版**：即使验证通过，也不自动 bump 版本号 / `versionCode`、不 tag、不构建三端发布资产、不创建或更新 GitHub Release、不上传资产。必须等用户在当轮**明确下令发版**后才执行；纯文档提交不 bump 版本、不发版。
+- 收到明确发版指令后，默认沿用当前 0.4.x 线递增 patch 版本（用户另行指定时除外）：`package.json` / `package-lock.json` 与 Android `versionCode`（严格递增）/ `versionName` 同步；网页（GitHub Pages）、Windows `CuoJian-<ver>-Setup.exe`、Android `cuojian-<ver>.apk` 三端同版本构建，上传到同一个 GitHub Release（按 D21 附三端下载表与 SHA-256）。
+- 发版推送后核对 GitHub Actions 的 CI 与 Deploy to GitHub Pages 成功，并回查 Release 资产大小 / SHA-256 与本地一致；任一项失败先修复再重推或重发，不得只发部分端。
 - 发布说明与文档必须如实标注未验证项（如 Android 真机、Windows 代码签名）；每次改动仍须同步 README / CHANGELOG / DECISIONS / STATE 与回归测试；不得把 keystore、token、真实题库写进仓库或对话。
 
 ---

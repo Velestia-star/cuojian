@@ -1,7 +1,7 @@
 # STATE.md —— 错笺 CuoJian 交接（当前权威版，2026-12-29）
 
 > 当前权威交接，只写结论。历史过程查 `git log`、`CHANGELOG.md`、`docs/DECISIONS.md`（D27 / D30）。
-> 新对话先读：本文件 → `README.md`（规则 R1–R16 / 不变量 I1–I6）→ `docs/DECISIONS.md`（D1–D30）。
+> 新对话先读：本文件 → `README.md`（规则 R1–R16 / 不变量 I1–I6）→ `docs/DECISIONS.md`（D1–D31）。
 
 ## 1. 目标 / 验收
 
@@ -9,7 +9,7 @@
 - 硬约束：**R1–R16**、**I1–I6**。尤其 **R14 零网络**（应用自身不发请求、Android 不申请 INTERNET 权限、「检查更新」只开外链）与 **R9/I5 星数不参与调度**。
 - 工作方式：中文交流；由主代理直接完成，**不使用子代理 / 多智能体**；keystore、token、真实题库不进仓库 / 对话 / 日志；不能实测的项明确写「未验证」。
 - 每轮需求验收：两套界面（`src/` 纸笺 + `src/classic/` 原生）同步；`npm run typecheck`、`npm test`（当前基线 **35 文件 / 366 例**）、`npm run build` 全绿；新增回归测试；涉及 UI 必须用 Puppeteer + Edge 真实浏览器实测并留截图 / 输出；同步 README / CHANGELOG / DECISIONS / STATE。
-- 自动流程（用户 2026-12-25 授权，D25）：验证通过后一次性自动 `git commit` + `git push` 到 `origin/main` 并自动发版（默认 patch 递增、网页 + Windows Setup + Android APK 三端同版本、同一个 GitHub Release）；推送后核对 CI / Deploy to GitHub Pages 成功、Release 资产 size / SHA-256 与本地一致。纯文档提交只 commit / push，不 bump 版本、不发版。
+- 自动流程（D25 + D31）：验证通过后一次性自动 `git commit` + `git push` 到 `origin/main`；**发版须等用户在当轮明确下令，不自动发版**（不 bump 版本 / `versionCode`、不构建三端资产、不创建或更新 GitHub Release）。收到发版指令后默认 patch 递增、网页 + Windows Setup + Android APK 三端同版本、同一个 GitHub Release，并核对 CI / Deploy to GitHub Pages 成功、Release 资产 size / SHA-256 与本地一致。纯文档提交只 commit / push，不 bump 版本、不发版。
 
 ## 2. 现状（2026-12-29）
 
@@ -37,7 +37,7 @@
 ## 3. 下一步
 
 - **当前没有已批准的新功能或 bug 待办**；不要自行开工。等用户在新对话给出具体需求。
-- 收到需求后的顺序：读本文件 / README / DECISIONS → 确认是否同时影响纸笺与原生两套界面、是否触碰受保护路径 → 实现 + 回归测试 → 在无空格副本跑 typecheck / 全量 test / build → UI 改动跑 Puppeteer + Edge 留截图 → 同步 README / CHANGELOG / DECISIONS / STATE → 按 D25 自动 commit / push / 三端构建 / GitHub Release / 回查 CI、Pages 与资产 SHA-256。
+- 收到需求后的顺序：读本文件 / README / DECISIONS → 确认是否同时影响纸笺与原生两套界面、是否触碰受保护路径 → 实现 + 回归测试 → 在无空格副本跑 typecheck / 全量 test / build → UI 改动跑 Puppeteer + Edge 留截图 → 同步 README / CHANGELOG / DECISIONS / STATE → 按 D25 / D31 自动 commit / push；**只有用户当轮明确下令发版后**才 bump 版本 / `versionCode`、构建三端、创建 GitHub Release 并回查 CI、Pages 与资产 SHA-256。
 - 用户未点名时不要做：Android 真机验证、Windows 签名、旧文档回填、P1 候选；`D:\错笺cuojian` 旧副本不作权威。
 
 ## 4. 关键文件 / 命令
@@ -59,7 +59,7 @@
 - 真实浏览器 QA：副本 `npm run preview -- --host 127.0.0.1 --port 5210 --strictPort`（后台）→ `node <repo-parent>\.tmp\qa-v046\run-qa.cjs` → 结果写 `.tmp/qa-v046/result.json`；完事关预览，清理临时副本与联接。
 - Windows 构建（副本）：`Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue; $env:ELECTRON_BUILDER_BINARIES_MIRROR="https://npmmirror.com/mirrors/electron-builder-binaries/"; npm run desktop:build` → `release/CuoJian-<ver>-Setup.exe`。
 - Android 构建（副本）：`npm run build` → `npx cap sync android` → robocopy `android/` 到 `C:\Temp\cuojian-android-<ver>`（排除 `build`、`.gradle`）→ `cmd /c mklink /J C:\Temp\node_modules <repo>\node_modules` → 设 `JAVA_HOME=D:\CuoJianAndroid\jdk`、`ANDROID_HOME` / `ANDROID_SDK_ROOT=D:\CuoJianAndroid\sdk` 与 `CUOJIAN_KEYSTORE` / `CUOJIAN_KEY_ALIAS` / `CUOJIAN_KEYSTORE_PASSWORD` / `CUOJIAN_KEY_PASSWORD`（从 `D:\CuoJianAndroid\keys\README.txt` 第 3–6 行读取，不打印）→ `D:\CuoJianAndroid\gradle-dist\bin\gradle.bat -p . assembleRelease --offline --console=plain` → 用 `sdk\build-tools\34.0.0\aapt2.exe dump badging` 与 `apksigner.bat verify --print-certs` 校验 → 复制 `app-release.apk` 为 `release/cuojian-<ver>.apk`；完事删 `C:\Temp\node_modules` 联接与临时副本。
-- 发版（D25）：`npm version <x.y.z> --no-git-tag-version`；同步 `android/app/build.gradle` 的 `versionCode`（严格 +1）/`versionName`；更新 README / CHANGELOG / DECISIONS / STATE，写 `.tmp/release-notes-v<x.y.z>.md` 与 `.tmp/release-upload-<ver>.cjs`（token 用 `git credential fill` 运行时取，不输出）；提交推送 `main`；GitHub API 核对 `head_sha` 对应 CI 与 Deploy to GitHub Pages success；`$env:RELEASE_COMMIT=(git rev-parse HEAD).Trim(); node --use-system-ca <repo-parent>\.tmp\release-upload-<ver>.cjs` 上传 Setup + APK 并回查 size / digest / latest 状态；之后用纯文档提交回填 STATE 并再核对 CI / Pages。
+- 发版（**仅在用户当轮明确下令后**，D21 / D25 / D31；不自动触发）：`npm version <x.y.z> --no-git-tag-version`；同步 `android/app/build.gradle` 的 `versionCode`（严格 +1）/`versionName`；更新 README / CHANGELOG / DECISIONS / STATE，写 `.tmp/release-notes-v<x.y.z>.md` 与 `.tmp/release-upload-<ver>.cjs`（token 用 `git credential fill` 运行时取，不输出）；提交推送 `main`；GitHub API 核对 `head_sha` 对应 CI 与 Deploy to GitHub Pages success；`$env:RELEASE_COMMIT=(git rev-parse HEAD).Trim(); node --use-system-ca <repo-parent>\.tmp\release-upload-<ver>.cjs` 上传 Setup + APK 并回查 size / digest / latest 状态；之后用纯文档提交回填 STATE 并再核对 CI / Pages。
 
 ## 5. 坑与已否决
 
@@ -72,6 +72,7 @@
 - **多选语义（D26）**：`subjects=[]` 表示全部学科而非未选；全选有效学科归一为 `[]`；全部状态下取消某小类 / 大类是补集；搜索 / 折叠下勾大类作用于完整分类；学科按原始字符串精确匹配，不 trim；筛选不跨刷新持久化。
 - **数据与安全**：keystore / 密码 / token 只在仓库外或运行时取，不进仓库 / 对话 / 日志；不提交真实题库、`dist/`、`release/`、`node_modules/`、`*.keystore`；`tools/make-icons.py` / `docs/app-icon.jpg` 仍是旧手账图源，重跑会覆盖印章图标（D18 / D23）。
 - **构建 / 发布**：桌面构建前清 `ELECTRON_RUN_AS_NODE`；Windows SmartScreen 拦截未签名 Setup，自动化静默安装不可靠；`cap sync` 会改 `android/app/capacitor.build.gradle` 与 `android/capacitor.settings.gradle`（行尾 / 本机路径噪声），只在副本跑；`C:\Temp\node_modules` 联接用后即删；`package.json` 与 `package-lock.json` 版本同升，Android `versionCode` 严格递增；每次 `npm run build` 的 JS hash 因 `__APP_BUILD_TIME__` 改变属正常；打包后确认 bundle 含目标版本号。
+- **发版门槛（D31）**：验证通过只等于可以提交 / 推送，不等于可以发版；没有用户当轮明确下令时，不得 bump 版本 / `versionCode`、打 tag、构建或上传发布资产、创建或更新 GitHub Release。等待指令时如实汇报「已推送，尚未发版」。
 - **旧副本与过期文档**：`D:\错笺cuojian` 停在 v0.4.0，不是权威；`docs/WINDOWS-DESKTOP.md` §12 验证记录仍是 v0.4.0 / v0.4.1，尚未回填 v0.4.3–v0.4.6。
 - **已否决**：
   - 继续在 STATE 顶部追加历史段 / 保留七段分散结构 → 改为只写结论的六段交接（D27 / D30）。
