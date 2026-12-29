@@ -2,7 +2,6 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTheme } from '../app/useTheme';
 import { AmbientCanvas } from './AmbientCanvas';
 import { BackupReminder } from './BackupReminder';
-import { MoreMenu } from './MoreMenu';
 import {
   BookIcon,
   GearIcon,
@@ -69,9 +68,6 @@ export function AppLayout() {
             >
               {theme === 'dark' ? <SunIcon size={19} /> : <MoonIcon size={19} />}
             </button>
-            <div className={styles.moreWrap}>
-              <MoreMenu />
-            </div>
             <Link
               to="/settings"
               className={`${styles.iconBtn} ${onSettings ? styles.iconBtnOn : ''}`}

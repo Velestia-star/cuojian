@@ -161,6 +161,18 @@
   transition: background 0.16s ease;
 }
 
+/* 数据子页里的互传动作是按钮，但沿用链接行的整行点按区域与排版 */
+button.linkRow {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .linkRow:hover,
 .entryRow:hover {
   background: color-mix(in srgb, var(--ink) 4%, transparent);
@@ -169,6 +181,16 @@
 .linkRow:active,
 .entryRow:active {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+button.linkRow:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.linkRow:disabled:hover,
+button.linkRow:disabled:active {
+  background: transparent;
 }
 
 .entryTitle {
@@ -370,6 +392,11 @@
 .footNote strong {
   color: var(--muted);
   font-weight: 600;
+}
+
+/* 文件选择框只作为触发器，不上屏 */
+.file {
+  display: none;
 }
 
 @media (max-width: 620px) {
