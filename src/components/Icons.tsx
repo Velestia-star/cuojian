@@ -185,3 +185,29 @@ export function ChevronDownIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m9 6 6 6-6 6" />
+    </Svg>
+  );
+}
+
+export function InfoIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.4M12 7.6v.2" />
+    </Svg>
+  );
+}
+
+export function LayersIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m12 3.5 8.5 4.6L12 12.7 3.5 8.1Z" />
+      <path d="m3.5 12 8.5 4.6 8.5-4.6M3.5 15.9 12 20.5l8.5-4.6" />
+    </Svg>
+  );
+}

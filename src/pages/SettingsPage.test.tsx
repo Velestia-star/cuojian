@@ -168,3 +168,23 @@ describe('设置页 · 关于', () => {
     }
   });
 });
+
+describe('设置页 · 分组布局', () => {
+  it('外观 / 数据 / 关于各自成板块，顶部有返回题库入口', () => {
+    renderSettings();
+
+    const look = screen.getByRole('region', { name: '外观' });
+    const data = screen.getByRole('region', { name: '数据' });
+    const about = screen.getByRole('region', { name: '关于' });
+
+    expect(within(look).getByRole('group', { name: '界面风格' })).toBeInTheDocument();
+    expect(within(look).getByRole('group', { name: '主题' })).toBeInTheDocument();
+    expect(within(data).getByRole('link', { name: '备份与恢复' })).toBeInTheDocument();
+    expect(within(about).getByRole('link', { name: '检查更新' })).toBeInTheDocument();
+    expect(within(about).getByRole('link', { name: '更新日志' })).toBeInTheDocument();
+    expect(within(about).getByRole('link', { name: '开源地址' })).toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { level: 1, name: '设置' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '返回题库' })).toHaveAttribute('href', '/');
+  });
+});
