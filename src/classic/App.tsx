@@ -4,7 +4,12 @@ import { BackupPage } from './pages/BackupPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { NewQuestionPage } from './pages/NewQuestionPage';
 import { PracticePage } from './pages/PracticePage';
-import { SettingsPage } from './pages/SettingsPage';
+import {
+  SettingsAboutPage,
+  SettingsAppearancePage,
+  SettingsDataPage,
+  SettingsPage,
+} from './pages/SettingsPage';
 import { SubjectManagerPage } from './pages/SubjectManagerPage';
 import { SummaryPage } from './pages/SummaryPage';
 
@@ -24,6 +29,9 @@ export function ClassicApp() {
           <Route path="/backup" element={<BackupPage />} />
           <Route path="/subjects" element={<SubjectManagerPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/appearance" element={<SettingsAppearancePage />} />
+          <Route path="/settings/data" element={<SettingsDataPage />} />
+          <Route path="/settings/about" element={<SettingsAboutPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

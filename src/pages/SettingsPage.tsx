@@ -42,234 +42,314 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] =
   { value: 'auto', label: '跟随系统', hint: '随设备深浅色切换' },
 ];
 
+function SettingsHeader({ title, backTo }: { title: string; backTo: '/' | '/settings' }) {
+  const backLabel = backTo === '/' ? '返回题库' : '返回设置';
+  return (
+    <header className={styles.head}>
+      <Link to={backTo} className={styles.back} aria-label={backLabel} title={backLabel}>
+        <ArrowLeftIcon size={20} />
+      </Link>
+      <h1 className={styles.title}>{title}</h1>
+      <span className={styles.headSpacer} aria-hidden="true" />
+    </header>
+  );
+}
+
+function themeLabel(preference: ThemePreference): string {
+  return preference === 'light' ? '浅色' : preference === 'dark' ? '深色' : '跟随系统';
+}
+
 /**
- * 设置中心：外观（界面风格 / 主题）、本地数据概况与备份、关于（版本 / 更新）。
- *
- * 版式参考移动端分组设置页：顶部返回圆钮 + 居中标题，内容按板块拆成
- * 「小标题 + 圆角列表卡片」，每行左侧圆形图标、中间标题与说明、右侧控件或箭头。
- * 放在独立页面而不是弹层，是因为版本、链接与说明需要能滚动、长按复制和系统识别。
+ * 设置首页只做导航：外观 / 数据 / 关于各是一行独立入口，右侧显示当前摘要和箭头，
+ * 点进去才是对应子页；版式参考移动端分组设置列表。
  */
 export function SettingsPage() {
   const questions = useAppStore((s) => s.questions);
-  const lastBackupAt = useAppStore((s) => s.lastBackupAt);
+  const { preference } = useTheme();
+  const { mode } = useUiMode();
+  const lookSummary = `${mode === 'classic' ? '原生' : '纸笺'} · ${themeLabel(preference)}`;
+
+  return (
+    <div className={styles.wrap}>
+      <SettingsHeader title="设置" backTo="/" />
+
+      <nav className={styles.card} aria-label="设置分类">
+        <Link
+          to="/settings/appearance"
+          className={styles.entryRow}
+          aria-label="外观"
+          aria-describedby="settings-appearance-summary"
+        >
+          <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+            <LayersIcon size={18} />
+          </span>
+          <span className={styles.entryTitle}>外观</span>
+          <span id="settings-appearance-summary" className={styles.entryValue}>
+            {lookSummary}
+          </span>
+          <ChevronRightIcon size={17} className={styles.chevron} />
+        </Link>
+
+        <Link
+          to="/settings/data"
+          className={styles.entryRow}
+          aria-label="数据"
+          aria-describedby="settings-data-summary"
+        >
+          <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
+            <BookIcon size={17} />
+          </span>
+          <span className={styles.entryTitle}>数据</span>
+          <span id="settings-data-summary" className={styles.entryValue}>
+            {questions.length} 题
+          </span>
+          <ChevronRightIcon size={17} className={styles.chevron} />
+        </Link>
+
+        <Link
+          to="/settings/about"
+          className={styles.entryRow}
+          aria-label="关于"
+          aria-describedby="settings-about-summary"
+        >
+          <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
+            <InfoIcon size={18} />
+          </span>
+          <span className={styles.entryTitle}>关于</span>
+          <span id="settings-about-summary" className={styles.entryValue}>
+            {versionLabel(APP_VERSION)}
+          </span>
+          <ChevronRightIcon size={17} className={styles.chevron} />
+        </Link>
+      </nav>
+
+      <div className={styles.footNote}>
+        <LockIcon size={14} />
+        <p>
+          <strong>{APP_NAME}自身不联网</strong>：设置与数据只在本机，无账号、无统计。
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsAppearancePage() {
   const { theme, preference, setPreference } = useTheme();
   const { mode, setMode } = useUiMode();
+
+  return (
+    <div className={styles.wrap}>
+      <SettingsHeader title="外观" backTo="/settings" />
+
+      <section className={styles.card} aria-label="外观选项">
+        <div className={styles.prefRow}>
+          <div className={styles.rowLead}>
+            <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+              <LayersIcon size={18} />
+            </span>
+            <div className={styles.rowText}>
+              <span className={styles.rowTitle}>界面风格</span>
+              <span className={styles.rowHint}>两套界面共用同一份数据，随时能切回来。</span>
+            </div>
+          </div>
+          <div className={styles.choices} role="group" aria-label="界面风格">
+            {UI_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`${styles.choice} ${mode === option.value ? styles.choiceOn : ''}`}
+                aria-pressed={mode === option.value}
+                title={option.hint}
+                onClick={() => setMode(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.prefRow}>
+          <div className={styles.rowLead}>
+            <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
+              {theme === 'dark' ? <MoonIcon size={18} /> : <SunIcon size={18} />}
+            </span>
+            <div className={styles.rowText}>
+              <span className={styles.rowTitle}>主题</span>
+              <span className={styles.rowHint}>
+                顶栏的月亮按钮也改这里；当前生效：{theme === 'dark' ? '深色' : '浅色'}。
+              </span>
+            </div>
+          </div>
+          <div className={styles.choices} role="group" aria-label="主题">
+            {THEME_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`${styles.choice} ${preference === option.value ? styles.choiceOn : ''}`}
+                aria-pressed={preference === option.value}
+                title={option.hint}
+                onClick={() => setPreference(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function SettingsDataPage() {
+  const questions = useAppStore((s) => s.questions);
+  const lastBackupAt = useAppStore((s) => s.lastBackupAt);
   const archived = questions.filter((b) => b.question.archivedAt !== null).length;
   const inPool = questions.length - archived;
 
   return (
     <div className={styles.wrap}>
-      <header className={styles.head}>
-        <Link to="/" className={styles.back} aria-label="返回题库" title="返回题库">
-          <ArrowLeftIcon size={20} />
-        </Link>
-        <h1 className={styles.title}>设置</h1>
-        <span className={styles.headSpacer} aria-hidden="true" />
-      </header>
+      <SettingsHeader title="数据" backTo="/settings" />
 
-      <section className={styles.group} aria-labelledby="settings-look">
-        <h2 id="settings-look" className={styles.groupLabel}>
-          外观
-        </h2>
-        <div className={styles.card}>
-          <div className={styles.prefRow}>
-            <div className={styles.rowLead}>
-              <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
-                <LayersIcon size={18} />
-              </span>
-              <div className={styles.rowText}>
-                <span className={styles.rowTitle}>界面风格</span>
-                <span className={styles.rowHint}>两套界面共用同一份数据，随时能切回来。</span>
-              </div>
-            </div>
-            <div className={styles.choices} role="group" aria-label="界面风格">
-              {UI_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`${styles.choice} ${mode === option.value ? styles.choiceOn : ''}`}
-                  aria-pressed={mode === option.value}
-                  title={option.hint}
-                  onClick={() => setMode(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={styles.prefRow}>
-            <div className={styles.rowLead}>
-              <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
-                {theme === 'dark' ? <MoonIcon size={18} /> : <SunIcon size={18} />}
-              </span>
-              <div className={styles.rowText}>
-                <span className={styles.rowTitle}>主题</span>
-                <span className={styles.rowHint}>
-                  顶栏的月亮按钮也改这里；当前生效：{theme === 'dark' ? '深色' : '浅色'}。
-                </span>
-              </div>
-            </div>
-            <div className={styles.choices} role="group" aria-label="主题">
-              {THEME_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`${styles.choice} ${preference === option.value ? styles.choiceOn : ''}`}
-                  aria-pressed={preference === option.value}
-                  title={option.hint}
-                  onClick={() => setPreference(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.group} aria-labelledby="settings-data">
-        <h2 id="settings-data" className={styles.groupLabel}>
-          数据
-        </h2>
-        <div className={styles.card}>
-          <dl className={styles.stats}>
-            <div className={styles.row}>
-              <dt className={styles.statLabel}>
-                <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
-                  <BookIcon size={17} />
-                </span>
-                题目
-              </dt>
-              <dd className={styles.statValue}>{questions.length}</dd>
-            </div>
-            <div className={styles.row}>
-              <dt className={styles.statLabel}>
-                <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
-                  <CheckIcon size={17} />
-                </span>
-                在池
-              </dt>
-              <dd className={styles.statValue}>{inPool}</dd>
-            </div>
-            <div className={styles.row}>
-              <dt className={styles.statLabel}>
-                <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
-                  <ArchiveIcon size={17} />
-                </span>
-                已划去
-              </dt>
-              <dd className={styles.statValue}>{archived}</dd>
-            </div>
-            <div className={styles.row}>
-              <dt className={styles.statLabel}>
-                <span className={`${styles.icon} ${styles.toneNeutral}`} aria-hidden="true">
-                  <ShieldIcon size={17} />
-                </span>
-                最近备份
-              </dt>
-              <dd className={`${styles.statValue} ${styles.statText}`}>
-                {lastBackupAt === null ? '还没有' : formatDateTime(lastBackupAt)}
-              </dd>
-            </div>
-          </dl>
-
-          <Link
-            to="/backup"
-            className={styles.linkRow}
-            aria-label="备份与恢复"
-            aria-describedby="settings-backup-hint"
-          >
-            <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
-              <UploadIcon size={18} />
-            </span>
-            <span className={styles.rowText}>
-              <span className={styles.rowTitle}>备份与恢复</span>
-              <span id="settings-backup-hint" className={styles.rowHint}>
-                导出整库 JSON，或从备份恢复
-              </span>
-            </span>
-            <ChevronRightIcon size={17} className={styles.chevron} />
-          </Link>
-        </div>
-      </section>
-
-      <section className={styles.group} aria-labelledby="settings-about">
-        <h2 id="settings-about" className={styles.groupLabel}>
-          关于
-        </h2>
-        <div className={styles.card}>
+      <section className={styles.card} aria-label="数据与备份">
+        <dl className={styles.stats}>
           <div className={styles.row}>
-            <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
-              <InfoIcon size={18} />
-            </span>
-            <div className={styles.rowText}>
-              <span className={styles.rowTitle}>版本</span>
-              <span className={styles.buildTag}>构建 {formatBuildTime(APP_BUILD_TIME)}</span>
-            </div>
-            <span className={styles.version}>{versionLabel(APP_VERSION)}</span>
+            <dt className={styles.statLabel}>
+              <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+                <BookIcon size={17} />
+              </span>
+              题目
+            </dt>
+            <dd className={styles.statValue}>{questions.length}</dd>
           </div>
-
-          <a
-            className={styles.linkRow}
-            href={RELEASES_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label="检查更新"
-            aria-describedby="settings-update-hint"
-          >
-            <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
-              <DownloadIcon size={18} />
-            </span>
-            <span className={styles.rowText}>
-              <span className={styles.rowTitle}>检查更新</span>
-              <span id="settings-update-hint" className={styles.rowHint}>
-                打开 GitHub 发布页（应用自身不联网）
+          <div className={styles.row}>
+            <dt className={styles.statLabel}>
+              <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
+                <CheckIcon size={17} />
               </span>
-            </span>
-            <ChevronRightIcon size={17} className={styles.chevron} />
-          </a>
-
-          <a
-            className={styles.linkRow}
-            href={CHANGELOG_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label="更新日志"
-            aria-describedby="settings-changelog-hint"
-          >
-            <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
-              <BookIcon size={18} />
-            </span>
-            <span className={styles.rowText}>
-              <span className={styles.rowTitle}>更新日志</span>
-              <span id="settings-changelog-hint" className={styles.rowHint}>
-                看每个版本改了什么
+              在池
+            </dt>
+            <dd className={styles.statValue}>{inPool}</dd>
+          </div>
+          <div className={styles.row}>
+            <dt className={styles.statLabel}>
+              <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
+                <ArchiveIcon size={17} />
               </span>
-            </span>
-            <ChevronRightIcon size={17} className={styles.chevron} />
-          </a>
-
-          <a
-            className={styles.linkRow}
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label="开源地址"
-            aria-describedby="settings-repo-hint"
-          >
-            <span className={`${styles.icon} ${styles.toneNeutral}`} aria-hidden="true">
-              <PenIcon size={18} />
-            </span>
-            <span className={styles.rowText}>
-              <span className={styles.rowTitle}>开源地址</span>
-              <span id="settings-repo-hint" className={styles.rowHint}>
-                github.com/Velestia-star/cuojian
+              已划去
+            </dt>
+            <dd className={styles.statValue}>{archived}</dd>
+          </div>
+          <div className={styles.row}>
+            <dt className={styles.statLabel}>
+              <span className={`${styles.icon} ${styles.toneNeutral}`} aria-hidden="true">
+                <ShieldIcon size={17} />
               </span>
+              最近备份
+            </dt>
+            <dd className={`${styles.statValue} ${styles.statText}`}>
+              {lastBackupAt === null ? '还没有' : formatDateTime(lastBackupAt)}
+            </dd>
+          </div>
+        </dl>
+
+        <Link
+          to="/backup"
+          className={styles.linkRow}
+          aria-label="备份与恢复"
+          aria-describedby="settings-backup-hint"
+        >
+          <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+            <UploadIcon size={18} />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>备份与恢复</span>
+            <span id="settings-backup-hint" className={styles.rowHint}>
+              导出整库 JSON，或从备份恢复
             </span>
-            <ChevronRightIcon size={17} className={styles.chevron} />
-          </a>
+          </span>
+          <ChevronRightIcon size={17} className={styles.chevron} />
+        </Link>
+      </section>
+    </div>
+  );
+}
+
+export function SettingsAboutPage() {
+  return (
+    <div className={styles.wrap}>
+      <SettingsHeader title="关于" backTo="/settings" />
+
+      <section className={styles.card} aria-label="关于错笺">
+        <div className={styles.row}>
+          <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+            <InfoIcon size={18} />
+          </span>
+          <div className={styles.rowText}>
+            <span className={styles.rowTitle}>版本</span>
+            <span className={styles.buildTag}>构建 {formatBuildTime(APP_BUILD_TIME)}</span>
+          </div>
+          <span className={styles.version}>{versionLabel(APP_VERSION)}</span>
         </div>
+
+        <a
+          className={styles.linkRow}
+          href={RELEASES_URL}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label="检查更新"
+          aria-describedby="settings-update-hint"
+        >
+          <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
+            <DownloadIcon size={18} />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>检查更新</span>
+            <span id="settings-update-hint" className={styles.rowHint}>
+              打开 GitHub 发布页（应用自身不联网）
+            </span>
+          </span>
+          <ChevronRightIcon size={17} className={styles.chevron} />
+        </a>
+
+        <a
+          className={styles.linkRow}
+          href={CHANGELOG_URL}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label="更新日志"
+          aria-describedby="settings-changelog-hint"
+        >
+          <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
+            <BookIcon size={18} />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>更新日志</span>
+            <span id="settings-changelog-hint" className={styles.rowHint}>
+              看每个版本改了什么
+            </span>
+          </span>
+          <ChevronRightIcon size={17} className={styles.chevron} />
+        </a>
+
+        <a
+          className={styles.linkRow}
+          href={REPO_URL}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label="开源地址"
+          aria-describedby="settings-repo-hint"
+        >
+          <span className={`${styles.icon} ${styles.toneNeutral}`} aria-hidden="true">
+            <PenIcon size={18} />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>开源地址</span>
+            <span id="settings-repo-hint" className={styles.rowHint}>
+              github.com/Velestia-star/cuojian
+            </span>
+          </span>
+          <ChevronRightIcon size={17} className={styles.chevron} />
+        </a>
       </section>
 
       <div className={styles.footNote}>

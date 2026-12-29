@@ -52,24 +52,8 @@
 }
 
 /* --------------------------------------------------------------------------
-   分组：小标题 + 圆角列表卡片
+   圆角列表卡片
    -------------------------------------------------------------------------- */
-
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.groupLabel {
-  margin: 0;
-  padding: 0 12px;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  line-height: 1.4;
-}
 
 .card {
   overflow: hidden;
@@ -89,7 +73,8 @@
 
 .row,
 .prefRow,
-.linkRow {
+.linkRow,
+.entryRow {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -155,28 +140,53 @@
   color: var(--muted);
 }
 
-.linkRow {
+.linkRow,
+.entryRow {
   color: inherit;
   text-decoration: none;
   transition: background 0.15s ease;
 }
 
-.linkRow:hover {
+.linkRow:hover,
+.entryRow:hover {
   background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
-.linkRow:active {
+.linkRow:active,
+.entryRow:active {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.entryTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.entryValue {
+  flex: 0 1 auto;
+  max-width: 55%;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .back:focus-visible,
 .segBtn:focus-visible,
-.linkRow:focus-visible {
+.linkRow:focus-visible,
+.entryRow:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .linkRow:focus-visible,
+.entryRow:focus-visible,
 .segBtn:focus-visible {
   outline-offset: -2px;
 }
@@ -335,22 +345,24 @@
     gap: 16px;
   }
 
-  .group {
-    gap: 8px;
-  }
-
   .card {
     border-radius: 16px;
   }
 
   .row,
   .prefRow,
-  .linkRow {
+  .linkRow,
+  .entryRow {
     gap: 11px;
     padding: 12px 14px;
   }
 
   .rowHint {
+    font-size: 11.5px;
+  }
+
+  .entryValue {
+    max-width: 50%;
     font-size: 11.5px;
   }
 

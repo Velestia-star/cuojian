@@ -27,6 +27,7 @@ export function AppLayout() {
   const studying = pathname === '/' || inStudyFlow;
   const libraryClass = ({ isActive }: { isActive: boolean }): string =>
     isActive || inStudyFlow ? `${styles.link} ${styles.active}` : styles.link;
+  const onSettings = pathname === '/settings' || pathname.startsWith('/settings/');
 
   return (
     <div className={styles.shell}>
@@ -73,10 +74,10 @@ export function AppLayout() {
             </div>
             <Link
               to="/settings"
-              className={`${styles.iconBtn} ${pathname === '/settings' ? styles.iconBtnOn : ''}`}
+              className={`${styles.iconBtn} ${onSettings ? styles.iconBtnOn : ''}`}
               aria-label="设置"
               title="设置"
-              aria-current={pathname === '/settings' ? 'page' : undefined}
+              aria-current={onSettings ? 'page' : undefined}
             >
               <GearIcon size={19} />
             </Link>
