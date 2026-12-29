@@ -1,23 +1,11 @@
 import { useEffect } from 'react';
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter } from 'react-router-dom';
 import { appStore } from './app/deps';
+import { MainRoutes } from './app/MainRoutes';
 import { useAppStore } from './app/useAppStore';
 import { UiModeProvider, useUiMode } from './app/uiMode';
 import { ClassicApp } from './classic/App';
 import { AmbientCanvas } from './components/AmbientCanvas';
-import { AppLayout } from './components/AppLayout';
-import { BackupPage } from './pages/BackupPage';
-import { LibraryPage } from './pages/LibraryPage';
-import { NewQuestionPage } from './pages/NewQuestionPage';
-import { PracticePage } from './pages/PracticePage';
-import {
-  SettingsAboutPage,
-  SettingsAppearancePage,
-  SettingsDataPage,
-  SettingsPage,
-} from './pages/SettingsPage';
-import { SubjectManagerPage } from './pages/SubjectManagerPage';
-import { SummaryPage } from './pages/SummaryPage';
 import styles from './App.module.css';
 
 let booted = false;
@@ -50,24 +38,7 @@ function BootScreen({ detail }: { detail?: string }) {
 function AppRoutes() {
   const { mode } = useUiMode();
   if (mode === 'classic') return <ClassicApp />;
-
-  return (
-    <Routes>
-      <Route element={<AppLayout />}>
-        <Route path="/" element={<LibraryPage />} />
-        <Route path="/new" element={<NewQuestionPage />} />
-        <Route path="/practice" element={<PracticePage />} />
-        <Route path="/summary" element={<SummaryPage />} />
-        <Route path="/backup" element={<BackupPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/settings/appearance" element={<SettingsAppearancePage />} />
-        <Route path="/settings/data" element={<SettingsDataPage />} />
-        <Route path="/settings/about" element={<SettingsAboutPage />} />
-        <Route path="/subjects" element={<SubjectManagerPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
-  );
+  return <MainRoutes />;
 }
 
 export default function App() {
