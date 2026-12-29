@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTheme } from '../app/useTheme';
 import { AmbientCanvas } from './AmbientCanvas';
 import { BackupReminder } from './BackupReminder';
+import { UpdatePrompt } from './UpdatePrompt';
 import {
   BookIcon,
   GearIcon,
@@ -89,7 +90,7 @@ export function AppLayout() {
       <footer className={styles.footer}>
         <span className={styles.footerInner}>
           <LockIcon size={13} />
-          数据只在本机 · 无账号 · 不联网 · 支持导出备份
+          数据只在本机 · 无账号 · 仅更新检查联网
         </span>
       </footer>
 
@@ -121,6 +122,8 @@ export function AppLayout() {
           <span>备份</span>
         </NavLink>
       </nav>
+
+      <UpdatePrompt />
     </div>
   );
 }

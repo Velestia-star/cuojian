@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { UiModeProvider } from '../app/uiMode';
 import { setThemePreference } from '../app/useTheme';
-import { APP_VERSION, RELEASES_URL, versionLabel } from '../features/about/appInfo';
+import { useUpdateStore } from '../app/updateStore';
+import { APP_VERSION, REPO_URL, versionLabel } from '../features/about/appInfo';
 import type { QuestionBundle } from '../types';
 
 /**
@@ -102,6 +103,8 @@ function renderSettings(initialEntry = '/settings') {
           <Route path="/settings/appearance" element={<SettingsAppearancePage />} />
           <Route path="/settings/data" element={<SettingsDataPage />} />
           <Route path="/settings/about" element={<SettingsAboutPage />} />
+          <Route path="/settings/update" element={<div>更新详情页占位</div>} />
+          <Route path="/settings/licenses" element={<div>开源许可页占位</div>} />
         </Routes>
       </UiModeProvider>
     </MemoryRouter>,
@@ -128,12 +131,22 @@ beforeEach(() => {
   });
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
   window.localStorage.clear();
+  useUpdateStore.setState({
+    autoCheck: true,
+    lastCheckedAt: null,
+    checking: false,
+    status: 'idle',
+    release: null,
+    error: null,
+    promptOpen: false,
+  });
   setThemePreference('auto');
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   window.localStorage.clear();
   setThemePreference('auto');
 });
@@ -307,17 +320,94 @@ describe('设置子页 · 关于', () => {
     expect(screen.getByText(/^构建 \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)).toBeInTheDocument();
   });
 
-  it('检查更新 / 更新日志 / 开源地址都在新窗口打开，且指向发布页', () => {
+  it('检查更新 / 自动检查更新开关 / 点 star / 开源许可四个入口齐全', () => {
     renderSettings('/settings/about');
 
-    const update = screen.getByRole('link', { name: /检查更新/ });
-    expect(update).toHaveAttribute('href', RELEASES_URL);
-    expect(update).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('button', { name: '检查更新' })).toBeEnabled();
 
-    for (const name of ['更新日志', '开源地址']) {
-      const link = screen.getByRole('link', { name });
-      expect(link).toHaveAttribute('target', '_blank');
-      expect(link.getAttribute('rel')).toContain('noreferrer');
-    }
+    const auto = screen.getByRole('switch', { name: '自动检查更新' });
+    expect(auto).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('每天检查一次')).toBeInTheDocument();
+
+    const star = screen.getByRole('link', { name: '给错笺点个 star' });
+    expect(star).toHaveAttribute('href', REPO_URL);
+    expect(star).toHaveAttribute('target', '_blank');
+    expect(star.getAttribute('rel')).toContain('noreferrer');
+
+    const licenses = screen.getByRole('link', { name: '开源许可' });
+    expect(licenses).toHaveAttribute('href', '/settings/licenses');
+
+    expect(screen.queryByRole('link', { name: '更新日志' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '开源地址' })).not.toBeInTheDocument();
+  });
+
+  it('自动检查更新默认开启，开关会落盘并更新 aria-checked', async () => {
+    const user = userEvent.setup();
+    renderSettings('/settings/about');
+    const toggle = screen.getByRole('switch', { name: '自动检查更新' });
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(window.localStorage.getItem('cuojian:update:auto')).toBe('0');
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(window.localStorage.getItem('cuojian:update:auto')).toBe('1');
+  });
+
+  it('手动检查发现新版本：请求 GitHub 并进入更新详情页', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        tag_name: 'v9.9.9',
+        name: '错笺 v9.9.9',
+        body: '- 新版本说明',
+        published_at: '2026-12-30T00:00:00Z',
+      }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    renderSettings('/settings/about');
+
+    await user.click(screen.getByRole('button', { name: '检查更新' }));
+
+    expect(await screen.findByText('更新详情页占位')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(
+      'https://api.github.com/repos/Velestia-star/cuojian/releases/latest',
+    );
+  });
+
+  it('手动检查已是最新版本会留在关于页；失败时提示检查失败', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          tag_name: `v${APP_VERSION}`,
+          name: `错笺 v${APP_VERSION}`,
+          body: '',
+          published_at: '',
+        }),
+      })),
+    );
+    const user = userEvent.setup();
+    renderSettings('/settings/about');
+
+    await user.click(screen.getByRole('button', { name: '检查更新' }));
+    expect(await screen.findByText(`已是最新版本 ${versionLabel(APP_VERSION)}`)).toBeInTheDocument();
+    expect(screen.queryByText('更新详情页占位')).not.toBeInTheDocument();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: '检查更新' }));
+    expect(await screen.findByText('检查失败，请检查网络后重试')).toBeInTheDocument();
+    expect(screen.queryByText('更新详情页占位')).not.toBeInTheDocument();
   });
 });

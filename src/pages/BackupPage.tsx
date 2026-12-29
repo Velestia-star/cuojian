@@ -195,7 +195,7 @@ export function BackupPage() {
         </span>
         <span className={styles.privacyItem}>
           <b>03</b>
-          不联网
+          仅更新检查联网
         </span>
       </div>
     </div>

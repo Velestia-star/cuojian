@@ -1,5 +1,5 @@
-// 把文本存成本机文件。R14 要求零网络，所以走 Blob + 临时 objectURL，
-// 不经过任何服务器；这条路在 file:// 和 GitHub Pages 子路径下都能用。
+// 把文本存成本机文件。数据不出本机，所以走 Blob + 临时 objectURL，
+// 不经过任何服务器（应用唯一允许的联网是检查更新，R14）；file:// 和 Pages 子路径下都能用。
 
 export const JSON_MIME = 'application/json';
 export const CSV_MIME = 'text/csv;charset=utf-8';

@@ -1,8 +1,9 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../app/useAppStore';
 import { useTheme, type ThemePreference } from '../app/useTheme';
 import { useUiMode, type UiMode } from '../app/uiMode';
+import { useUpdateStore } from '../app/updateStore';
 import { parseTransferPackage } from '../db/transferTypes';
 import {
   ArchiveIcon,
@@ -15,8 +16,9 @@ import {
   LayersIcon,
   LockIcon,
   MoonIcon,
-  PenIcon,
+  RestoreIcon,
   ShieldIcon,
+  SparkIcon,
   SunIcon,
   UploadIcon,
 } from '../components/Icons';
@@ -24,8 +26,6 @@ import {
   APP_BUILD_TIME,
   APP_NAME,
   APP_VERSION,
-  CHANGELOG_URL,
-  RELEASES_URL,
   REPO_URL,
   formatBuildTime,
   versionLabel,
@@ -45,8 +45,15 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] =
   { value: 'auto', label: '跟随系统', hint: '随设备深浅色切换' },
 ];
 
-function SettingsHeader({ title, backTo }: { title: string; backTo: '/' | '/settings' }) {
-  const backLabel = backTo === '/' ? '返回题库' : '返回设置';
+export function SettingsHeader({
+  title,
+  backTo,
+}: {
+  title: string;
+  backTo: '/' | '/settings' | '/settings/about';
+}) {
+  const backLabel =
+    backTo === '/' ? '返回题库' : backTo === '/settings/about' ? '返回关于' : '返回设置';
   return (
     <header className={styles.head}>
       <Link to={backTo} className={styles.back} aria-label={backLabel} title={backLabel}>
@@ -133,7 +140,7 @@ export function SettingsPage() {
       <div className={styles.footNote}>
         <LockIcon size={14} />
         <p>
-          <strong>{APP_NAME}自身不联网</strong>：设置与数据只在本机，无账号、无统计。
+          <strong>{APP_NAME}的数据只在本机</strong>：除检查更新外不联网，无账号、无统计。
         </p>
       </div>
     </div>
@@ -401,6 +408,34 @@ export function SettingsDataPage() {
 }
 
 export function SettingsAboutPage() {
+  const navigate = useNavigate();
+  const release = useUpdateStore((s) => s.release);
+  const checking = useUpdateStore((s) => s.checking);
+  const status = useUpdateStore((s) => s.status);
+  const autoCheck = useUpdateStore((s) => s.autoCheck);
+  const setAutoCheck = useUpdateStore((s) => s.setAutoCheck);
+  const checkNow = useUpdateStore((s) => s.checkNow);
+
+  let checkHint = '从 GitHub 查询最新版本';
+  if (checking) {
+    checkHint = '正在检查更新…';
+  } else if (status === 'available' && release) {
+    checkHint = `发现新版本 ${versionLabel(release.tagName)}，点击查看更新`;
+  } else if (status === 'up-to-date') {
+    checkHint = `已是最新版本 ${versionLabel(APP_VERSION)}`;
+  } else if (status === 'error') {
+    checkHint = '检查失败，请检查网络后重试';
+  }
+
+  const onCheck = async (): Promise<void> => {
+    if (status === 'available' && release) {
+      navigate('/settings/update');
+      return;
+    }
+    const result = await checkNow({ manual: true });
+    if (result.status === 'available') navigate('/settings/update');
+  };
+
   return (
     <div className={styles.wrap}>
       <SettingsHeader title="关于" backTo="/settings" />
@@ -417,11 +452,11 @@ export function SettingsAboutPage() {
           <span className={styles.version}>{versionLabel(APP_VERSION)}</span>
         </div>
 
-        <a
+        <button
+          type="button"
           className={styles.linkRow}
-          href={RELEASES_URL}
-          target="_blank"
-          rel="noreferrer noopener"
+          disabled={checking}
+          onClick={() => void onCheck()}
           aria-label="检查更新"
           aria-describedby="settings-update-hint"
         >
@@ -431,58 +466,83 @@ export function SettingsAboutPage() {
           <span className={styles.rowText}>
             <span className={styles.rowTitle}>检查更新</span>
             <span id="settings-update-hint" className={styles.rowHint}>
-              打开 GitHub 发布页（应用自身不联网）
+              {checkHint}
             </span>
           </span>
           <ChevronRightIcon size={17} className={styles.chevron} />
-        </a>
+        </button>
 
-        <a
-          className={styles.linkRow}
-          href={CHANGELOG_URL}
-          target="_blank"
-          rel="noreferrer noopener"
-          aria-label="更新日志"
-          aria-describedby="settings-changelog-hint"
-        >
-          <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
-            <BookIcon size={18} />
+        <div className={styles.row}>
+          <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+            <RestoreIcon size={18} />
           </span>
-          <span className={styles.rowText}>
-            <span className={styles.rowTitle}>更新日志</span>
-            <span id="settings-changelog-hint" className={styles.rowHint}>
-              看每个版本改了什么
+          <div className={styles.rowText}>
+            <span id="settings-auto-update-title" className={styles.rowTitle}>
+              自动检查更新
             </span>
-          </span>
-          <ChevronRightIcon size={17} className={styles.chevron} />
-        </a>
+            <span id="settings-auto-update-hint" className={styles.rowHint}>
+              每天检查一次
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoCheck}
+            aria-labelledby="settings-auto-update-title"
+            aria-describedby="settings-auto-update-hint"
+            className={`${styles.switch} ${autoCheck ? styles.switchOn : ''}`}
+            onClick={() => setAutoCheck(!autoCheck)}
+          >
+            <span className={styles.switchTrack} aria-hidden="true">
+              <span className={styles.switchThumb} />
+            </span>
+          </button>
+        </div>
 
         <a
           className={styles.linkRow}
           href={REPO_URL}
           target="_blank"
           rel="noreferrer noopener"
-          aria-label="开源地址"
-          aria-describedby="settings-repo-hint"
+          aria-label="给错笺点个 star"
+          aria-describedby="settings-star-hint"
         >
-          <span className={`${styles.icon} ${styles.toneNeutral}`} aria-hidden="true">
-            <PenIcon size={18} />
+          <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
+            <SparkIcon size={18} />
           </span>
           <span className={styles.rowText}>
-            <span className={styles.rowTitle}>开源地址</span>
-            <span id="settings-repo-hint" className={styles.rowHint}>
-              github.com/Velestia-star/cuojian
+            <span className={styles.rowTitle}>给错笺点个 star</span>
+            <span id="settings-star-hint" className={styles.rowHint}>
+              去 GitHub 点亮 Star，支持这个小项目
             </span>
           </span>
           <ChevronRightIcon size={17} className={styles.chevron} />
         </a>
+
+        <Link
+          to="/settings/licenses"
+          className={styles.linkRow}
+          aria-label="开源许可"
+          aria-describedby="settings-license-hint"
+        >
+          <span className={`${styles.icon} ${styles.toneNeutral}`} aria-hidden="true">
+            <BookIcon size={18} />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>开源许可</span>
+            <span id="settings-license-hint" className={styles.rowHint}>
+              查看使用的开源组件与许可证
+            </span>
+          </span>
+          <ChevronRightIcon size={17} className={styles.chevron} />
+        </Link>
       </section>
 
       <div className={styles.footNote}>
         <LockIcon size={14} />
         <p>
-          <strong>{APP_NAME}自身不联网</strong>
-          ：点「检查更新」只是把 GitHub 发布页交给浏览器打开，应用不会在后台发任何请求。安卓版下载新 APK 覆盖安装即可，本地题库会保留。数据只在本机，无账号、无统计。
+          <strong>数据只在本机</strong>
+          ：仅在「检查更新」或开启「自动检查更新」时向 GitHub 查询版本信息（每天最多一次）；不登录、不上传题库、无统计。安卓版下载新 APK 覆盖安装即可，本地题库会保留。
         </p>
       </div>
     </div>

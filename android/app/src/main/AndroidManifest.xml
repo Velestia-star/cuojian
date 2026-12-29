@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 仅用于「检查更新 / 自动检查更新」向 GitHub 查询最新 Release；
+         本地题库、备份、互传都不上传，应用内没有其他网络请求（R14）。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -35,7 +39,6 @@
         </provider>
     </application>
 
-    <!-- 权限：错笺不联网（R14），所以刻意不声明 android.permission.INTERNET。
-         Capacitor 的本地资源走 WebViewAssetLoader 拦截，不需要网络权限；
-         如果以后加了需要联网的功能，再单独评估、并在 README 里说明。 -->
+    <!-- 权限：只声明 INTERNET 用于检查更新（GitHub API）；不申请位置 / 存储 / 通知等权限。
+         Capacitor 的本地资源仍走 WebViewAssetLoader 拦截，离线也能正常使用。 -->
 </manifest>

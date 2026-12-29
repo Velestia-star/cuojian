@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 
 // 用内存仓库替换真实 IndexedDB 组合根：这里验的是「启动 → 路由 → 首屏」，
@@ -17,8 +17,24 @@ vi.mock('./app/deps', async () => {
 });
 
 import App from './App';
+import { useUpdateStore } from './app/updateStore';
 
 afterEach(cleanup);
+
+beforeEach(() => {
+  window.localStorage.clear();
+  // 启动自动检查在 AppLayout 挂载时触发；这里显式关闭，避免单元测试发起真实网络请求。
+  // 自动检查的行为由 UpdatePrompt / updateStore 的专门测试覆盖。
+  useUpdateStore.setState({
+    autoCheck: false,
+    lastCheckedAt: null,
+    checking: false,
+    status: 'idle',
+    release: null,
+    error: null,
+    promptOpen: false,
+  });
+});
 
 describe('应用启动', () => {
   it('题库为空时给出录入引导，而不是白屏', async () => {

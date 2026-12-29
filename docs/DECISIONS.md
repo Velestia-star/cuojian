@@ -68,6 +68,7 @@
   - 「检查更新」= 打开 GitHub `releases/latest`，**不加任何 fetch**。R14 零网络是产品承诺（安卓包不申请 INTERNET），
     做一个后台版本接口就等于把它破掉了；把发布页交给浏览器，用户仍然能拿到新 APK。
 - **代价**：应用不知道「是否有新版」，只能把用户送到发布页自己看；想做成页内提示，必须先改 R14。
+- **后续更新**：D36（2026-12-30）经用户确认后把 R14 改为「仅更新检查联网」：应用现在会向 GitHub Releases API 查询最新版本（每天最多一次）、启动时弹更新提示，并在设置 → 关于提供检查更新与自动检查开关。D9 其余决定（版本号构建期注入、设置独立成页）继续有效。
 
 ## D10 主题是全局 store，不是每个 hook 一份 state
 
@@ -129,6 +130,7 @@
   - 签名：gradle 从环境变量 `CUOJIAN_KEYSTORE / CUOJIAN_KEYSTORE_PASSWORD / CUOJIAN_KEY_ALIAS` 读取；keystore 与密码放仓库外 `D:\CuoJianAndroid\keys\`，仓库里只有脚本与 `.gitignore` 规则。versionCode 2（0.2.0）→ 3（0.3.0），同一把证书，覆盖升级数据保留。
   - 发布：GitHub Release 上传 `cuojian-<version>.apk`，正文标题正下方直接给下载链接；不放大图（用户嫌巨大影响美观）。SHA-256 写进发布说明。
 - **代价**：本机构建要装 JDK 17 + Android SDK 34 + Gradle 8.2.1（放在 D:\CuoJianAndroid）；仓库路径含中文被 AGP 拒绝，构建前用 `subst X:` 映射；keystore 丢了无法覆盖升级；真机安装/升级没在自动化里验过。
+- **后续更新**：D36（2026-12-30）为自动检查更新只重新声明 `android.permission.INTERNET`；本地资源仍由 WebViewAssetLoader 拦截，题库 / 备份 / 互传仍不联网上传，不申请其他权限。
 
 ## D16 Windows 启动器拆成「ASCII 引导 + PowerShell 逻辑」，`.cmd` 保留 CRLF
 
@@ -346,3 +348,19 @@
 - **结果**：`npm run typecheck`、`npm run build` 通过；`npm test` **30 个文件 / 333 例全绿**；Puppeteer + Edge 真实浏览器 **143/143 断言**、60 张截图、0 外部请求 / console error / pageerror。6 种组合均无「更多功能」按钮 / `role=menu`，设置首页仍三入口，数据子页两项链接 / 两个动作按钮 / 隐藏文件框常驻且学科管理真实跳转；原生手机与纸笺桌面端到端完成勾选 → 齿轮 → 设置 → 数据 → 真实下载导出 JSON → 接收文件合并 1 题（统计 3 → 4、勾选清零）→ 回题库 4 题可见；三组跨模式 10 页 DOM 结构与尺寸一致。
 - **代价**：备份 / 学科管理 / 互传都要多走一层（齿轮 → 数据），不再有全局快捷菜单；数据子页比原来长；以后新增低频动作要先决定是否继续放进数据子页。
 - **已否决**：保留三个点按钮只去掉部分菜单项；把四项直接搬到设置首页（破坏 D32 三入口结构）；只删备份 / 学科管理、把互传留在题库页（不符合「这些功能也搬进设置」）；把题目互传拆成新的设置子页（本轮未要求，数据子页已能承载且不新增路由）。
+
+## D36 R14 调整为「仅更新检查联网」：自动检查、启动更新弹窗、更新详情页与关于页改版（更新 D9 / D15 / D35）
+
+- **背景**：用户 2026-12-30 给出另一款应用「关于」页截图（版本、检查更新、自动检查更新开关「每天检查一次」、给作者点个 star、开源许可），要求照做并增加：进入软件时自动检查、发现新版本弹出「更新 / 暂不更新」按钮、在更新页面显示本次更新详情，这几个按钮都复刻。该需求与 README 的 R14 零网络（应用不发任何请求、Android 不申请 INTERNET 权限）直接冲突；经用户明确选择：允许**仅更新检查联网**、自动检查默认**开启**、每天检查一次、点下载只打开 GitHub 发布页（不自动下载安装）。
+- **决定**：
+  - **R14 改写为「仅更新检查联网」**：除手动 / 自动检查更新时向 GitHub 查询最新 Release 外，应用不发任何网络请求；不上传题库或任何本地数据、无第三方 SDK / 统计；Android manifest 只新增 `android.permission.INTERNET` 用于更新检查（D15 的「不申请网络权限」由本条更新，本地资源仍由 WebViewAssetLoader 拦截）。
+  - **更新检查内核**（`src/features/update/update.ts`）：固定请求 `https://api.github.com/repos/Velestia-star/cuojian/releases/latest` 的只读 GET，`Accept: application/vnd.github+json`、`credentials: omit`、`referrerPolicy: no-referrer`、`cache: no-store`、12 秒 AbortController 超时；只解析并保留 `tag_name` / 标题 / 说明（最多 20,000 字符）/ 发布时间，发布页链接由合法 tag 拼出，不信任响应里的任意链接 / 资源 URL。版本号只认 `vX.Y.Z`（预发布 / 脏 tag 不提示更新），逐段数字比较。24 小时节流纯函数 `shouldAutoCheckUpdate`；关闭开关、从没查过、时间坏掉或记录在未来说明需查，未满 24 小时不查。
+  - **状态与持久化**（`src/app/updateStore.ts`）：Zustand store 保存 `autoCheck`（默认 true）、`lastCheckedAt`、`checking`、`status`（idle / up-to-date / available / error）、`release`、`error`、`promptOpen`。仅写两个 localStorage 键：`cuojian:update:auto`（'1' / '0'，缺省为开）与 `cuojian:update:lastCheckedAt`；**不缓存 release**，不碰 IndexedDB / 备份 / 设置表。检查在发请求前记录时间（成败都记），自动模式失败静默、等下一日再试；同一时刻的自动 / 手动检查共享一个 in-flight 请求；只有自动检查发现新版本才 `promptOpen = true`，手动检查不弹启动弹窗。
+  - **启动弹窗**（`src/components/UpdatePrompt.tsx`，挂在共用 `AppLayout`）：挂载即调 `runAutoCheck`；`promptOpen` 时显示模态 `role=dialog aria-modal=true`，标题「发现新版本 vX」、当前版本、按钮「更新」/「暂不更新」；Esc / 点遮罩等同暂不更新；焦点默认在「更新」，Tab 在弹窗内循环。「暂不更新」只关闭本次，不永久忽略版本。「更新」关闭弹窗并跳 `/#/settings/update`。弹窗不自动下载 / 安装。
+  - **更新详情页**（`src/pages/SettingsUpdatePage.tsx`，路由 `/#/settings/update`）：显示新版本 / 当前版本 / 发布时间 / 「本次更新」说明；Markdown 只渲染标题、列表、粗体、行内代码、http(s) 链接，全部 React 节点，不使用 `dangerouslySetInnerHTML`；按钮「前往 GitHub 下载」（由 tag 拼出的 release 页，新窗口 + noreferrer）与「完整更新日志」。已是最新版本 / 检查失败、重试状态有对应页面；直接打开或刷新更新页且没有内存 release 时自动手动查询一次。不自动下载 / 安装。
+  - **关于页改版**（`SettingsAboutPage`）：五行为版本（版本号 + 构建时间）、检查更新、自动检查更新开关（`role=switch`，默认 `aria-checked=true`，说明「每天检查一次」）、给错笺点个 star（GitHub 仓库外链）、开源许可（`/#/settings/licenses`）。移除旧「更新日志 / 开源地址」行；更新日志在更新详情页，开源许可页（`src/pages/SettingsLicensesPage.tsx` + `features/about/licenses.ts`）列出本应用 MIT 与直接依赖的组件 / 许可证（Dexie Apache-2.0，其余 MIT；构建测试工具单列）。手动「检查更新」发现新版本直接进更新详情页；已是最新 / 失败在关于页行内提示。关于页脚注与首页 / 备份页 / 底栏文案统一改为「数据只在本机；仅更新检查联网」。
+  - **文案与权限**：README R14 / 数据与隐私 / Android 说明，`docs/WINDOWS-DESKTOP.md` 渲染层说明，应用 `appInfo` / `download.ts` 注释与 `BackupPage` 隐私脚注同步；Android manifest 加 INTERNET 权限并改注释。两套界面共用同一页面树 / update store，没有第二份实现。
+  - 不改 store / Dexie / 备份格式 / 互传协议 / 调度 / 计星 / 判重 / 队列；不新增依赖。按 D31 不 bump 版本 / `versionCode`、不构建发布资产、不创建 Release；验证后 commit / push，等用户明确下令再发版。
+- **结果**：`npm run typecheck`、`npm run build` 通过（CSS 约 86 KB）；`npm test` **35 个文件 / 377 例全绿**（更新相关新增 41 例 + 设置页补 3 例；`App.test.tsx` 显式关闭自动检查避免单测触网）。Puppeteer + Edge 真实浏览器 **173/173 断言**、76 张截图、0 预期外 console error / pageerror、0 其他外部请求；每种模式 × 视图覆盖 12 个页面并做三组同视口同主题 DOM 结构与外壳尺寸对照；自动检查弹窗在纸笺 / 原生深色手机验证「更新 / 暂不更新」、24 小时节流、满 24 小时再弹、刷新详情、关闭自动检查后不请求而手动仍可用；两种界面浅色手机验证手动检查已是最新与模拟 503 失败；所有 API 由请求拦截注入合成 v9.9.9 响应（故意 503 产生的浏览器资源错误单独剔除）。脚本与结果在仓库外 `.tmp/qa-update-check/`。
+- **代价**：R14 不再是零网络，应用默认每天至少会访问一次 GitHub API，离线启动时自动检查失败但静默；GitHub API 的可用性 / 限流会影响检查；`暂不更新` 不永久忽略版本，次日仍会提示；没有应用内下载 / 自动安装，Android 用户仍需在浏览器下载 APK 并覆盖安装（APK 需在真机重新验证更新检查与打开外链）；Electron 壳 / Android WebView 的真实联网行为未在本轮实测；新增 2 个 localStorage 键和 Android INTERNET 权限；首次请求时间在失败时也记下，极端离线用户要等约一天才重试自动检查。
+- **已否决**：保持零网络只复刻界面（用户明确选择「仅更新检查联网」）；自动检查默认关闭（用户明确选择默认开启）；应用内自动下载并安装更新（需 Android 安装权限、Windows 未签名 SmartScreen，本轮不在范围）；把更新检查放到 Electron 主进程 / Android 原生插件（三端会分叉，且 Android 仍需 INTERNET，统一走前端 fetch 更简单）；缓存完整 release 到 localStorage（说明可能几十 KB，且刷新详情页重新查询即可）；永久忽略某版本 / 不再提示（需求只要求「暂不更新」）；用 `dangerouslySetInnerHTML` 渲染 Release 说明（XSS 风险）；自动检查失败也每次启动重试（离线时每次启动都请求，选择失败也记时间、次日重试）。

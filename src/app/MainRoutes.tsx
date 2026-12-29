@@ -4,12 +4,14 @@ import { BackupPage } from '../pages/BackupPage';
 import { LibraryPage } from '../pages/LibraryPage';
 import { NewQuestionPage } from '../pages/NewQuestionPage';
 import { PracticePage } from '../pages/PracticePage';
+import { SettingsLicensesPage } from '../pages/SettingsLicensesPage';
 import {
   SettingsAboutPage,
   SettingsAppearancePage,
   SettingsDataPage,
   SettingsPage,
 } from '../pages/SettingsPage';
+import { SettingsUpdatePage } from '../pages/SettingsUpdatePage';
 import { SubjectManagerPage } from '../pages/SubjectManagerPage';
 import { SummaryPage } from '../pages/SummaryPage';
 
@@ -30,6 +32,8 @@ export function MainRoutes() {
         <Route path="/settings/appearance" element={<SettingsAppearancePage />} />
         <Route path="/settings/data" element={<SettingsDataPage />} />
         <Route path="/settings/about" element={<SettingsAboutPage />} />
+        <Route path="/settings/update" element={<SettingsUpdatePage />} />
+        <Route path="/settings/licenses" element={<SettingsLicensesPage />} />
         <Route path="/subjects" element={<SubjectManagerPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
