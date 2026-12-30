@@ -16,6 +16,10 @@ export const REPO_URL = 'https://github.com/Velestia-star/cuojian';
 export const RELEASES_URL = `${REPO_URL}/releases/latest`;
 export const CHANGELOG_URL = `${REPO_URL}/blob/main/CHANGELOG.md`;
 
+/** 作者个人主页：GitHub 用仓库 owner；B 站按 UID 固定，避免同名 / 改名后指错人。 */
+export const AUTHOR_GITHUB_URL = 'https://github.com/Velestia-star';
+export const AUTHOR_BILIBILI_URL = 'https://space.bilibili.com/494890811';
+
 /** `0.4.0` → `v0.4.0`；已经带 v 的不重复加，空值给个不骗人的占位。 */
 export function versionLabel(version: string): string {
   const trimmed = version.trim();

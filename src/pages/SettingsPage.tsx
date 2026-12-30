@@ -12,6 +12,7 @@ import {
   CheckIcon,
   ChevronRightIcon,
   DownloadIcon,
+  ExternalLinkIcon,
   InfoIcon,
   LayersIcon,
   LockIcon,
@@ -26,6 +27,8 @@ import {
   APP_BUILD_TIME,
   APP_NAME,
   APP_VERSION,
+  AUTHOR_BILIBILI_URL,
+  AUTHOR_GITHUB_URL,
   REPO_URL,
   formatBuildTime,
   versionLabel,
@@ -79,9 +82,54 @@ function messageOf(error: unknown): string {
  */
 export function SettingsPage() {
   const questions = useAppStore((s) => s.questions);
+  const selectedCount = useAppStore((s) => s.selectedQuestionIds.length);
+  const exportSelectedTransfer = useAppStore((s) => s.exportSelectedTransfer);
+  const importTransferPackage = useAppStore((s) => s.importTransferPackage);
   const { preference } = useTheme();
   const { mode } = useUiMode();
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const lookSummary = `${mode === 'classic' ? '原生' : '纸笺'} · ${themeLabel(preference)}`;
+
+  const onExport = async (): Promise<void> => {
+    if (selectedCount === 0) {
+      window.alert('先在题库列表里勾选题目，再回这里点「导出勾选题」。');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { filename, json, count } = await exportSelectedTransfer();
+      downloadText(filename, json, JSON_MIME);
+      window.alert(
+        `已导出 ${count} 道题。\n把 ${filename} 发到另一台设备（数据线拷到电脑再传、微信/QQ、U 盘都行），\n在那边打开「设置」，点「接收题目包」选这个文件。`,
+      );
+    } catch (error) {
+      window.alert(`导出失败：${messageOf(error)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onPickFile = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const file = event.target.files?.[0];
+    // 清空 value：否则再次选同一个文件不会触发 change
+    event.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    try {
+      const pkg = parseTransferPackage(await file.text());
+      const { added, skipped } = await importTransferPackage(pkg);
+      window.alert(
+        skipped > 0
+          ? `导入完成：新增 ${added} 道题，跳过 ${skipped} 道本机已有的题。`
+          : `导入完成：新增 ${added} 道题。`,
+      );
+    } catch (error) {
+      window.alert(`导入失败：${messageOf(error)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className={styles.wrap}>
@@ -136,6 +184,60 @@ export function SettingsPage() {
           <ChevronRightIcon size={17} className={styles.chevron} />
         </Link>
       </nav>
+
+      <section className={styles.card} aria-label="题目互传">
+        <button
+          type="button"
+          className={styles.linkRow}
+          disabled={busy}
+          onClick={() => void onExport()}
+          aria-describedby="settings-export-hint"
+        >
+          <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+            <DownloadIcon size={18} />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>
+              {selectedCount > 0 ? `导出勾选题（${selectedCount}）` : '导出勾选题'}
+            </span>
+            <span id="settings-export-hint" className={styles.rowHint}>
+              {selectedCount > 0
+                ? '打包成 JSON 文件，传给另一台设备'
+                : '先在题库列表勾选题目，再回来导出'}
+            </span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className={styles.linkRow}
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+          aria-describedby="settings-import-hint"
+        >
+          <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
+            <UploadIcon size={18} />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>接收题目包</span>
+            <span id="settings-import-hint" className={styles.rowHint}>
+              选文件，按题目 id 去重合并到本机题库
+            </span>
+          </span>
+        </button>
+      </section>
+
+      {/*
+        文件选择框必须一直挂在 DOM 里，不能放在弹层 / 按钮的条件分支里：
+        用户选完文件后 change 事件要能送达，否则表现就是「选完文件没反应」（D22）。
+      */}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        className={styles.file}
+        onChange={(event) => void onPickFile(event)}
+        aria-label="选择题目包文件"
+      />
 
       <div className={styles.footNote}>
         <LockIcon size={14} />
@@ -217,53 +319,8 @@ export function SettingsAppearancePage() {
 export function SettingsDataPage() {
   const questions = useAppStore((s) => s.questions);
   const lastBackupAt = useAppStore((s) => s.lastBackupAt);
-  const selectedCount = useAppStore((s) => s.selectedQuestionIds.length);
-  const exportSelectedTransfer = useAppStore((s) => s.exportSelectedTransfer);
-  const importTransferPackage = useAppStore((s) => s.importTransferPackage);
-  const [busy, setBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
   const archived = questions.filter((b) => b.question.archivedAt !== null).length;
   const inPool = questions.length - archived;
-
-  const onExport = async (): Promise<void> => {
-    if (selectedCount === 0) {
-      window.alert('先在题库列表里勾选题目，再回这里点「导出勾选题」。');
-      return;
-    }
-    setBusy(true);
-    try {
-      const { filename, json, count } = await exportSelectedTransfer();
-      downloadText(filename, json, JSON_MIME);
-      window.alert(
-        `已导出 ${count} 道题。\n把 ${filename} 发到另一台设备（数据线拷到电脑再传、微信/QQ、U 盘都行），\n在那边打开「设置 → 数据」，点「接收题目包」选这个文件。`,
-      );
-    } catch (error) {
-      window.alert(`导出失败：${messageOf(error)}`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onPickFile = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const file = event.target.files?.[0];
-    // 清空 value：否则再次选同一个文件不会触发 change
-    event.target.value = '';
-    if (!file) return;
-    setBusy(true);
-    try {
-      const pkg = parseTransferPackage(await file.text());
-      const { added, skipped } = await importTransferPackage(pkg);
-      window.alert(
-        skipped > 0
-          ? `导入完成：新增 ${added} 道题，跳过 ${skipped} 道本机已有的题。`
-          : `导入完成：新增 ${added} 道题。`,
-      );
-    } catch (error) {
-      window.alert(`导入失败：${messageOf(error)}`);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div className={styles.wrap}>
@@ -350,59 +407,6 @@ export function SettingsDataPage() {
         </Link>
       </section>
 
-      <section className={styles.card} aria-label="题目互传">
-        <button
-          type="button"
-          className={styles.linkRow}
-          disabled={busy}
-          onClick={() => void onExport()}
-          aria-describedby="settings-export-hint"
-        >
-          <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
-            <DownloadIcon size={18} />
-          </span>
-          <span className={styles.rowText}>
-            <span className={styles.rowTitle}>
-              {selectedCount > 0 ? `导出勾选题（${selectedCount}）` : '导出勾选题'}
-            </span>
-            <span id="settings-export-hint" className={styles.rowHint}>
-              {selectedCount > 0
-                ? '打包成 JSON 文件，传给另一台设备'
-                : '先在题库列表勾选题目，再回来导出'}
-            </span>
-          </span>
-        </button>
-        <button
-          type="button"
-          className={styles.linkRow}
-          disabled={busy}
-          onClick={() => fileRef.current?.click()}
-          aria-describedby="settings-import-hint"
-        >
-          <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
-            <UploadIcon size={18} />
-          </span>
-          <span className={styles.rowText}>
-            <span className={styles.rowTitle}>接收题目包</span>
-            <span id="settings-import-hint" className={styles.rowHint}>
-              选文件，按题目 id 去重合并到本机题库
-            </span>
-          </span>
-        </button>
-      </section>
-
-      {/*
-        文件选择框必须一直挂在 DOM 里，不能放在弹层 / 按钮的条件分支里：
-        用户选完文件后 change 事件要能送达，否则表现就是「选完文件没反应」（D22）。
-      */}
-      <input
-        ref={fileRef}
-        type="file"
-        accept="application/json,.json"
-        className={styles.file}
-        onChange={(event) => void onPickFile(event)}
-        aria-label="选择题目包文件"
-      />
     </div>
   );
 }
@@ -536,6 +540,46 @@ export function SettingsAboutPage() {
           </span>
           <ChevronRightIcon size={17} className={styles.chevron} />
         </Link>
+      </section>
+
+      <section className={styles.authorSection} aria-labelledby="settings-author-title">
+        <h2 id="settings-author-title" className={styles.sectionTitle}>
+          错笺作者
+        </h2>
+        <div className={styles.card}>
+          <a
+            className={styles.linkRow}
+            href={AUTHOR_GITHUB_URL}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label="GitHub 主页"
+            aria-describedby="settings-author-github"
+          >
+            <span className={styles.rowText}>
+              <span className={styles.rowTitle}>GitHub 主页</span>
+              <span id="settings-author-github" className={styles.rowHint}>
+                @Velestia-star
+              </span>
+            </span>
+            <ExternalLinkIcon size={17} className={styles.chevron} />
+          </a>
+          <a
+            className={styles.linkRow}
+            href={AUTHOR_BILIBILI_URL}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label="B站主页"
+            aria-describedby="settings-author-bilibili"
+          >
+            <span className={styles.rowText}>
+              <span className={styles.rowTitle}>B站主页</span>
+              <span id="settings-author-bilibili" className={styles.rowHint}>
+                beckam-
+              </span>
+            </span>
+            <ExternalLinkIcon size={17} className={styles.chevron} />
+          </a>
+        </div>
       </section>
 
       <div className={styles.footNote}>

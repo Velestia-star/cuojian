@@ -5,7 +5,13 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { UiModeProvider } from '../app/uiMode';
 import { setThemePreference } from '../app/useTheme';
 import { useUpdateStore } from '../app/updateStore';
-import { APP_VERSION, REPO_URL, versionLabel } from '../features/about/appInfo';
+import {
+  APP_VERSION,
+  AUTHOR_BILIBILI_URL,
+  AUTHOR_GITHUB_URL,
+  REPO_URL,
+  versionLabel,
+} from '../features/about/appInfo';
 import type { QuestionBundle } from '../types';
 
 /**
@@ -152,7 +158,7 @@ afterEach(() => {
 });
 
 describe('设置首页 · 三个独立入口', () => {
-  it('只展示外观 / 数据 / 关于三个入口和当前摘要，不直接展开控件', () => {
+  it('三个入口跳到子页；题目互传两个按钮直接放设置首页', () => {
     h.state.questions = [h.bundleOf('q1'), h.bundleOf('q2'), h.bundleOf('q3', 1)];
     setThemePreference('dark');
 
@@ -179,6 +185,13 @@ describe('设置首页 · 三个独立入口', () => {
     expect(screen.queryByRole('group', { name: '主题' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '备份与恢复' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '检查更新' })).not.toBeInTheDocument();
+
+    expect(within(nav).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^导出勾选题/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^接收题目包/ })).toBeInTheDocument();
+    expect(
+      document.querySelector('input[type="file"][aria-label="选择题目包文件"]'),
+    ).not.toBeNull();
   });
 
   it('三个入口分别打开独立子页，子页标题正确且返回键回到设置首页', async () => {
@@ -219,8 +232,17 @@ describe('设置子页 · 数据', () => {
     expect(screen.getByRole('link', { name: '学科管理' })).toHaveAttribute('href', '/subjects');
   });
 
-  it('文件选择框默认常驻 DOM，选文件后交给 store 合并并提示新增数量', async () => {
+  it('题目互传按钮与文件选择框已移到设置首页，数据子页不再出现', () => {
     renderSettings('/settings/data');
+    expect(screen.queryByRole('button', { name: /^导出勾选题/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^接收题目包/ })).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="file"][aria-label="选择题目包文件"]')).toBeNull();
+  });
+});
+
+describe('设置首页 · 题目互传', () => {
+  it('文件选择框默认常驻 DOM，选文件后交给 store 合并并提示新增数量', async () => {
+    renderSettings('/settings');
 
     const input = document.querySelector('input[type="file"][aria-label="选择题目包文件"]');
     expect(input).not.toBeNull();
@@ -244,7 +266,7 @@ describe('设置子页 · 数据', () => {
 
   it('没有勾选题目时导出：只提示先勾选，不调用 store', async () => {
     const user = userEvent.setup();
-    renderSettings('/settings/data');
+    renderSettings('/settings');
 
     await user.click(screen.getByRole('button', { name: /^导出勾选题/ }));
 
@@ -260,7 +282,7 @@ describe('设置子页 · 数据', () => {
       count: 2,
     });
     const user = userEvent.setup();
-    renderSettings('/settings/data');
+    renderSettings('/settings');
 
     await user.click(screen.getByRole('button', { name: /^导出勾选题（2）/ }));
 
@@ -318,6 +340,24 @@ describe('设置子页 · 关于', () => {
     renderSettings('/settings/about');
     expect(screen.getByText(versionLabel(APP_VERSION))).toBeInTheDocument();
     expect(screen.getByText(/^构建 \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)).toBeInTheDocument();
+  });
+
+  it('关于页有错笺作者区，GitHub 与 B站主页外链正确且在新窗口打开', () => {
+    renderSettings('/settings/about');
+
+    expect(screen.getByRole('heading', { level: 2, name: '错笺作者' })).toBeInTheDocument();
+
+    const github = screen.getByRole('link', { name: 'GitHub 主页' });
+    expect(github).toHaveAttribute('href', AUTHOR_GITHUB_URL);
+    expect(github).toHaveAttribute('target', '_blank');
+    expect(github.getAttribute('rel')).toContain('noreferrer');
+    expect(within(github).getByText('@Velestia-star')).toBeInTheDocument();
+
+    const bilibili = screen.getByRole('link', { name: 'B站主页' });
+    expect(bilibili).toHaveAttribute('href', AUTHOR_BILIBILI_URL);
+    expect(bilibili).toHaveAttribute('target', '_blank');
+    expect(bilibili.getAttribute('rel')).toContain('noreferrer');
+    expect(within(bilibili).getByText('beckam-')).toBeInTheDocument();
   });
 
   it('检查更新 / 自动检查更新开关 / 点 star / 开源许可四个入口齐全', () => {

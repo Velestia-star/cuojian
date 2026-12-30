@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   APP_VERSION,
+  AUTHOR_BILIBILI_URL,
+  AUTHOR_GITHUB_URL,
   CHANGELOG_URL,
   RELEASES_URL,
   REPO_URL,
@@ -44,5 +46,10 @@ describe('只读外部链接', () => {
     expect(REPO_URL).toBe('https://github.com/Velestia-star/cuojian');
     expect(RELEASES_URL).toBe(`${REPO_URL}/releases/latest`);
     expect(CHANGELOG_URL).toBe(`${REPO_URL}/blob/main/CHANGELOG.md`);
+  });
+
+  it('作者主页指向 Velestia-star 的 GitHub 与 beckam- 的 B站空间（UID 固定）', () => {
+    expect(AUTHOR_GITHUB_URL).toBe('https://github.com/Velestia-star');
+    expect(AUTHOR_BILIBILI_URL).toBe('https://space.bilibili.com/494890811');
   });
 });
