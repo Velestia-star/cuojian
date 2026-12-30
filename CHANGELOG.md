@@ -3,7 +3,7 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 版本号只在 `package.json` 维护一处，构建时注入界面（`__APP_VERSION__`），不再有第二个手写的地方。
 
-## 未发布
+## v0.4.7 — 2026-12-30
 
 ### 变更
 
@@ -13,13 +13,13 @@
   - 启动弹窗：仅自动检查发现新版本时弹出，显示新版本号与当前版本，按钮「更新」/「暂不更新」；Esc / 点遮罩等同暂不更新；焦点默认在「更新」并做 Tab 循环。「暂不更新」只关闭本次，不永久忽略版本；24 小时后再次检查仍会提示。
   - 更新详情页 `/#/settings/update`：显示新版本 / 当前版本 / 发布时间 / GitHub Release 的本次更新说明（标题、列表、粗体、行内代码、链接；全部 React 节点渲染，不执行响应 HTML）；按钮「前往 GitHub 下载」（发布 tag 页）与「完整更新日志」；已是最新版本 / 检查失败时显示状态与「重新检查」。直接刷新更新页会重新查询一次。
   - 联网边界（R14）：只向 `https://api.github.com/repos/Velestia-star/cuojian/releases/latest` 发只读 GET；`Accept: application/vnd.github+json`、`credentials: omit`、`referrerPolicy: no-referrer`、`cache: no-store`、12 秒超时；只读公开的版本号、发布时间与更新说明，不上传任何题库 / 本地数据、不埋点、不引入 SDK。自动检查是默认开启的，可在关于页关闭；下载按钮只打开 GitHub 发布页，不自动下载或安装。
-  - Android manifest 只新增 `android.permission.INTERNET` 用于更新检查；本地资源仍由 WebViewAssetLoader 拦截，离线功能不受影响。两套界面继续共用同一页面树 / 组件与同一份 update store；不改 store / 数据 / 互传协议 / 备份格式 / Dexie / 调度 / 计星 / 判重 / 队列；新增 2 个 localStorage 键。本轮不 bump 版本，`package.json`、`versionCode` 与最新 Release 仍为 v0.4.6，等待用户明确发版指令。
+  - Android manifest 只新增 `android.permission.INTERNET` 用于更新检查；本地资源仍由 WebViewAssetLoader 拦截，离线功能不受影响。两套界面继续共用同一页面树 / 组件与同一份 update store；不改 store / 数据 / 互传协议 / 备份格式 / Dexie / 调度 / 计星 / 判重 / 队列；新增 2 个 localStorage 键。
 - **删除顶栏三个点菜单，功能并入「设置 → 数据」（D35）**：顶栏不再有 `⋯` 按钮与弹层，右侧只保留主题切换与设置齿轮；删除 `MoreMenu` 组件、样式与旧菜单测试。原菜单里的四项功能全部收进 `/#/settings/data`：
   - 「备份与恢复」入口保留在数据统计卡片中；
   - 新增「学科管理」入口行（→ `/#/subjects`），与备份入口同为整行链接；
   - 新增「题目互传」卡片：「导出勾选题（N）」与「接收题目包」两个整行按钮。导出前仍需在题库列表勾选题目（按钮会实时显示已勾选数量），未勾选时只提示不导出；接收的隐藏文件输入框常驻数据页 DOM（D22），选文件后按题目 id 去重合并。
 - 题库页保留每题勾选框、「全选 / 清除」与「已勾选 N 题」；移动底坞的「备份」与备份页 `/#/backup` 不变。设置首页仍只有「外观 / 数据 / 关于」三个入口；两套界面共用同一实现，原生只换绿松石色板。
-- 不改 store / 数据 / 互传协议 / 备份格式 / 数据库 / localStorage 偏好键 / 调度 / 计星 / R14 零网络（R14 由 D36 更新为仅更新检查联网）；本轮不 bump 版本，`package.json`、`versionCode` 与最新 Release 仍为 v0.4.6，等待用户明确发版指令。
+- 不改 store / 数据 / 互传协议 / 备份格式 / 数据库 / localStorage 偏好键 / 调度 / 计星 / R14 零网络（R14 由 D36 更新为仅更新检查联网）。
 - **设置页分层改版（D32）**：`/#/settings` 改为只显示「外观 / 数据 / 关于」三个独立入口按钮，每行圆形色调图标、标题、右侧当前摘要（界面与主题 / 题目数 / 版本）与箭头，行高 ≥56px，版式参考移动端分组设置列表；首页不再直接展开控件。三个入口分别进入独立子页：
   - `/#/settings/appearance`：界面风格（纸笺 / 原生）、主题（浅色 / 深色 / 跟随系统）；
   - `/#/settings/data`：题目 / 在池 / 已划去 / 最近备份、「备份与恢复」「学科管理」，以及「导出勾选题（N）」「接收题目包」（D35）；
@@ -27,17 +27,24 @@
 - 三个子页顶部均为 44px 圆形返回按钮 → 设置首页（设置首页返回题库）；顶栏齿轮在全部 `/settings*` 子路由保持选中态。两套界面共用同一套设置页面组件，原生只换绿松石色板。
 - **原生界面排版全面对齐纸笺（D33）**：不再维护独立的原生旧页面快照；新增共用 `src/app/MainRoutes.tsx`，纸笺与原生共用同一套顶栏、移动端底坞、玻璃卡片和各页排版（题库 / 录入 / 作答 / 结算 / 备份 / 学科管理 / 设置首页与三个子页）。`src/classic/` 只保留 `App.tsx` 容器与 `classic.css` 绿松石色板（浅 / 深色 token 只改颜色、玻璃与阴影，不改字号 / 间距 / 高度 / 页脚位置）。
 - **原生界面补齐题目互传（D33；入口位置由 D35 更新）**：原生题库与纸笺同样有每条题的勾选框、「全选 / 清除」与已勾选计数；导出勾选题 / 接收题目包自 D35 起位于「设置 → 数据」的共用页面。隐藏文件输入框常驻 DOM（D22）。互传协议、按 id 去重、不碰星数 / 历史 / 队列的语义不变。
-- 删除 `src/classic/pages/**`、`src/classic/components/**` 旧快照及其重复测试；不新增依赖，不改 store / 数据 / 备份 / 数据库 / localStorage 偏好键 / 调度 / 计星 / 判重 / 队列 / R14 零网络（R14 由 D36 更新为仅更新检查联网）。本轮不 bump 版本，`package.json`、`versionCode` 与最新 Release 仍为 v0.4.6，等待用户明确发版指令。
+- 删除 `src/classic/pages/**`、`src/classic/components/**` 旧快照及其重复测试；不新增依赖，不改 store / 数据 / 备份 / 数据库 / localStorage 偏好键 / 调度 / 计星 / 判重 / 队列 / R14 零网络（R14 由 D36 更新为仅更新检查联网）。
 
 ### 测试与兼容性
 
 - `npm run typecheck` exit 0；`npm test` **35 个文件 / 377 例全绿**（D36 新增更新检查纯函数 14 例、update store 12 例、启动弹窗 8 例、更新详情页 5 例、开源许可页 2 例，共 41 例；`SettingsPage.test.tsx` 增至 15 例，补自动检查开关与手动检查成功 / 最新 / 失败 3 例；`App.test.tsx` 仍 2 例并在测试里关闭自动检查避免触网；D35 / D33 的旧测试调整保持）；`npm run build` 通过，CSS 产物约 86 KB。
 - 真实浏览器验收（Puppeteer + Edge headless，GitHub API 用请求拦截注入合成 `v9.9.9` 响应）**173/173 断言通过**、**76 张截图**、0 预期外 console error / pageerror、0 其他外部请求：纸笺 / 原生 × 深 / 浅色 390×844 手机 + 两套 1280×900 深色桌面，逐页检查题库 / 录入 / 学科管理 / 备份 / 设置首页 / 外观 / 数据 / 关于 / 更新详情 / 开源许可 / 作答 / 结算共 12 个页面；三组同视口同主题对照中，原生与纸笺 12 页 DOM 结构逐节点一致、外壳 / 主内容 / 底坞 / 页脚尺寸在 1.5px 容差内一致；两种界面深色手机验证自动检查启动弹窗（按钮 / 焦点 / 暂不更新 / 24 小时节流 / 满 24 小时再弹 / 更新进入详情 / 刷新详情 / 关闭自动检查后不请求、手动仍可用）；两种界面浅色手机验证手动检查「已是最新版本」与模拟 503 的「检查失败」；每个正常组合全程只发 1 次 GitHub API GET（带 Accept、无 Authorization / Cookie），下载 / 完整日志 / 开源许可外链属性正确，Markdown 里的 HTML 标签按纯文本显示。脚本与结果在仓库外 `.tmp/qa-update-check/`（D35 的 143/143 记录保留在 `.tmp/qa-settings-actions/`，D33 的 119/119 保留在 `.tmp/qa-native-unified/`）。
-- 未验证：真实 GitHub API 在 Electron 壳 / Android WebView 中的联网与打开外链行为、Android 真机 / WebView、iOS / Firefox / Electron 壳、真实软键盘与 safe-area、屏幕阅读器、超大数据量性能；本轮未重新构建 Windows Setup 与 Android APK（未发版）。
+- 未验证：真实 GitHub API 在 Electron 壳 / Android WebView 中的联网与打开外链行为、Android 真机 / WebView、iOS / Firefox / Electron 壳、真实软键盘与 safe-area、屏幕阅读器、超大数据量性能；v0.4.7 已重新构建 Windows Setup 与 Android APK，但未做真机安装与实际新版本升级验证。
 
 ### 文档 / 流程
 
 - **发版改为等用户明确下令（D31）**：每轮验证通过后仍自动 `git commit` + `git push` 到 `origin/main`，但不再自动 bump 版本 / `versionCode`、构建三端发布资产或创建 GitHub Release；收到用户当轮明确发版指令后，才按 D21 / D25 / D31 执行三端同版本发布。纯文档提交不 bump 版本、不发版。
+
+### 发布
+
+- **v0.4.7（2026-12-30，三端同版本）**：`package.json` / `package-lock.json` = `0.4.7`；Android `versionCode 10` / `versionName "0.4.7"`；GitHub Release `v0.4.7` 同日上传 Windows Setup 与 Android APK，网页由 `main` 的 Pages 自动部署。
+- 构建：`npm run typecheck`、`npm test` **35 个文件 / 377 例全绿**、`npm run build`、`npm run desktop:build`（NSIS 单文件 Setup）与 Android 离线 Gradle `assembleRelease` 全部通过；APK 用 `aapt2 dump badging` 核对包名 `com.cuojian.app`、`versionCode 10`、`versionName 0.4.7`、唯一网络权限 `android.permission.INTERNET`；`apksigner verify --print-certs` 核对签名证书 SHA-256 仍为 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`；APK 内 `assets/public` 含版本 `0.4.7` 与「自动检查更新」。
+- 资产：`CuoJian-0.4.7-Setup.exe` **105,277,637 字节**（SHA-256 `0C8A91243FD918A6708C01EF26F094B03A6FC0F477FE79AC801D400D36022989`）；`cuojian-0.4.7.apk` **3,946,369 字节**（SHA-256 `84F1E3E9034E6C946CBC9816B18BE1B222DA97F024F1804FE6907BDDB6FA48C9`）；远端 size / SHA-256 与本地一致。
+- 未验证：Android 真机安装 / 覆盖升级 / 真机自动检查联网与打开外链、Electron 壳真实联网、iOS / Firefox / 其他浏览器、真实软键盘与 safe-area、屏幕阅读器、超大数据量性能；Windows Setup 未签名，未做实际安装启动实测。
 
 ## v0.4.6 — 2026-12-29
 
