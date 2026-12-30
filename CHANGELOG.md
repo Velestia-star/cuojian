@@ -3,7 +3,7 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 版本号只在 `package.json` 维护一处，构建时注入界面（`__APP_VERSION__`），不再有第二个手写的地方。
 
-## 未发布
+## v0.4.9 — 2026-12-31
 
 ### 变更
 
@@ -12,6 +12,13 @@
   - Windows 桌面版由 Electron 主进程下载并校验 Setup，用户点击「退出并安装更新」后自动退出、运行现有安装程序并重新打开新版本。
   - 下载过程显示进度，支持取消 / 重试；安装完成后本地题库不受影响。浏览器版仍保留「前往 GitHub 下载」，并始终保留发布页与完整更新日志链接。
 - **Release 正文只写用户可读的更新说明**：发布说明不再包含内部校验、测试断言与发布细节；v0.4.8 的 GitHub Release 正文已回填为纯用户向简介（已发布安装包与 SHA-256 不变）。
+
+### 发布
+
+- 三端同版本 **v0.4.9**（2026-12-31）：`package.json` / `package-lock.json` = `0.4.9`；Android `versionCode 12` / `versionName "0.4.9"`；GitHub Release `v0.4.9` 同时提供 `CuoJian-0.4.9-Setup.exe`（105,255,835 字节，SHA-256 `C9A0192E5BF2B5D1288DD364671E656432DD7B57B3DEAC88648D3E8B69867791`）与 `cuojian-0.4.9.apk`（3,955,768 字节，SHA-256 `C6B8CDE79845607C44FB7D1410C8365EDCADB8106DC09D59233DC17DEED5BF51`）；网页随 `main` 的 GitHub Pages 部署。
+- 发布前在最终版本构建上复跑浏览器验收：应用内更新专项 **21/21**、全量页面回归 **123/123**、返回手势 **50/50**（合计 **194 断言**、**72 张截图**，`.tmp/qa-v049/`），全部 0 console error / pageerror / 外部请求；`npm run typecheck`、`npm test` **38 个文件 / 406 例**、`npm run build`、Windows Setup 与 Android 离线 release Gradle 构建全部通过。
+- APK 核对：包名 `com.cuojian.app`、`versionCode 12` / `versionName 0.4.9`、权限 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`、签名证书 SHA-256 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`、内置 bundle `index-B3IpN2T4.js` 含 0.4.9 与应用内更新文案；Windows Setup PE `ProductVersion 0.4.9`。
+- **未验证**：Android 真机下载 / 系统安装器 / 「安装未知应用」授权、Windows 真实静默安装 / 自动重启、真实全量 GitHub Setup 下载、iOS Safari / Firefox / 真机软键盘与安全区 / 屏幕阅读器 / 超大数据量；Windows 安装包未签名，未做实际安装 / 启动实测。
 
 ## v0.4.8 — 2026-12-30
 
