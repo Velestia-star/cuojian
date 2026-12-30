@@ -3,6 +3,17 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 版本号只在 `package.json` 维护一处，构建时注入界面（`__APP_VERSION__`），不再有第二个手写的地方。
 
+## 未发布
+
+### 修复
+
+- **Android 系统返回改为按页面层级退回上一级（D38；纸笺 / 原生共用）**：此前 Capacitor 壳没有接管系统返回，手机上从左右边缘滑动返回（手势导航的返回手势）或按返回键会直接结束 Activity、退出 App。现在：
+  - Android `MainActivity` 用 `OnBackPressedCallback` 拦截系统返回，调用前端 `window.__cuojianHandleBack()`；前端处理了本次返回（退回上一级）就什么都不做，只有题库首页返回 `false` 时原生才 `finish()` 退出 App。左右边缘手势与三键返回键走的是同一个系统返回回调。
+  - 页面层级（`src/app/backNavigation.ts`）：外观 / 数据 / 关于 → 设置 → 题库；更新 / 开源许可 → 关于 → 设置 → 题库；学科管理 / 备份 / 录入 / 作答 / 结算 → 题库；题库首页再返回才退出。设置子页的「上一级」与页面左上角返回按钮一致。
+  - `BackButtonBridge` 挂在 `HashRouter` 内、界面模式之外，两套界面（纸笺 / 原生）行为一致；退回用 `replace` 导航，不累积历史。
+  - 不使用 WebView / 浏览器历史来推断「上一级」（底部导航跳转、深链刷新后历史栈不等于页面层级），也不新增依赖或权限；网页端浏览器返回、数据、R14 联网边界均不变。本轮不 bump 版本（仍为 0.4.7），等待发版指令。
+- **验证**：`npm run typecheck`、`npm test` **37 个文件 / 393 例全绿**（新增返回层级 14 例 + 纸笺 / 原生集成 2 例）、`npm run build` 通过；Puppeteer + Edge 返回流程验收 **74/74 断言**（纸笺 / 原生 × 浅 / 深色 390×844 手机 + 两套 1280×900 深色桌面，18 张截图，0 console error / pageerror / 外部请求；脚本与结果在仓库外 `.tmp/qa-back/`）及原有全量验收 **173/173**（`.tmp/qa-back-full/`）无回归；Android 离线 debug 构建通过，并用 `javap` / APK 检查确认 `OnBackPressedCallback` 与 `__cuojianHandleBack` 桥接进入原生包。**未验证**：Android 真机左右边缘滑动返回 / 硬件返回键（本机无连接设备或模拟器）；本轮未构建 release APK / Windows Setup，也未发版。
+
 ## v0.4.7 — 2026-12-30
 
 ### 变更

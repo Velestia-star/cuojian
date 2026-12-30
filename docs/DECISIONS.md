@@ -377,3 +377,17 @@
   - 该流程随 **v0.4.7**（2026-12-30）首次执行：最终 v0.4.7 构建 QA **173/173 断言、76 张截图**，0 预期外 console error / pageerror / 其他外部请求（`.tmp/qa-v047/`）；APK 确认 `versionCode 10` / `versionName 0.4.7` / 网络权限仅 `INTERNET` / 签名证书 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8` / bundle `index-DhzFH3un.js` 含 0.4.7 与「自动检查更新」；Setup PE `ProductVersion 0.4.7`；发布后 CI / Pages success、Release 资产远端 size / SHA-256 与本地一致。
 - **代价**：每次发版多一轮最终构建 QA（数分钟）和一次版本断言替换；QA 脚本目前硬编码版本号，复制替换时要用 `v0.4.x` → 目标版本并核对，存在漏改风险；最终构建 QA 仍使用合成的 GitHub API 响应，不能替代 Android 真机 / Electron 真实联网验证。
 - **已否决**：直接复用上一轮构建的 173/173 结果作为 v0.4.7 发版验收；只跑单测与构建就发版；只看 APK 文件名 / 大小而不核对权限、签名与内置版本；为了让旧 QA 脚本原样复用而不再对最终版本复跑。
+
+## D38 Android 系统返回（左右边缘滑动 / 返回键）按页面层级逐级退回，题库再返回才退出
+
+- **背景**：用户 2026-12-30 反馈在「设置 / 外观」等页面时，手机上从屏幕左侧或右侧边缘滑动会直接退出应用。原因是 Capacitor 壳（`BridgeActivity`）默认不接管系统返回，也没有注册返回插件，Android 直接把 Activity 结束掉。
+- **原因**：手机用户习惯用系统返回手势（手势导航下左右边缘都是返回）或返回键回上一页；直接退出既丢当前页面上下文，也和页面左上角的返回按钮不一致。用户要求「退回上一级，直到回到题库页面，再滑动才退出 App」。
+- **决定**：
+  - 原生 `android/app/src/main/java/com/cuojian/app/MainActivity.java` 通过 `getOnBackPressedDispatcher().addCallback(...)` 注册 `OnBackPressedCallback`，拦截系统返回（三键返回键 / 左右边缘滑动手势 / 硬件键）；随后在 WebView 执行 `window.__cuojianHandleBack()`，只有结果不是 `true` 才 `finish()` 退出 App；WebView 尚未就绪时也直接结束 Activity。
+  - 前端 `src/app/backNavigation.ts` 维护显式父级表：`/settings` → `/`；`/settings/appearance|data|about` → `/settings`；`/settings/update|licenses` → `/settings/about`；`/new`、`/practice`、`/summary`、`/backup`、`/subjects` → `/`；`/` 返回 `null` 表示再返回就退出。末尾斜杠归一；未知路径回题库而不是退出。
+  - `src/app/BackButtonBridge.tsx` 挂在 `App.tsx` 的 `HashRouter` 内、`AppRoutes` / 界面模式之外，向 `window.__cuojianHandleBack` 注册处理函数：有父级则 `navigate(target, { replace: true })` 并返回 `true`；题库首页返回 `false`，由原生壳退出。卸载 / 路由变化时更新或清理；纸笺与原生共用。
+  - 不改网页端浏览器返回、不拦截 JS 触摸事件、不新增 npm 依赖（未引入 `@capacitor/app`）、不改数据 / R14 联网 / Android 权限；以后新增页面必须同步在 `PARENT_ROUTE` 补父级。
+  - 按 D31 本轮只提交 / 推送，不 bump 版本、不构建发布资产、不创建 Release。
+- **结果**：`npm run typecheck`、`npm test` **37 文件 / 393 例全绿**（新增 `backNavigation.test.ts` 14 例与 `BackButtonBridge.test.tsx` 2 例）、`npm run build` 通过；Puppeteer + Edge 返回流程验收 **74/74 断言**、18 张截图（纸笺 / 原生 × 深浅色 390×844 手机 + 两套 1280×900 深色桌面，含点击进入、逐级返回、题库 `false`、更新 / 许可 → 关于 → 设置 → 题库、学科管理 / 备份 / 录入 → 题库，0 console error / pageerror / 外部请求；脚本与结果在仓库外 `.tmp/qa-back/`）；原有全量浏览器验收 **173/173** 无回归（`.tmp/qa-back-full/`）。Android 离线 `assembleDebug` 构建成功，`javap` 确认 `MainActivity` 注册了 `OnBackPressedCallback`、内部类调用 `handleWebBack`，`handleWebBack` 调用 `evaluateJavascript` 并比较 `"true"`；APK 的 `classes4.dex` 含 `__cuojianHandleBack`、debug 包权限仍只有 `INTERNET` 与 AndroidX 动态接收器权限、bundle 含桥接代码。
+- **代价**：页面层级表是手写映射，新页面漏补会退回题库而不是报错；系统返回不再走 WebView 历史，改为按显式层级 `replace` 跳转，浏览器前进/后退历史与 App 内系统返回从此是两条独立语义；前端处理是异步的 `evaluateJavascript`，极端情况下 WebView 无响应时返回不生效；真机手势与硬件键尚未实测。
+- **已否决**：在 `MainActivity` 里直接 `webView.goBack()` / 依赖浏览器历史（从底部导航跳到别的页再返回可能回到非预期页面；深链刷新或在题库首页仍可能退出；不满足「在题库再返回才退出」）；引入 `@capacitor/app` 插件（官方方案但要新增依赖与原生插件、APK 体积增加，本需求用 `OnBackPressedCallback` 已足够）；只在 JS 监听 `popstate` / `hashchange`（系统返回从未到达 WebView 就退出了）；所有页面一律一键回题库（用户要求逐级上一级）；只处理设置页面（其他页面仍直接退出，行为不一致）；用 JS 监听屏幕边缘触摸来模拟滑动返回（会与 WebView 滚动、输入和系统手势冲突，且系统手势本来就是返回事件）；调用 `onBackPressed()` 弃用路径而不注册 `OnBackPressedCallback`（新版 Android 预测性返回不保证触发）。

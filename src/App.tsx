@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { HashRouter } from 'react-router-dom';
+import { BackButtonBridge } from './app/BackButtonBridge';
 import { appStore } from './app/deps';
 import { MainRoutes } from './app/MainRoutes';
 import { useAppStore } from './app/useAppStore';
@@ -58,6 +59,7 @@ export default function App() {
   return (
     <UiModeProvider>
       <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <BackButtonBridge />
         <AppRoutes />
       </HashRouter>
     </UiModeProvider>
