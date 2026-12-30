@@ -13,7 +13,7 @@
 
 ## 2. 现状
 
-- **版本 / 仓库**：最新发布与本地版本号 **v0.4.7**；`package.json` / `package-lock.json` = `0.4.7`；`android/app/build.gradle` = `versionCode 10` / `versionName "0.4.7"`。发布提交 `68d36f0`（`chore(release): v0.4.7`）；**`main` 当前头 `778c455`；其上未发版改动为 D38（Android 系统返回逐级回退）/ D39（题目互传入口移到设置首页）/ D40（关于页「错笺作者」与 GitHub / B站 外链）/ D41（外观页重排为明暗 / 配色 / 界面风格，统一纸笺单一风格，原原生并入松石配色）/ D42（学科管理移到设置首页），版本号仍未 bump**；工作区干净，`origin/main` 与本地一致（最新提交以 `git log` 为准）。v0.4.7 已包含 D31（发版门槛）/ D32（设置页分层）/ D33（原生排版统一 + 题目互传）/ D35（删除顶栏三个点菜单，功能迁入「设置 → 数据」）/ D36（自动检查更新 + 启动更新弹窗 + 更新详情页 + 关于页改版 + 开源许可；R14 改为仅更新检查联网）/ D37（最终构建复跑验收）。
+- **版本 / 仓库**：最新发布与本地版本号 **v0.4.7**；`package.json` / `package-lock.json` = `0.4.7`；`android/app/build.gradle` = `versionCode 10` / `versionName "0.4.7"`。发布提交 `68d36f0`（`chore(release): v0.4.7`）；**`main` 上未发版改动为 D38（Android 系统返回逐级回退）/ D39（题目互传入口移到设置首页）/ D40（关于页「错笺作者」与 GitHub / B站 外链）/ D41（外观页重排为明暗 / 配色 / 界面风格，统一纸笺单一风格，原原生并入松石配色）/ D42（学科管理移到设置首页），最新实现提交 `778c455`，版本号仍未 bump**；工作区干净，`origin/main` 与本地一致（最新提交以 `git log` 为准）。v0.4.7 已包含 D31（发版门槛）/ D32（设置页分层）/ D33（原生排版统一 + 题目互传）/ D35（删除顶栏三个点菜单，功能迁入「设置 → 数据」）/ D36（自动检查更新 + 启动更新弹窗 + 更新详情页 + 关于页改版 + 开源许可；R14 改为仅更新检查联网）/ D37（最终构建复跑验收）。
 - **最新 Release**：[v0.4.7](https://github.com/Velestia-star/cuojian/releases/tag/v0.4.7)（latest，2026-12-30，published 2026-12-30T10:44:32Z）；CI（run 52733505064）与 Deploy to GitHub Pages（run 52733504974）对 `68d36f0` 均 success，回填提交 `e2568ba` 的 CI / Pages 亦 success。GitHub Pages：<https://Velestia-star.github.io/cuojian/>。
 - **v0.4.7 资产（远端 size / sha256 与本地一致）**：
 
