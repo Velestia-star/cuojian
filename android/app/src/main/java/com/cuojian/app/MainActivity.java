@@ -9,9 +9,15 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    private AppUpdateInstaller updateInstaller;
+    private boolean updaterAttached = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        updateInstaller = new AppUpdateInstaller(this);
+        updateInstaller.cleanupOldFiles();
+        attachUpdater();
         getOnBackPressedDispatcher()
             .addCallback(
                 this,
@@ -22,6 +28,22 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
             );
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        attachUpdater();
+    }
+
+    /** 把应用内更新桥接挂到 WebView；Capacitor 页面未就绪时在下一次 onResume 再试。 */
+    private void attachUpdater() {
+        if (updaterAttached) return;
+        Bridge bridge = getBridge();
+        WebView webView = bridge == null ? null : bridge.getWebView();
+        if (webView == null || updateInstaller == null) return;
+        webView.addJavascriptInterface(updateInstaller, "CuojianUpdater");
+        updaterAttached = true;
     }
 
     /**

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useUpdateStore } from '../app/updateStore';
 import { APP_VERSION, RELEASES_URL, versionLabel } from '../features/about/appInfo';
+import type { DesktopUpdateApi } from '../features/update/nativeUpdate';
 import { SettingsUpdatePage } from './SettingsUpdatePage';
 
 const NEW_RELEASE = {
@@ -12,6 +13,7 @@ const NEW_RELEASE = {
   notes: '- 新版本说明',
   publishedAt: '2026-12-30T00:00:00Z',
   releaseUrl: 'https://github.com/Velestia-star/cuojian/releases/tag/v9.9.9',
+  assets: { android: null, windows: null },
 };
 
 function resetStore(): void {
@@ -55,6 +57,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(window, 'CuojianUpdater');
+  Reflect.deleteProperty(window, 'cuojianDesktop');
   window.localStorage.clear();
   resetStore();
 });
@@ -97,7 +101,167 @@ describe('更新详情页', () => {
     expect(download).toHaveAttribute('target', '_blank');
     expect(download.getAttribute('rel')).toContain('noreferrer');
     expect(screen.getByRole('link', { name: '完整更新日志' })).toHaveAttribute('target', '_blank');
-    expect(screen.getByText(/不会自动下载或安装更新/)).toBeInTheDocument();
+    expect(screen.getByText(/网页版无法直接安装应用更新/)).toBeInTheDocument();
+  });
+
+  it('Android：应用内下载显示进度，校验完成后打开系统安装界面', async () => {
+    const sha = 'a'.repeat(64);
+    const asset = {
+      name: 'cuojian-9.9.9.apk',
+      size: 4096,
+      sha256: sha,
+      url: 'https://github.com/Velestia-star/cuojian/releases/download/v9.9.9/cuojian-9.9.9.apk',
+    };
+    let nativeState = JSON.stringify({
+      state: 'idle',
+      downloaded: 0,
+      total: 0,
+      error: '',
+      fileName: '',
+      versionName: '',
+      canInstall: true,
+    });
+    const bridge = {
+      startDownload: vi.fn(() => {
+        nativeState = JSON.stringify({
+          state: 'downloading',
+          downloaded: 1024,
+          total: 4096,
+          error: '',
+          fileName: asset.name,
+          versionName: '9.9.9',
+          canInstall: true,
+        });
+      }),
+      getState: vi.fn(() => nativeState),
+      install: vi.fn(),
+      openInstallPermissionSettings: vi.fn(),
+      cancelDownload: vi.fn(),
+    };
+    window.CuojianUpdater = bridge;
+    useUpdateStore.setState({
+      release: { ...NEW_RELEASE, assets: { android: asset, windows: null } },
+      status: 'available',
+    });
+    const user = userEvent.setup();
+    renderUpdate();
+
+    expect(screen.queryByRole('link', { name: '前往 GitHub 下载' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '下载更新' }));
+    expect(bridge.startDownload).toHaveBeenCalledWith(
+      asset.url,
+      sha,
+      asset.name,
+      '9.9.9',
+      asset.size,
+    );
+    expect(screen.getByRole('progressbar', { name: '更新下载进度' })).toHaveAttribute(
+      'aria-valuenow',
+      '25',
+    );
+    expect(screen.getByText('正在下载更新…')).toBeInTheDocument();
+
+    nativeState = JSON.stringify({
+      state: 'ready',
+      downloaded: 4096,
+      total: 4096,
+      error: '',
+      fileName: asset.name,
+      versionName: '9.9.9',
+      canInstall: true,
+    });
+    expect(
+      await screen.findByRole('button', { name: '打开安装界面' }, { timeout: 2000 }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '打开安装界面' }));
+    expect(bridge.install).toHaveBeenCalledTimes(1);
+  });
+
+  it('Android：未授权安装未知应用时引导去设置，也可手动继续安装', async () => {
+    const asset = {
+      name: 'cuojian-9.9.9.apk',
+      size: 4096,
+      sha256: 'b'.repeat(64),
+      url: 'https://github.com/Velestia-star/cuojian/releases/download/v9.9.9/cuojian-9.9.9.apk',
+    };
+    const bridge = {
+      startDownload: vi.fn(),
+      getState: vi.fn(() =>
+        JSON.stringify({
+          state: 'needsPermission',
+          downloaded: 4096,
+          total: 4096,
+          error: '',
+          fileName: asset.name,
+          versionName: '9.9.9',
+          canInstall: false,
+        }),
+      ),
+      install: vi.fn(),
+      openInstallPermissionSettings: vi.fn(),
+      cancelDownload: vi.fn(),
+    };
+    window.CuojianUpdater = bridge;
+    useUpdateStore.setState({
+      release: { ...NEW_RELEASE, assets: { android: asset, windows: null } },
+      status: 'available',
+    });
+    const user = userEvent.setup();
+    renderUpdate();
+
+    await user.click(screen.getByRole('button', { name: '去允许安装' }));
+    expect(bridge.openInstallPermissionSettings).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/需要允许错笺安装应用/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '已授权，继续安装' }));
+    expect(bridge.install).toHaveBeenCalledTimes(1);
+  });
+
+  it('Windows：主进程下载完成后由用户确认退出并安装', async () => {
+    const asset = {
+      name: 'CuoJian-9.9.9-Setup.exe',
+      size: 8192,
+      sha256: 'c'.repeat(64),
+      url: 'https://github.com/Velestia-star/cuojian/releases/download/v9.9.9/CuoJian-9.9.9-Setup.exe',
+    };
+    const desktop = {
+      platform: 'win32',
+      downloadUpdate: vi.fn(async () => ({
+        state: 'ready',
+        version: '9.9.9',
+        downloaded: 8192,
+        total: 8192,
+        error: '',
+      })),
+      cancelUpdate: vi.fn(),
+      installUpdate: vi.fn(async () => ({ started: true })),
+      getUpdateState: vi.fn(async () => ({
+        state: 'idle',
+        version: '',
+        downloaded: 0,
+        total: 0,
+        error: '',
+      })),
+      onUpdateProgress: vi.fn(() => () => undefined),
+    };
+    window.cuojianDesktop = desktop as unknown as DesktopUpdateApi;
+    useUpdateStore.setState({
+      release: { ...NEW_RELEASE, assets: { android: null, windows: asset } },
+      status: 'available',
+    });
+    const user = userEvent.setup();
+    renderUpdate();
+
+    await user.click(screen.getByRole('button', { name: '下载更新' }));
+    expect(desktop.downloadUpdate).toHaveBeenCalledWith({
+      url: asset.url,
+      sha256: asset.sha256,
+      fileName: asset.name,
+      size: asset.size,
+      version: '9.9.9',
+    });
+    const installButton = await screen.findByRole('button', { name: '退出并安装更新' });
+    await user.click(installButton);
+    expect(desktop.installUpdate).toHaveBeenCalledTimes(1);
   });
 
   it('更新说明为空时给出占位文案而不是空白', () => {

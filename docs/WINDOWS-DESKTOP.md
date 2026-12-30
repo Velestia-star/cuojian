@@ -46,7 +46,7 @@ Electron 自带 Chromium，IndexedDB / CSS / 字体和 Chrome 完全一致，且
 
 - 主进程用自定义协议 `app://cuojian/` 提供 `dist/` 文件（不是 `file://`）。注册成 standard + secure 后，IndexedDB 按稳定 origin 持久化，升级/重装都不会丢。
 - 渲染进程完全沙箱化：`sandbox: true`、`contextIsolation: true`、无 `preload`，它就是一个纯网页。
-- 外链（更新详情里的「前往 GitHub 下载 / 完整更新日志」、给错笺点个 star、开源许可中的许可证链接）交给系统浏览器打开；更新检查由渲染层向 GitHub API 发只读 GET（D36 / R14 仅更新检查联网），不上传本地数据。
+- 外链（更新详情里的「打开发布页 / 完整更新日志」、给错笺点个 star、开源许可中的许可证链接）交给系统浏览器打开；更新检查由渲染层向 GitHub API 发只读 GET（D36 / D43 / R14 仅更新相关联网）；用户确认应用内更新后由主进程下载固定 Release 的 Setup、校验 SHA-256，退出后静默安装并重新打开新版本。不上传本地数据。
 - 单实例锁：重复双击只会把已有窗口提到前台。
 
 ---

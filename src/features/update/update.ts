@@ -1,5 +1,6 @@
-// 更新检查：目前应用唯一允许联网的地方（R14，2026-12-30 起）。
-// 这里只做「查 GitHub 最新 Release」与版本比较，不下载、不安装、不上传任何本地数据。
+// 更新检查：应用唯一允许联网的地方（R14，2026-12-30 起；D43 起允许下载 Release 里的安装包）。
+// 这里做「查 GitHub 最新 Release」与版本比较；下载 / 校验 / 安装交给 Android 原生桥与
+// Electron 主进程，前端不直接下载、不上传任何本地数据。
 // 存储持久化放在 app/updateStore，组件只读 store 的结果。
 
 import { REPO_URL } from '../about/appInfo';
@@ -20,6 +21,22 @@ export interface UpdateRelease {
   publishedAt: string;
   /** 发布页地址（由 tagName 拼出，不直接信任接口返回的任意 URL） */
   releaseUrl: string;
+  /** Release 里可供应用内更新的安装包；只接受固定命名 + 官方地址构造 */
+  assets: UpdateAssets;
+}
+
+export interface UpdateAsset {
+  name: string;
+  size: number;
+  /** 小写 hex；来自 GitHub API 的 digest（sha256:<hex>） */
+  sha256: string;
+  /** 由仓库地址 + tag + 文件名拼出，不信任 API 返回的 browser_download_url */
+  url: string;
+}
+
+export interface UpdateAssets {
+  android: UpdateAsset | null;
+  windows: UpdateAsset | null;
 }
 
 type VersionParts = [number, number, number];
@@ -69,7 +86,46 @@ function releaseUrlOf(tagName: string): string {
   return `${REPO_URL}/releases/tag/${encodeURIComponent(tagName)}`;
 }
 
-/** 校验 GitHub Release 响应；只保留页面需要的字段，不保留 assets / 任意链接。 */
+function downloadUrlOf(tagName: string, fileName: string): string {
+  return `${REPO_URL}/releases/download/${encodeURIComponent(tagName)}/${encodeURIComponent(fileName)}`;
+}
+
+function sha256OfDigest(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const match = /^sha256:([0-9a-f]{64})$/i.exec(value.trim());
+  return match ? match[1].toLowerCase() : null;
+}
+
+/**
+ * 只认本站发版脚本生成的固定文件名，并且必须有 digest。
+ * 没有可校验的安装包时返回 null，更新页会退回「打开发布页」。
+ */
+export function parseUpdateAssets(raw: unknown, tagName: string): UpdateAssets {
+  const assets: UpdateAssets = { android: null, windows: null };
+  if (!Array.isArray(raw)) return assets;
+  const version = tagName.replace(/^v/i, '');
+  const expected = {
+    android: `cuojian-${version}.apk`,
+    windows: `CuoJian-${version}-Setup.exe`,
+  };
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const name = typeof item.name === 'string' ? item.name : '';
+    const kind =
+      name === expected.android ? 'android' : name === expected.windows ? 'windows' : null;
+    if (!kind || assets[kind]) continue;
+    const sha256 = sha256OfDigest(item.digest);
+    const size =
+      typeof item.size === 'number' && Number.isFinite(item.size) && item.size > 0
+        ? Math.round(item.size)
+        : 0;
+    if (!sha256 || size === 0) continue;
+    assets[kind] = { name, size, sha256, url: downloadUrlOf(tagName, name) };
+  }
+  return assets;
+}
+
+/** 校验 GitHub Release 响应；只保留页面需要的字段与固定命名的安装包摘要。 */
 export function parseReleasePayload(raw: unknown): UpdateRelease {
   if (!isRecord(raw)) throw new Error('更新信息格式不正确');
   const tagName = typeof raw.tag_name === 'string' ? raw.tag_name.trim() : '';
@@ -85,6 +141,7 @@ export function parseReleasePayload(raw: unknown): UpdateRelease {
     notes,
     publishedAt,
     releaseUrl: releaseUrlOf(tagName),
+    assets: parseUpdateAssets(raw.assets, tagName),
   };
 }
 

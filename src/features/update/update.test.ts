@@ -5,6 +5,7 @@ import {
   fetchLatestRelease,
   isNewerVersion,
   parseReleasePayload,
+  parseUpdateAssets,
   parseVersion,
   shouldAutoCheckUpdate,
 } from './update';
@@ -85,6 +86,7 @@ describe('GitHub Release 响应校验', () => {
       notes: '- 新增自动检查更新\n- 修复一个问题',
       publishedAt: '2026-12-30T00:00:00Z',
       releaseUrl: 'https://github.com/Velestia-star/cuojian/releases/tag/v0.4.7',
+      assets: { android: null, windows: null },
     });
   });
 
@@ -110,6 +112,57 @@ describe('GitHub Release 响应校验', () => {
   it('更新说明过长时截断，避免把巨大正文塞进页面 / localStorage 之外的状态', () => {
     const release = parseReleasePayload({ tag_name: 'v0.5.0', body: 'a'.repeat(30_000) });
     expect(release.notes).toHaveLength(20_000);
+  });
+
+  it('只接受固定命名的安装包，下载地址由仓库 / tag / 文件名拼出，并要求 sha256 与大小', () => {
+    const androidSha = 'a'.repeat(64);
+    const windowsSha = 'b'.repeat(64);
+    const assets = parseUpdateAssets(
+      [
+        {
+          name: 'cuojian-0.5.0.apk',
+          size: 123456,
+          digest: `sha256:${androidSha.toUpperCase()}`,
+          browser_download_url: 'https://evil.example/cuojian.apk',
+        },
+        {
+          name: 'CuoJian-0.5.0-Setup.exe',
+          size: 654321,
+          digest: `sha256:${windowsSha}`,
+          browser_download_url: 'https://evil.example/setup.exe',
+        },
+        { name: 'cuojian-0.5.0.apk', size: 1, digest: `sha256:${windowsSha}` },
+        { name: 'evil.apk', size: 1, digest: `sha256:${androidSha}` },
+      ],
+      'v0.5.0',
+    );
+    expect(assets.android).toEqual({
+      name: 'cuojian-0.5.0.apk',
+      size: 123456,
+      sha256: androidSha,
+      url: 'https://github.com/Velestia-star/cuojian/releases/download/v0.5.0/cuojian-0.5.0.apk',
+    });
+    expect(assets.windows).toEqual({
+      name: 'CuoJian-0.5.0-Setup.exe',
+      size: 654321,
+      sha256: windowsSha,
+      url: 'https://github.com/Velestia-star/cuojian/releases/download/v0.5.0/CuoJian-0.5.0-Setup.exe',
+    });
+  });
+
+  it('缺少 digest / 大小 / 文件名与 tag 不匹配时不给应用内更新入口', () => {
+    const sha = 'c'.repeat(64);
+    const assets = parseUpdateAssets(
+      [
+        { name: 'cuojian-0.5.0.apk', size: 100, digest: 'md5:abc' },
+        { name: 'cuojian-0.5.0.apk', size: 100 },
+        { name: 'cuojian-0.5.0.apk', size: 0, digest: `sha256:${sha}` },
+        { name: 'cuojian-0.5.1.apk', size: 100, digest: `sha256:${sha}` },
+        { name: 'CuoJian-0.5.0-Setup.exe', size: -1, digest: `sha256:${sha}` },
+      ],
+      'v0.5.0',
+    );
+    expect(assets).toEqual({ android: null, windows: null });
   });
 });
 

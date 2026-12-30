@@ -8,13 +8,15 @@
  * 2. 用自定义协议 `app://cuojian/` 提供文件，而不是 file://：
  *    file:// 在 Chromium 里是特殊源，IndexedDB 会受限；注册成 standard + secure 的
  *    自定义协议后，数据按稳定 origin 持久化，重装/升级都不会丢。
- * 3. 渲染进程完全沙箱化（sandbox + contextIsolation + 无 preload），它只是一个网页。
+ * 3. 渲染进程沙箱化（sandbox + contextIsolation），只通过 preload 暴露应用内更新桥接（D43）。
  * 4. 外链交给系统浏览器打开，应用内不开新窗口。
  */
 
-const { app, BrowserWindow, Menu, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, protocol, session, shell, ipcMain } = require('electron');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { validateRequest, downloadUpdate } = require('./updater.cjs');
 
 const APP_ID = 'com.cuojian.desktop';
 const APP_NAME = 'CuoJian';
@@ -24,6 +26,11 @@ const APP_HOST = 'cuojian';
 const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
 const DIST_DIR = path.join(__dirname, '..', 'dist');
 const ICON_PATH = path.join(__dirname, 'assets', 'icon.ico');
+
+let desktopUpdateState = { state: 'idle', version: '', downloaded: 0, total: 0, error: '' };
+let verifiedInstaller = null;
+let activeUpdateRequest = null;
+let updateCancelRequested = false;
 
 // 数据目录固定成 ASCII 路径：%APPDATA%\CuoJian。
 // 不跟着中文产品名走，卸载、备份、排查问题时都不用猜路径。
@@ -46,6 +53,187 @@ protocol.registerSchemesAsPrivileged([
 
 function isExternalUrl(url) {
   return /^(https?:\/\/|mailto:)/i.test(url);
+}
+
+function updateDir() {
+  return path.join(app.getPath('userData'), 'updates');
+}
+
+function broadcastUpdateState() {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.send('cuojian-update:progress', desktopUpdateState);
+  }
+}
+
+function setDesktopUpdateState(patch) {
+  desktopUpdateState = { ...desktopUpdateState, ...patch };
+  broadcastUpdateState();
+  return desktopUpdateState;
+}
+
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function psQuote(value) {
+  return `'${String(value).replace(/'/g, "''")}'`;
+}
+
+function cleanupUpdateCache() {
+  try {
+    const dir = updateDir();
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    for (const name of fs.readdirSync(dir)) {
+      const file = path.join(dir, name);
+      if (fs.statSync(file).mtimeMs < cutoff) fs.rmSync(file, { force: true });
+    }
+  } catch {
+    // 缓存目录不存在 / 读不了都不影响启动
+  }
+}
+
+function registerUpdateIpc() {
+  ipcMain.handle('cuojian-update:state', () => desktopUpdateState);
+
+  ipcMain.handle('cuojian-update:download', async (_event, request) => {
+    try {
+      const clean = validateRequest(request);
+      if (
+        verifiedInstaller &&
+        verifiedInstaller.version === clean.version &&
+        fs.existsSync(verifiedInstaller.path)
+      ) {
+        return setDesktopUpdateState({
+          state: 'ready',
+          version: clean.version,
+          downloaded: clean.size,
+          total: clean.size,
+          error: '',
+        });
+      }
+      if (
+        desktopUpdateState.state === 'downloading' ||
+        desktopUpdateState.state === 'verifying'
+      ) {
+        return desktopUpdateState;
+      }
+      updateCancelRequested = false;
+      setDesktopUpdateState({
+        state: 'downloading',
+        version: clean.version,
+        downloaded: 0,
+        total: clean.size,
+        error: '',
+      });
+      const result = await downloadUpdate(
+        clean,
+        updateDir(),
+        (progress) => {
+          if (progress.state === 'downloading' || progress.state === 'verifying') {
+            setDesktopUpdateState({
+              state: progress.state,
+              version: clean.version,
+              downloaded: progress.downloaded,
+              total: progress.total,
+              error: '',
+            });
+          }
+        },
+        (req) => {
+          activeUpdateRequest = req;
+        },
+      );
+      verifiedInstaller = {
+        path: result.path,
+        version: clean.version,
+        sha256: clean.sha256,
+        size: clean.size,
+      };
+      return setDesktopUpdateState({
+        state: 'ready',
+        version: clean.version,
+        downloaded: clean.size,
+        total: clean.size,
+        error: '',
+      });
+    } catch (error) {
+      if (updateCancelRequested) {
+        updateCancelRequested = false;
+        return setDesktopUpdateState({
+          state: 'idle',
+          version: '',
+          downloaded: 0,
+          total: 0,
+          error: '',
+        });
+      }
+      return setDesktopUpdateState({
+        state: 'error',
+        error: errorMessage(error) || '下载更新失败，请重试',
+      });
+    }
+  });
+
+  ipcMain.handle('cuojian-update:cancel', () => {
+    if (
+      desktopUpdateState.state !== 'downloading' &&
+      desktopUpdateState.state !== 'verifying'
+    ) {
+      return desktopUpdateState;
+    }
+    updateCancelRequested = true;
+    if (activeUpdateRequest) {
+      try {
+        activeUpdateRequest.destroy(new Error('已取消'));
+      } catch {
+        // 请求已经结束
+      }
+    }
+    activeUpdateRequest = null;
+    return setDesktopUpdateState({
+      state: 'idle',
+      version: '',
+      downloaded: 0,
+      total: 0,
+      error: '',
+    });
+  });
+
+  ipcMain.handle('cuojian-update:install', () => {
+    if (!verifiedInstaller || !fs.existsSync(verifiedInstaller.path)) {
+      return { started: false, error: '安装包尚未下载完成，请先下载更新' };
+    }
+    const root = path.resolve(updateDir());
+    const setupPath = path.resolve(verifiedInstaller.path);
+    if (
+      !setupPath.startsWith(root + path.sep) ||
+      !setupPath.endsWith('-Setup.exe')
+    ) {
+      return { started: false, error: '安装包路径不合法' };
+    }
+    setDesktopUpdateState({ state: 'installing', error: '' });
+    // NSIS 安装器要求先退出正在运行的错笺；延迟 2 秒等主进程退出后再静默安装，
+    // 安装完成后自动重新打开新版本。题库在 %APPDATA%\CuoJian，与安装目录无关。
+    const appExe = process.execPath;
+    const script = [
+      'Start-Sleep -Seconds 2',
+      `Start-Process -FilePath ${psQuote(setupPath)} -ArgumentList '/S' -Wait`,
+      `Start-Process -FilePath ${psQuote(appExe)}`,
+    ].join('; ');
+    try {
+      const child = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script],
+        { detached: true, stdio: 'ignore', windowsHide: true },
+      );
+      child.unref();
+    } catch (error) {
+      setDesktopUpdateState({ state: 'error', error: errorMessage(error) });
+      return { started: false, error: '无法启动安装程序' };
+    }
+    setTimeout(() => app.quit(), 500);
+    return { started: true };
+  });
 }
 
 /** 静态资源的 Content-Type：自建协议不会替我们猜类型，漏一个就会让浏览器按纯文本渲染。 */
@@ -166,11 +354,12 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
-      // 渲染层就是个普通网页，拿不到 Node，也不需要 preload
+      // 渲染层仍是沙箱网页，拿不到 Node；preload 只暴露应用内更新桥接
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
       spellcheck: false,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
 
@@ -232,6 +421,8 @@ if (!hasLock) {
 
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
+    registerUpdateIpc();
+    cleanupUpdateCache();
 
     // 错笺不需要摄像头/麦克风/通知等任何权限，一律拒绝
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {

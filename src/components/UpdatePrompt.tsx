@@ -82,7 +82,7 @@ export function UpdatePrompt() {
           当前版本 {versionLabel(APP_VERSION)}。是否查看本次更新？
         </p>
         <p className={styles.note}>
-          「更新」会打开更新详情页，由你自行前往 GitHub 下载；不会自动下载或安装。
+          「更新」会打开更新详情页：Android / Windows 可在应用内下载并安装，浏览器版会打开发布页。
         </p>
         <div className={styles.actions}>
           <button

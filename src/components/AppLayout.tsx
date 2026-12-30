@@ -90,7 +90,7 @@ export function AppLayout() {
       <footer className={styles.footer}>
         <span className={styles.footerInner}>
           <LockIcon size={13} />
-          数据只在本机 · 无账号 · 仅更新检查联网
+          数据只在本机 · 无账号 · 仅更新相关联网
         </span>
       </footer>
 

@@ -1,11 +1,13 @@
 # 错笺 CuoJian
 
-把错题记下来、排好队、反复磨。**本地优先**：无账号、无统计，数据只在你自己的浏览器里；仅在检查更新时联网。
+把错题记下来、排好队、反复磨。**本地优先**：无账号、无统计，数据只在你自己的浏览器里；仅在更新相关操作时联网。
 
 > 背答案没用，因为选项顺序骗了你。错笺每次作答都重新打乱选项，正确答案按**选项身份**判定；
 > 答错的题自动回到队列后方，隔几道再出现；答对的题由你决定「保留」还是「划去」。
 
 当前最新已发布版本：**v0.4.8**（外观页重排为「明暗 / 配色 / 界面风格」并统一为纸笺单一风格、六种配色；Android 系统返回按页面层级逐级回退；题目互传与学科管理入口移到设置首页；关于页新增「错笺作者」区与 GitHub / B站 外链）。
+
+`main` 上另有未发版改动：D43 更新页支持应用内下载、SHA-256 校验与安装（Android 系统安装器 / Windows Setup），浏览器版保留发布页兜底；v0.4.8 Release 正文已改为仅用户可读的更新简介。版本号仍为 0.4.8，等待发版指令。
 
 ## 下载 Android 版
 
@@ -13,7 +15,7 @@
 
 - 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.4.8.apk`（约 3.9 MB，Android 6.0+，通用包，`versionCode 11`）。
 - 安装：手机浏览器打开下载链接 → 允许「安装未知来源应用」→ 安装。
-- **只申请 `INTERNET` 权限用于检查更新**（D36 / R14）；不登录、不采集、不上传题库，离线也能正常使用。数据存在手机本机，**卸载会清空**，升级前先在 App 里导出 JSON 备份。
+- **仅申请 `INTERNET`（检查更新 / 下载安装包）与 `REQUEST_INSTALL_PACKAGES`（把已校验的 APK 交给系统安装器）**，不申请存储权限；不登录、不采集、不上传题库，离线也能正常使用。支持应用内下载并安装更新（D43）。数据存在手机本机，**卸载会清空**，升级前先在 App 里导出 JSON 备份。
 - 不想装 App：网页版 <https://Velestia-star.github.io/cuojian/>，功能一致。
 
 <p>
@@ -44,7 +46,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 > 启动后自动打开浏览器；关掉那个黑窗口就停止服务。失败时窗口会停住并告诉你原因。
 >
 > ⚠️ 从 GitHub 下载 ZIP 的**非开发者**：本机运行需要先装 [Node.js 18+](https://nodejs.org/)。
-> 不想装环境就直接用在线版：<https://Velestia-star.github.io/cuojian/>（功能完全一样，数据存在你自己浏览器里，不上传题库；仅检查更新时联网）。
+> 不想装环境就直接用在线版：<https://Velestia-star.github.io/cuojian/>（功能完全一样，数据存在你自己浏览器里，不上传题库；仅在检查 / 下载更新时联网）。
 
 > 数据都在本机浏览器里。换设备或清缓存前，打开右上角齿轮 →「设置 → 数据」→「备份与恢复」（`/#/backup`）导出 JSON。
 
@@ -73,7 +75,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 | R11 数据表 | ✅ question / option / answer / card / attempt / session / tag / setting / queue_item |
 | R12 队列持久化 | ✅ 每次作答后写回 `queue_item` + `setting`，重进接着刷，不重新打乱 |
 | R13 一轮可结束 | ✅ 队列空 / 用户点结束 / 50 题上限，三种终点都进结算页；进度常显 |
-| R14 仅更新检查联网 | ✅ 仅手动 / 自动检查更新时向 GitHub 查询最新 Release（每天最多一次）；不上传题库、无第三方 SDK、无统计；Android 只申请 INTERNET 权限用于更新检查 |
+| R14 仅更新相关联网 | ✅ 仅手动 / 自动检查更新时向 GitHub 查询最新 Release（每天最多一次），以及用户确认应用内更新后从 GitHub Release 下载固定命名安装包；不上传题库、无第三方 SDK、无统计；Android 申请 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`，不申请存储权限 |
 | R15 划去可撤销 | ✅ 软删除 `archivedAt`，5 秒内可撤销；没选就退出按「保留」恢复 |
 | R16 编辑不破坏历史 | ✅ 题目 `revision` 递增、选项软删除、attempt 只追加 |
 
@@ -144,20 +146,22 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - **外观子页（D41）**：从上到下是「明暗」（浅色 / 深色 / 跟随系统，三张带纸笺预览的按钮卡片）、「配色」（陶土 / 松石 / 雾蓝 / 暮紫 / 琥珀 / 石墨六个带名字的小圆点）、「界面风格」（竖排列表，唯一一项「纸笺」并带勾选标记）。没有自定义调色、色相滑杆、壁纸、主题包或导入入口。明暗与配色都是全局状态，点选后立即生效并落盘；不丢当前一轮与数据。详见上方「界面风格与配色」。
 - **数据子页（D35；D39 / D42 调整）**：题目 / 在池 / 已划去 / 最近备份四个统计数字；只保留「数据与备份」卡片（含「备份与恢复」入口）。题目互传（D39）与「学科管理」（D42）已移到设置首页，数据子页不再出现。设置页只读 store 里已有的快照，不直接读写数据库。
 - **关于子页（D36；D40 加作者区）**：版本号与构建时间、检查更新、自动检查更新开关（每天检查一次）、给错笺点个 star、开源许可（`/#/settings/licenses`）；「关于错笺」卡片下方是「错笺作者」区：GitHub 主页 `@Velestia-star` 与 B站主页 `beckam-` 两条外链，点击在新窗口 / 系统浏览器打开。版本号构建期从 `package.json` 注入（`__APP_VERSION__`），构建时间是打包那一刻（`__APP_BUILD_TIME__`），所以不会出现「关于页写的版本」和「实际发版」对不上。旧「更新日志 / 开源地址」行不再单独列出：完整更新日志在更新详情页，开源许可入口替代开源地址行。
-- **更新检查（v0.4.7 / D36）**：应用唯一联网的功能。手动点「检查更新」或启动时自动检查（默认开启、24 小时最多一次）向 GitHub Releases API 查询最新版本；发现新版本时启动弹窗提供「更新 / 暂不更新」，点「更新」进入 `/#/settings/update` 更新详情页，显示新版本、当前版本、发布时间与本次更新说明；下载按钮只打开 GitHub 发布页，不自动下载 / 安装。详见下方「更新检查」。
+- **更新检查与应用内更新（v0.4.7 / D36；D43 加应用内更新）**：应用唯一联网的功能。手动点「检查更新」或启动时自动检查（默认开启、24 小时最多一次）向 GitHub Releases API 查询最新版本；发现新版本时启动弹窗提供「更新 / 暂不更新」，点「更新」进入 `/#/settings/update` 更新详情页，显示新版本、当前版本、发布时间与本次更新说明；Android / Windows 可直接在更新页下载、校验并安装，浏览器版仍打开 GitHub 发布页。详见下方「更新检查与应用内更新」。
 - **验证状态（v0.4.7，D36）**：Puppeteer + Edge **173/173 断言**、76 张截图、0 预期外 console error / pageerror、0 其他外部请求（GitHub API 由验收脚本请求拦截注入合成 v9.9.9 响应）；覆盖纸笺 / 原生 × 深 / 浅色 390×844 手机 + 两套 1280×900 深色桌面，12 个页面（新增更新详情 / 开源许可）DOM 结构逐节点一致、外壳 / 主内容 / 底坞 / 页脚尺寸在 1.5px 容差内一致；自动检查弹窗在两种界面的深色手机上验证「更新 / 暂不更新」、24 小时节流、关闭自动检查；浅色手机两种界面验证已是最新 / 503 失败；脚本 / 结果在仓库外 `.tmp/qa-update-check/`（D35 的 143/143 记录保留在 `.tmp/qa-settings-actions/`），v0.4.7 最终构建复跑 173/173 通过（`.tmp/qa-v047/`）。
 - **验证状态（D38–D42，v0.4.8）**：`npm test` **36 个文件 / 396 例**；外观专项 Puppeteer + Edge **36/36 断言**、17 张截图（`.tmp/qa-appearance/`：纸笺单一风格 × 手机 / 桌面 × 浅 / 深色、明暗 3 项 / 配色 6 个逐个换色并落盘、明暗切换保留配色、设置首页外观摘要、旧 classic 偏好迁移松石、学科管理真实点击、数据子页清理、界面风格仅纸笺一项且无自定义 / 导入）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-appearance-full/`，4 组合 × 12 页 + 自动检查流程）；返回手势回归 **50/50**（`.tmp/qa-back-appearance/`）；v0.4.8 最终版本构建上复跑三套验收全部通过（**合计 209 断言、81 张截图**，`.tmp/qa-v048/`）；全部 0 console error / pageerror / 外部请求。
+- **验证状态（D43，`main` 未发版）**：`npm run typecheck`、`npm test` **38 个文件 / 406 例**、`npm run build` 通过；Puppeteer + Edge 应用内更新专项 **21/21 断言**、8 张截图（`.tmp/qa-inapp-update/native/`：Android 深 / 浅色手机 + Windows 浅 / 深色桌面，注入 Android / Windows 原生桥，验证下载参数、进度、下载完成状态、安装未知应用授权后继续安装、Windows 退出并安装，0 console error / pageerror / 外部请求）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-inapp-update/full/`）；返回手势回归 **50/50**、12 张截图（`.tmp/qa-inapp-update/back/`）。Android 离线 debug 编译通过，`aapt2` 权限为 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的动态接收器权限，dex 含 `CuojianUpdater` / `startDownload`；Windows `npm run desktop:build` 通过，asar 包含 `preload.cjs` / `updater.cjs`。**未验证**：真实 Android 设备的下载 / 安装 / 「安装未知应用」授权，真实 Windows 的下载 / 静默安装 / 自动重启，以及真实新版 Release（本轮 QA 用请求拦截注入合成 `v9.9.9` 与假桥接）。本轮未 bump 版本、未发版。
 - **入口整理（D35；D39 / D42 调整）**：顶栏三个点菜单及其「备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包」四项已删除，不再有全局快捷菜单；备份与恢复在「设置 → 数据」，导出勾选题 / 接收题目包自 D39 起在设置首页，学科管理自 D42 起在设置首页。
 
-### 更新检查（v0.4.7 / D36）
+### 更新检查与应用内更新（v0.4.7 / D36；D43 加应用内更新）
 
 - **关于页五个入口 + 作者区**：版本（含构建时间）、检查更新、自动检查更新开关（每天检查一次）、给错笺点个 star（GitHub 仓库外链）、开源许可（`/#/settings/licenses`，列出本应用 MIT 与直接依赖的许可证）；D40 起卡片下方新增「错笺作者」区，GitHub 主页 `@Velestia-star`（`https://github.com/Velestia-star`）与 B站主页 `beckam-`（`https://space.bilibili.com/494890811`）两条外链在新窗口 / 系统浏览器打开。
 - **自动检查**：默认开启；进入软件（共用 `AppLayout` 挂载）时触发，`localStorage` 记录 `cuojian:update:lastCheckedAt`，未满 24 小时不重复请求；手动「检查更新」不受节流限制。关闭开关写入 `cuojian:update:auto = 0`，重启后不请求、不弹窗；开启后从下次进入软件起按节流检查。检查无论成功失败都记录时间，自动模式下失败等到 24 小时后再试。
 - **启动弹窗**：仅自动检查发现新版本时弹出，显示新版本号与当前版本，两个按钮「更新」/「暂不更新」；Esc / 点遮罩等同暂不更新；焦点默认在「更新」，Tab 在弹窗内循环。「暂不更新」只关闭本次，不永久忽略该版本；24 小时后再次自动检查时还会提示。
-- **更新详情页 `/#/settings/update`**：显示新版本 / 当前版本 / 发布时间 / GitHub Release 的本次更新说明（标题、列表、粗体、行内代码、链接；全部 React 节点渲染，不执行响应里的 HTML）；按钮「前往 GitHub 下载」（发布 tag 页）与「完整更新日志」；已是最新版本 / 检查失败时显示状态与「重新检查」。直接刷新更新页会重新查询一次。
-- **联网边界**：只向 `https://api.github.com/repos/Velestia-star/cuojian/releases/latest` 发 GET；`Accept: application/vnd.github+json`、`credentials: omit`、`referrerPolicy: no-referrer`、`cache: no-store`、12 秒超时；只读公开的 tag / 标题 / 说明 / 发布时间，不上传任何本地数据；自动检查失败静默，手动检查显示「检查失败，请检查网络后重试」。不引入第三方 SDK / 统计。
-- **Android 权限**：manifest 只新增 `android.permission.INTERNET` 用于上述更新检查；本地资源仍走 WebViewAssetLoader，离线功能不受影响。Windows Electron / Web / Android 共用同一前端实现。
-- **未验证边界**：真实 GitHub API 在 Electron 壳 / Android WebView 中的联网与打开外链行为、真机 / 真实新版本；v0.4.8 已重新构建 Windows Setup 与 Android APK，但未做真机安装与实际新版本升级验证。
+- **更新详情页 `/#/settings/update`**：显示新版本 / 当前版本 / 发布时间 / GitHub Release 的本次更新说明（标题、列表、粗体、行内代码、链接；全部 React 节点渲染，不执行响应里的 HTML）；`已是最新版本` / `检查失败` 时显示状态与「重新检查」。直接刷新更新页会重新查询一次。
+- **应用内更新（D43）**：Android 原生桥（`AppUpdateInstaller`）后台下载固定命名的 `cuojian-<版本>.apk` 到应用缓存，边下边算 SHA-256，核对 GitHub API 的 `digest` 与大小后经 FileProvider 打开**系统安装器**（仍需用户在系统确认框点安装）；Android 8.0+ 未授权「安装未知应用」时页面显示「去允许安装」，授权返回后继续安装。Windows 由 Electron 主进程（`electron/updater.cjs`）下载 `CuoJian-<版本>-Setup.exe` 到 `%APPDATA%\CuoJian\updates`，校验 SHA-256 后由用户点击「退出并安装更新」：应用退出、静默运行现有 NSIS Setup 并重新打开新版本。主按钮按平台显示「下载更新」「打开安装界面」/「退出并安装更新」或「去允许安装」；下载 / 校验过程有进度条、取消与重试；浏览器版没有原生安装器，仍是「前往 GitHub 下载」。保留「完整更新日志」与发布页外链兜底。断点续传 / 增量补丁暂未做。
+- **联网边界**：查询仍是向 `https://api.github.com/repos/Velestia-star/cuojian/releases/latest` 发 GET（`Accept: application/vnd.github+json`、`credentials: omit`、`referrerPolicy: no-referrer`、`cache: no-store`、12 秒超时，只读公开的 tag / 标题 / 说明 / 发布时间）；D43 起，仅在用户确认应用内更新后，由 Android 原生 / Electron 主进程从 `https://github.com/Velestia-star/cuojian/releases/download/<tag>/<固定文件名>` 下载安装包（Windows 可能重定向到 `objects.githubusercontent.com`），下载后校验 SHA-256。仍不上传任何本地数据、不引入第三方 SDK / 统计；自动检查失败静默，手动检查显示「检查失败，请检查网络后重试」。渲染层不直接下载安装包。
+- **Android 权限**：manifest 声明 `android.permission.INTERNET`（检查更新 / 下载安装包）与 `android.permission.REQUEST_INSTALL_PACKAGES`（把已校验的 APK 交给系统安装器）；本地资源仍走 WebViewAssetLoader，离线功能不受影响；不申请存储权限。Windows Electron / Web / Android 共用同一套前端页面。
+- **未验证边界**：真实 GitHub API / 真实 Release 资产在 Electron 壳 / Android WebView 中的下载与外链行为、Android 真机应用内安装与「安装未知应用」授权、Windows 实际静默安装 / 自动重新打开（本轮构建与桥接 / 模拟环境验证；真机与真实安装未做）；v0.4.8 已构建 Windows Setup 与 Android APK，但未做真机安装与实际新版本升级验证。
 
 ### Windows 桌面版（v0.4）
 
@@ -247,7 +251,7 @@ scripts/        build-desktop.mjs：Web 构建 → electron-builder → makensis
 npm test
 ```
 
-当前基线：**36 个文件 / 396 例**（2026-12-30，v0.4.8 发布基线；v0.4.7 发布时为 35 个文件 / 377 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 18 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例。
+当前基线：**38 个文件 / 406 例**（2026-12-31，`main` 含未发版 D43；v0.4.8 发布时为 36 个文件 / 396 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 18 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例；D43 新增 10 例（更新资产解析 2、更新页 Android / Windows 流程 3、原生状态解析 3、Electron 请求校验 2）。
 
 覆盖重点：
 
@@ -270,7 +274,7 @@ npm test
 - 设置页分层改版（v0.4.7，D32 / D33 / D35 / D36；D39 / D40 / D42 调整）：`src/pages/SettingsPage.test.tsx` 18 例，覆盖设置首页三个入口与摘要、题目互传两个按钮与常驻隐藏文件框、学科管理入口在设置首页、数据子页不再有互传按钮 / 文件框 / 学科管理、选文件导入合并、未勾选导出只提示、勾选后显示「导出勾选题（2）」并调用 store 导出、三个入口进入独立子页并返回、明暗与配色切换落盘、数据页统计与备份入口、关于页自动检查开关与手动检查成功 / 最新 / 失败、作者区 GitHub / B站 外链属性（`target=_blank`、`rel` 含 `noreferrer`）
 - 作者静态信息（D40，v0.4.8）：`src/features/about/appInfo.test.ts` 7 例，锁住 `AUTHOR_GITHUB_URL = https://github.com/Velestia-star` 与按 UID 固定的 `AUTHOR_BILIBILI_URL = https://space.bilibili.com/494890811`
 - 顶栏入口整理（v0.4.7，D35）：`src/App.test.tsx` 2 例，验证空题库引导之外，顶栏不再有「更多功能」按钮或 `role=menu`，保留主题切换按钮与设置齿轮；旧 `MoreMenu` 组件、样式与 6 例测试已删除
-- 更新检查（v0.4.7，D36）：`src/features/update/update.test.ts` 14 例（版本号比较、24 小时节流、Release 响应校验、只读 GET 与错误）、`src/app/updateStore.test.ts` 12 例（自动 / 手动检查、节流落盘、并发共用请求、最新 / 失败静默、暂不更新）、`src/components/UpdatePrompt.test.tsx` 8 例（启动弹窗、更新 / 暂不更新 / Esc、关闭自动检查、静默、更新页不触发自动检查）、`src/pages/SettingsUpdatePage.test.tsx` 5 例（更新说明 Markdown、空说明、已是最新、直接打开查询、失败重试）、`src/pages/SettingsLicensesPage.test.tsx` 2 例；`src/pages/SettingsPage.test.tsx` D36 时为 15 例（补自动检查开关与手动检查成功 / 最新 / 失败），D39 / D40 后 17 例，D41 / D42 后共 18 例；`src/App.test.tsx` 仍为 2 例，测试里关闭自动检查避免触网
+- 更新检查（v0.4.7，D36；D43 扩展）：`src/features/update/update.test.ts` 16 例（版本号比较、24 小时节流、Release 响应校验、只读 GET 与错误；D43 加固定命名安装包 / digest / 大小解析与拒绝）、`src/app/updateStore.test.ts` 12 例（自动 / 手动检查、节流落盘、并发共用请求、最新 / 失败静默、暂不更新）、`src/components/UpdatePrompt.test.tsx` 8 例（启动弹窗、更新 / 暂不更新 / Esc、关闭自动检查、静默、更新页不触发自动检查）、`src/pages/SettingsUpdatePage.test.tsx` 8 例（更新说明 Markdown、空说明、已是最新、直接打开查询、失败重试；D43 加 Android 进度 / 安装、授权引导、Windows 退出并安装）、`src/features/update/nativeUpdate.test.ts` 3 例（Android / Windows 状态解析与平台判定）、`src/features/update/electronUpdater.test.ts` 2 例（Electron 更新请求校验）、`src/pages/SettingsLicensesPage.test.tsx` 2 例；`src/pages/SettingsPage.test.tsx` D36 时为 15 例（补自动检查开关与手动检查成功 / 最新 / 失败），D39 / D40 后 17 例，D41 / D42 后共 18 例；`src/App.test.tsx` 仍为 2 例，测试里关闭自动检查避免触网
 - 界面统一（D41）：删除 `src/app/uiMode.tsx`、`src/app/uiMode.test.ts`、`src/classic/**`（含 `classic.css` 与旧 `ClassicApp` 测试）；所有页面统一为纸笺风格，原「原生」绿松石配色并入「松石」配色；`main.tsx` 不再加载 `classic.css`，`useTheme` 只同步当前主题的 `theme-color`
 - Android 系统返回层级（D38，v0.4.8）：`src/app/backNavigation.test.ts`（14 例）锁住全部路由的父级映射、末尾斜杠与未知路径兜底；`src/app/BackButtonBridge.test.tsx`（1 例）从 `/#/settings/appearance` 调 `window.__cuojianHandleBack()` 验证「外观 → 设置 → 题库 → 返回 false 交给原生退出」与 hash 变化；浏览器验收另覆盖更新 / 开源许可 → 关于 → 设置 → 题库、学科管理 / 备份 / 录入 → 题库及 0 外部请求
 
@@ -279,7 +283,7 @@ npm test
 ## 已知限制
 
 - **导入是整表替换，不做合并**。想合并两台设备的题库只能手改 JSON（比较容易改坏引用）。
-- 备份是手动的：超过 7 天没导出，题库页顶部会提醒，但不会自动上传 / 自动同步（R14 仅更新检查联网，题库不上传）。
+- 备份是手动的：超过 7 天没导出，题库页顶部会提醒，但不会自动上传 / 自动同步（R14 仅更新相关联网，题库不上传）。
 - 题库列表一次性读全表，题库上千条后会卡，需要虚拟列表 + 分页。
 - 作答页刷新会重新洗一次选项（已提交的答案不会丢，因为作答记录是作答那一刻落库的）。
 - 没有 E2E（Playwright 留到有稳定 UI 之后再补，先保证纯函数与 store 的测试绿）。
@@ -303,6 +307,7 @@ npm test
 - [x] 删除顶栏三个点菜单，备份 / 学科管理 / 题目互传并入设置（D35，v0.4.7；D39 / D42 再把题目互传 / 学科管理移到设置首页）
 - [x] 题目互传（导出勾选题 / 接收题目包）从数据子页移到设置首页（D39，v0.4.8）
 - [x] 自动检查更新、启动更新弹窗、更新详情页、关于页改版与开源许可（D36，v0.4.7）
+- [x] 应用内下载 / SHA-256 校验 / 安装更新（Android 系统安装器、Windows Setup；D43，`main` 未发版）
 - [x] 双端界面重构（v0.2 P0-C）；D33 共用页面树，D41 统一为纸笺单一风格
 - [x] 原生界面排版对齐纸笺 + 补齐题目互传入口（D33，v0.4.7；D41 删除单独模式）
 - [x] 外观页重排为明暗 / 配色 / 界面风格；六种配色；删除原生模式与自定义 / 导入入口（D41，v0.4.8）
@@ -322,9 +327,9 @@ npm test
 
 - 所有数据存在浏览器 IndexedDB（库名 `cuojian`），不经过任何服务器。
 - 备份是你自己在「备份与恢复」页导到本机下载目录的 JSON 文件，导出这一动作本身也不联网。
-- 更新检查是应用唯一的联网功能：仅在手动「检查更新」或自动检查开启时请求 GitHub Releases API（`api.github.com`，每天最多一次）；不带账号 / Cookie / 凭据，referrer 不发送，只读取公开的版本号、发布时间与更新说明，不上传任何本地数据，不埋点；自动检查可在「设置 → 关于」关闭。下载按钮与关于页的作者 GitHub / B站 主页只是外部链接，点击由浏览器 / 系统浏览器打开，应用本身不发起这些请求（D40）。下载按钮只是打开 GitHub 发布页，由浏览器下载。
+- 更新相关是应用唯一的联网功能：仅在手动「检查更新」或自动检查开启时请求 GitHub Releases API（`api.github.com`，每天最多一次），以及用户确认应用内更新后从 GitHub Release 下载对应平台的安装包（Android APK / Windows Setup），下载后校验 SHA-256；不带账号 / Cookie / 凭据，referrer 不发送，不上传任何本地数据，不埋点；自动检查可在「设置 → 关于」关闭。关于页的作者 GitHub / B站 主页只是外部链接，点击由浏览器 / 系统浏览器打开，应用本身不发起这些请求（D40）；浏览器版更新按钮仍只是打开 GitHub 发布页。
 - 没有账号、没有遥测、没有崩溃上报、没有广告 SDK。
-- Android 只申请 `INTERNET` 权限用于更新检查；不申请位置 / 存储 / 通知等其他权限（D36 / R14）。
+- Android 只申请 `INTERNET`（更新检查 / 下载安装包）与 `REQUEST_INSTALL_PACKAGES`（系统安装器）权限；不申请位置 / 存储 / 通知等其他权限（D36 / D43 / R14）。
 
 ---
 

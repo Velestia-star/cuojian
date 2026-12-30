@@ -4,6 +4,8 @@
     <!-- 仅用于「检查更新 / 自动检查更新」向 GitHub 查询最新 Release；
          本地题库、备份、互传都不上传，应用内没有其他网络请求（R14）。 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 应用内更新：下载并校验 APK 后交给系统安装器（D43）；不申请存储权限。 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="true"

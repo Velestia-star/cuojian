@@ -134,6 +134,69 @@
   padding: 4px 22px 0;
 }
 
+.installPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 22px 4px;
+  border-top: 1px solid var(--line);
+}
+
+.installPanel .tip {
+  padding: 0 0 16px;
+}
+
+.installText {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.installError {
+  margin: 0;
+  color: var(--wrong);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.progressHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.progressTrack {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  transition: width 0.25s ease;
+}
+
+.progressMeta {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.smallBtn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
 .action {
   flex: 1 1 180px;
   justify-content: center;
@@ -189,6 +252,11 @@
 
   .actions,
   .tip {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .installPanel {
     padding-left: 16px;
     padding-right: 16px;
   }

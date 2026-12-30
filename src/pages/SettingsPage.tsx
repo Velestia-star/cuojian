@@ -255,7 +255,7 @@ export function SettingsPage() {
       <div className={styles.footNote}>
         <LockIcon size={14} />
         <p>
-          <strong>{APP_NAME}的数据只在本机</strong>：除检查更新外不联网，无账号、无统计。
+          <strong>{APP_NAME}的数据只在本机</strong>：除检查更新与应用内更新外不联网，无账号、无统计。
         </p>
       </div>
     </div>
@@ -601,7 +601,7 @@ export function SettingsAboutPage() {
         <LockIcon size={14} />
         <p>
           <strong>数据只在本机</strong>
-          ：仅在「检查更新」或开启「自动检查更新」时向 GitHub 查询版本信息（每天最多一次）；不登录、不上传题库、无统计。安卓版下载新 APK 覆盖安装即可，本地题库会保留。
+          ：仅在「检查更新」「自动检查更新」或你确认更新时访问 GitHub（查询版本 / 下载安装包）；不登录、不上传题库、无统计。Android / Windows 可在更新页下载并安装，本地题库会保留。
         </p>
       </div>
     </div>
