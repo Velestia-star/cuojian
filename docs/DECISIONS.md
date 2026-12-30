@@ -365,3 +365,15 @@
 - **发布**：随 **v0.4.7**（2026-12-30）三端同版本上线：`package.json` / `package-lock.json` = 0.4.7，Android `versionCode 10` / `versionName "0.4.7"`；GitHub Release `v0.4.7` 同时提供 `CuoJian-0.4.7-Setup.exe`（105,277,637 字节，SHA-256 `0C8A91243FD918A6708C01EF26F094B03A6FC0F477FE79AC801D400D36022989`）与 `cuojian-0.4.7.apk`（3,946,369 字节，SHA-256 `84F1E3E9034E6C946CBC9816B18BE1B222DA97F024F1804FE6907BDDB6FA48C9`），APK 已核对签名证书仍为 `cc6876…26f8`、权限仅 `INTERNET`（另含 AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`），远端资产 size / SHA-256 与本地一致。
 - **代价**：R14 不再是零网络，应用默认每天至少会访问一次 GitHub API，离线启动时自动检查失败但静默；GitHub API 的可用性 / 限流会影响检查；`暂不更新` 不永久忽略版本，次日仍会提示；没有应用内下载 / 自动安装，Android 用户仍需在浏览器下载 APK 并覆盖安装（APK 需在真机重新验证更新检查与打开外链）；Electron 壳 / Android WebView 的真实联网行为未在本轮实测；新增 2 个 localStorage 键和 Android INTERNET 权限；首次请求时间在失败时也记下，极端离线用户要等约一天才重试自动检查。
 - **已否决**：保持零网络只复刻界面（用户明确选择「仅更新检查联网」）；自动检查默认关闭（用户明确选择默认开启）；应用内自动下载并安装更新（需 Android 安装权限、Windows 未签名 SmartScreen，本轮不在范围）；把更新检查放到 Electron 主进程 / Android 原生插件（三端会分叉，且 Android 仍需 INTERNET，统一走前端 fetch 更简单）；缓存完整 release 到 localStorage（说明可能几十 KB，且刷新详情页重新查询即可）；永久忽略某版本 / 不再提示（需求只要求「暂不更新」）；用 `dangerouslySetInnerHTML` 渲染 Release 说明（XSS 风险）；自动检查失败也每次启动重试（离线时每次启动都请求，选择失败也记时间、次日重试）。
+
+## D37 发版前在最终版本构建上复跑浏览器验收，并核对 APK 权限 / 签名 / 内置版本
+
+- **背景**：v0.4.7 发布时，版本号 bump 会改变 `__APP_VERSION__`、Android `versionCode` / `versionName`、APK 内 bundle hash 和三端产物；只沿用上一轮（v0.4.6 构建）的 QA 结果，不能证明实际发布出去的包行为一致。D36 又把 R14 改为仅更新检查联网、Android manifest 新增 INTERNET，发布前必须确认 APK 权限没有多申请。
+- **原因**：发版验收对象应是最终会被用户下载的构建，而不是上一个提交的构建；权限 / 签名 / 内置版本是用户更新时直接依赖的事实，必须在发布前从最终 APK 中核对，不能靠源码推断。
+- **决定**：
+  - 收到用户当轮明确发版指令后，先 bump 版本并重建三端；在无空格副本中以最终版本构建复跑 Puppeteer + Edge 真实浏览器验收（允许只替换版本相关断言 / 期望值，不改断言逻辑），记录断言数、截图数、console / pageerror / 外部请求结果。
+  - Android 发布前必须核对：`aapt2 dump badging`（包名 `com.cuojian.app`、`versionCode` / `versionName`、权限清单仅有 `INTERNET` 网络权限，另记 AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`）；`apksigner verify --print-certs`（签名证书 SHA-256 与既有证书一致）；APK 内 `assets/public` 的版本号与关键文案；Windows Setup 的 PE `ProductVersion`。发布后核对 Release 资产 size / SHA-256、latest 标签、CI 与 Deploy to GitHub Pages。
+  - QA 结果、最终构建路径、发布说明与资产校验结论写回 STATE / CHANGELOG / DECISIONS；QA 仍不访问真实 GitHub API，使用请求拦截注入合成版本响应（真实联网 / 真机由单独未验证边界标注）。
+  - 该流程随 **v0.4.7**（2026-12-30）首次执行：最终 v0.4.7 构建 QA **173/173 断言、76 张截图**，0 预期外 console error / pageerror / 其他外部请求（`.tmp/qa-v047/`）；APK 确认 `versionCode 10` / `versionName 0.4.7` / 网络权限仅 `INTERNET` / 签名证书 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8` / bundle `index-DhzFH3un.js` 含 0.4.7 与「自动检查更新」；Setup PE `ProductVersion 0.4.7`；发布后 CI / Pages success、Release 资产远端 size / SHA-256 与本地一致。
+- **代价**：每次发版多一轮最终构建 QA（数分钟）和一次版本断言替换；QA 脚本目前硬编码版本号，复制替换时要用 `v0.4.x` → 目标版本并核对，存在漏改风险；最终构建 QA 仍使用合成的 GitHub API 响应，不能替代 Android 真机 / Electron 真实联网验证。
+- **已否决**：直接复用上一轮构建的 173/173 结果作为 v0.4.7 发版验收；只跑单测与构建就发版；只看 APK 文件名 / 大小而不核对权限、签名与内置版本；为了让旧 QA 脚本原样复用而不再对最终版本复跑。

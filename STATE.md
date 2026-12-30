@@ -1,20 +1,20 @@
 # STATE.md —— 错笺 CuoJian 交接（当前权威版，2026-12-30）
 
 > 当前权威交接，只写结论；过程查 `git log`、`CHANGELOG.md`、`docs/DECISIONS.md`（D27 / D30 / D34）。
-> 新对话先读：本文件 → `README.md`（规则 R1–R16 / 不变量 I1–I6）→ `docs/DECISIONS.md`（D1–D36）。
+> 新对话先读：本文件 → `README.md`（规则 R1–R16 / 不变量 I1–I6）→ `docs/DECISIONS.md`（D1–D37）。
 
 ## 1. 目标 / 验收
 
 - 产品：**错笺 CuoJian**（<https://github.com/Velestia-star/cuojian>，公开，MIT）——本地优先、无账号、仅更新检查联网的错题记录 + 刷题复习 App；技术栈 React + Vite + TypeScript + Dexie。
 - 硬约束：**R1–R16**、**I1–I6**。尤其 **R14 仅更新检查联网**（D36 起：除手动 / 自动检查更新时向 GitHub 查询最新 Release 外，应用不发任何网络请求；不上传题库；Android 只申请 INTERNET 权限用于更新检查）与 **R9/I5 星数不参与调度**。
 - 工作方式：中文交流；由主代理直接完成，**不使用子代理 / 多智能体**；keystore、token、真实题库不进仓库 / 对话 / 日志；不能实测的项明确写「未验证」。
-- 每轮验收：纸笺与原生共用同一页面树 / 组件，改动须同时验证两种界面；`npm run typecheck`、`npm test`（当前基线 **35 文件 / 377 例**）、`npm run build` 全绿；新增回归测试；涉及 UI 必须用 Puppeteer + Edge 真实浏览器实测并留截图 / 输出；同步 README / CHANGELOG / DECISIONS / STATE。
+- 每轮验收：纸笺与原生共用同一页面树 / 组件，改动须同时验证两种界面；`npm run typecheck`、`npm test`（当前基线 **35 文件 / 377 例**）、`npm run build` 全绿；新增回归测试；涉及 UI 必须用 Puppeteer + Edge 真实浏览器实测并留截图 / 输出；同步 README / CHANGELOG / DECISIONS / STATE；发版时按 D37 在最终版本构建上复跑验收并核对 APK 权限 / 签名 / 内置版本。
 - 自动流程（D25 + D31）：验证通过后一次性自动 `git commit` + `git push` 到 `origin/main`；**发版须等用户在当轮明确下令，不自动发版**（不 bump 版本 / `versionCode`、不构建三端资产、不创建或更新 GitHub Release）。收到发版指令后默认 patch 递增、网页 + Windows Setup + Android APK 三端同版本、同一个 GitHub Release，并核对 CI / Deploy to GitHub Pages 成功、Release 资产 size / SHA-256 与本地一致。纯文档提交只 commit / push，不 bump 版本、不发版。
 
 ## 2. 现状
 
 - **版本 / 仓库**：最新发布与本地版本号 **v0.4.7**；`package.json` / `package-lock.json` = `0.4.7`；`android/app/build.gradle` = `versionCode 10` / `versionName "0.4.7"`。发布提交 `68d36f0`（`chore(release): v0.4.7`）；随后仅有 STATE / 文档同步提交；工作区干净，`origin/main` 与本地一致（最新提交以 `git log` 为准）。v0.4.7 已包含 D31（发版门槛）/ D32（设置页分层）/ D33（原生排版统一 + 题目互传）/ D35（删除顶栏三个点菜单，功能迁入「设置 → 数据」）/ D36（自动检查更新 + 启动更新弹窗 + 更新详情页 + 关于页改版 + 开源许可；R14 改为仅更新检查联网）。
-- **最新 Release**：[v0.4.7](https://github.com/Velestia-star/cuojian/releases/tag/v0.4.7)（latest，2026-12-30，published 2026-12-30T10:44:32Z）；CI（run 52733505064）与 Deploy to GitHub Pages（run 52733504974）对 `68d36f0` 均 success。GitHub Pages：<https://Velestia-star.github.io/cuojian/>。
+- **最新 Release**：[v0.4.7](https://github.com/Velestia-star/cuojian/releases/tag/v0.4.7)（latest，2026-12-30，published 2026-12-30T10:44:32Z）；CI（run 52733505064）与 Deploy to GitHub Pages（run 52733504974）对 `68d36f0` 均 success，回填提交 `e2568ba` 的 CI / Pages 亦 success。GitHub Pages：<https://Velestia-star.github.io/cuojian/>。
 - **v0.4.7 资产（远端 size / sha256 与本地一致）**：
 
   | 端 | 资产 | 字节数 | SHA-256 |
@@ -22,7 +22,7 @@
   | Windows 10/11 x64 | `CuoJian-0.4.7-Setup.exe` | 105,277,637 | `0C8A91243FD918A6708C01EF26F094B03A6FC0F477FE79AC801D400D36022989` |
   | Android | `cuojian-0.4.7.apk` | 3,946,369 | `84F1E3E9034E6C946CBC9816B18BE1B222DA97F024F1804FE6907BDDB6FA48C9` |
 
-- **测试 / 构建基线（v0.4.7 已发布）**：`npm run typecheck` exit 0；`npm test` **35 文件 / 377 例全绿**；`npm run build` 通过（CSS 约 86 KB）；`npm run desktop:build` → `CuoJian-0.4.7-Setup.exe`、Android 离线 Gradle `assembleRelease` → `cuojian-0.4.7.apk` 均通过；APK 已校验 `aapt2` 包名 / `versionCode 10` / `versionName 0.4.7` / 仅 `INTERNET` 网络权限、`apksigner` 证书 `cc6876…26f8`、assets 含 0.4.7 与「自动检查更新」。最终 v0.4.7 构建真实浏览器验收（仓库外 `.tmp/qa-v047/run-qa.cjs`，由 D36 脚本仅替换版本号）：**173/173 断言**、76 张截图、0 预期外 console error / pageerror、0 其他外部请求（GitHub API 由验收脚本请求拦截注入合成 v9.9.9 响应；故意模拟 503 的浏览器资源错误单独剔除）；覆盖纸笺 / 原生 × 深 / 浅色 390×844 手机 + 两套 1280×900 深色桌面，12 个页面（更新详情 / 开源许可）；三组同视口同主题对照中 12 页 DOM 结构逐节点一致、外壳 / 主内容 / 底坞 / 页脚尺寸在 1.5px 容差内一致；自动检查启动弹窗在纸笺 / 原生深色手机验证「更新 / 暂不更新」、24 小时节流、满 24 小时再弹、刷新详情、关闭自动检查后不请求而手动仍可用；浅色手机两种界面验证手动检查「已是最新版本」与模拟 503 失败；每个正常组合只发 1 次 GitHub API GET（带 Accept、无 Authorization / Cookie）。此前 D36 的 173/173 记录在 `.tmp/qa-update-check/`，D35 的 143/143 在 `.tmp/qa-settings-actions/`，v0.4.6 发布时的 109/109 保留在 CHANGELOG。
+- **测试 / 构建基线（v0.4.7 已发布）**：typecheck exit 0；`npm test` **35 文件 / 377 例全绿**；`npm run build` 通过（CSS 约 86 KB）；Windows `npm run desktop:build` → `CuoJian-0.4.7-Setup.exe`、Android 离线 Gradle `assembleRelease` → `cuojian-0.4.7.apk` 均通过。最终 v0.4.7 构建真实浏览器验收（`.tmp/qa-v047/`）：**173/173 断言**、76 张截图、0 预期外 console error / pageerror、0 其他外部请求；纸笺 / 原生 × 深 / 浅色 390×844 手机 + 两套 1280×900 深色桌面、12 个页面，三组同视口同主题对照中 DOM 结构逐节点一致、外壳 / 主内容 / 底坞 / 页脚尺寸在 1.5px 容差内一致；自动检查弹窗（更新 / 暂不更新）、24 小时节流、关闭自动检查、更新详情、开源许可、手动检查已是最新 / 503 失败均通过。GitHub API 由请求拦截注入合成 v9.9.9（含故意 503 的资源错误单独剔除），不访问真实网络。APK 核对：包名 `com.cuojian.app`、`versionCode 10`、`versionName 0.4.7`、网络权限仅 `INTERNET`（另有 AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`）、签名证书 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`、bundle `index-DhzFH3un.js` 含 0.4.7 与「自动检查更新」；Setup PE `ProductVersion 0.4.7`。
 - **双界面 / 主题**：默认纸笺（`monet`）+ `src/classic/` 原生色板；D33 起共用 `src/app/MainRoutes.tsx` 同一页面树，`src/classic/App.tsx` 只在 `.classicRoot` 内渲染 `MainRoutes`；切换 `cuojian:ui` 只换色板，不改排版与功能。共用 Zustand store / Repository；主题 `light | dark | auto`（`cuojian:theme`）。
 - **设置页（v0.4.7，D32 / D33 / D35 / D36）**：共用一套设置页组件。`/#/settings` 只放「外观 / 数据 / 关于」3 行独立入口（32–38px 圆形图标 + 标题 + 右侧摘要 + 箭头）；分别进入 `/#/settings/appearance`（界面风格 + 主题）、`/#/settings/data`（统计 + 备份与恢复 + 学科管理 + 题目互传）、`/#/settings/about`（版本 + 构建时间 + 检查更新 + 自动检查更新开关 + 点 star + 开源许可）；另有 `/#/settings/update`（更新详情）与 `/#/settings/licenses`（开源许可）两个二级页。子页 44px 圆形返回按钮回上级（更新 / 许可返回关于），顶栏齿轮在全部 `/settings*` 高亮。数据子页结构：统计与备份卡片、学科管理卡片、题目互传卡片（导出勾选题（N）/ 接收题目包两个整行按钮 + 常驻隐藏文件框）。v0.4.6 及以前是单页三组 D29。
 - **更新检查（D36）**：关于页检查更新（手动，按钮）/ 自动检查更新（`role=switch`，默认开，每天检查一次）/ 给错笺点个 star / 开源许可；启动时 `UpdatePrompt` 挂在共用 `AppLayout`，自动检查发现新版本弹「发现新版本 vX」对话框，「更新」→ `/#/settings/update`，「暂不更新」只关闭本次；更新详情页展示版本号 / 当前版本 / 发布时间 / 本次更新说明（Markdown 只渲染标题、列表、粗体、代码、http(s) 链接，React 节点，不执行 HTML），下载只打开 GitHub 发布 tag 页；`src/features/update/update.ts` 只发 1 个只读 GET 到固定 GitHub Releases API（Accept、credentials omit、no-referrer、12s 超时），`src/app/updateStore.ts` 写 `cuojian:update:auto` 与 `cuojian:update:lastCheckedAt` 两个 localStorage 键；不缓存 release，不碰 IndexedDB / 备份；自动失败静默且仍记检查时间（次日再试），手动失败显示提示。R14 由 D9 / D15 的「零网络」更新为「仅更新检查联网」。
@@ -46,20 +46,21 @@
 - **共享逻辑 / 数据**：`src/app/store.ts`、`updateStore.ts`、`practiceFilter.ts`、`subjectSelection.ts`、`subjectGroups.ts`、`uiMode.tsx`、`useTheme.ts`；`src/features/update/update.ts`、`ReleaseNotes.tsx`；`src/features/about/appInfo.ts`、`licenses.ts`；`src/db/repository.ts`；`src/app/deps.ts`。
 - **受保护**：`src/core/**`、`src/features/practice/**` 的调度 / 计星 / 判重 / 队列不要随意改；备份格式见 `src/features/backup/**`、`src/db/backupTypes.ts`；数据模型 `src/types.ts`。
 - **回归测试**：`src/features/update/update.test.ts`（14 例）、`src/app/updateStore.test.ts`（12 例）、`src/components/UpdatePrompt.test.tsx`（8 例）、`src/pages/SettingsUpdatePage.test.tsx`（5 例）、`src/pages/SettingsLicensesPage.test.tsx`（2 例）、`src/pages/SettingsPage.test.tsx`（15 例，含自动检查开关与手动检查状态）、`src/App.test.tsx`（2 例；测试内显式关闭自动检查避免触网）、`src/classic/App.test.tsx`（1 例），以及 `src/app/practiceFilter.test.ts` / `subjectGroups.test.ts` / `storeSubjectGroups.test.ts` / `startPractice.test.ts` / `subjectSelection.test.ts` / `src/features/backup/subjectGroupsBackup.test.ts` / `undoToastTheme.test.ts`（3 例）/ 共用 `PracticeFilterBar.test.tsx` / `LibraryPage.test.tsx` / `SubjectManagerPage.test.tsx` 等。
-- **真实浏览器 QA**：仓库外 `.tmp/qa-update-check/`（D36：`run-qa.cjs` / `run.log` / `result.json` / 76 张 `shots/` / 探针 `probe/`）；历史记录 `.tmp/qa-settings-actions/`（D35）、`.tmp/qa-native-unified/`（D33）、`.tmp/qa-v046/`、`.tmp/qa-settings-pages/`。
-- **版本 / 发布**：`package.json`、`package-lock.json`、`android/app/build.gradle`、`scripts/build-desktop.mjs`、`installer/cuojian.nsi`、`electron/main.cjs`、`electron-builder.yml`；仓库外 `.tmp/release-notes-v0.4.7.md`、`.tmp/release-upload-047.cjs`、`.tmp/qa-v047/`（v0.4.7 最终构建 QA）、`.tmp/pptr/node_modules/puppeteer-core`、`D:\CuoJianAndroid\`（JDK / SDK / Gradle / keys，密码不打印）。
+- **真实浏览器 QA**：当前 v0.4.7 最终构建 `.tmp/qa-v047/`（`run-qa.cjs` / `result.json` / 76 张 `shots/`）；历史 `.tmp/qa-update-check/`（D36 预发布）、`.tmp/qa-settings-actions/`（D35）、`.tmp/qa-native-unified/`（D33）、`.tmp/qa-v046/`、`.tmp/qa-settings-pages/`。
+- **版本 / 发布**：`package.json`、`package-lock.json`、`android/app/build.gradle`、`scripts/build-desktop.mjs`、`installer/cuojian.nsi`、`electron/main.cjs`、`electron-builder.yml`；仓库外 `.tmp/release-notes-v0.4.7.md`、`.tmp/release-upload-047.cjs`、`.tmp/pptr/node_modules/puppeteer-core`、`D:\CuoJianAndroid\`（JDK / SDK / Gradle / keys，密码不打印）。
 
 ## 5. 有效命令
 
 - Node 不在 PATH：`$env:Path = "D:\node.js;" + $env:Path`。
 - 无空格验证副本（Vite 5 路径空格坑，D30 / D33 后仍适用；用完清理）：
   ```powershell
-  robocopy C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian C:\Temp\cuojian-v046 /E /XD .git node_modules dist release /NFL /NDL /NJH /NJS /NP
-  cmd /c mklink /J C:\Temp\cuojian-v046\node_modules C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian\node_modules
+  robocopy C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian C:\Temp\cuojian-v047 /E /XD .git node_modules dist release /NFL /NDL /NJH /NJS /NP
+  cmd /c mklink /J C:\Temp\cuojian-v047\node_modules C:\Users\23216\Documents\deepseek-harness\项目开发\cuojian\node_modules
   ```
-- 门禁：原仓库跑 `npm run typecheck`；副本 `C:\Temp\cuojian-v046` 跑 `npm test`（应 **35 文件 / 377 例**）与 `npm run build`。
+- 门禁：原仓库跑 `npm run typecheck`；副本 `C:\Temp\cuojian-v047` 跑 `npm test`（应 **35 文件 / 377 例**）与 `npm run build`。
 - 真实浏览器 QA（v0.4.7 最终构建）：副本 `C:\Temp\cuojian-v047` 的 `npm run preview -- --host 127.0.0.1 --port 5210 --strictPort`（后台）→ `node <repo-parent>\.tmp\qa-v047\run-qa.cjs` → `.tmp/qa-v047/result.json`；脚本用请求拦截注入合成 GitHub API 响应（不访问真实网络）；完事关预览，清理临时副本与联接。
 - 发版（**仅在用户当轮明确下令后**，D21 / D25 / D31；不自动触发）：`npm version <x.y.z> --no-git-tag-version`；同步 `android/app/build.gradle` 的 `versionCode`（严格 +1）/`versionName`；更新 README / CHANGELOG / DECISIONS / STATE，写 `.tmp/release-notes-v<x.y.z>.md` 与 `.tmp/release-upload-<ver>.cjs`（token 用 `git credential fill` 运行时取，不输出）；提交推送 `main`；GitHub API 核对 `head_sha` 对应 CI 与 Deploy to GitHub Pages success；`$env:RELEASE_COMMIT=(git rev-parse HEAD).Trim(); node --use-system-ca <repo-parent>\.tmp\release-upload-<ver>.cjs` 上传 Setup + APK 并回查 size / digest / latest；之后用纯文档提交回填 STATE 并再核对 CI / Pages。
+- 发版前最终构建验收（D37）：版本 bump 后重建三端，在无空格副本复跑浏览器验收（可只替换版本断言，不改断言逻辑）；用 `aapt2 dump badging` 核对 APK 权限与 versionCode / versionName、`apksigner verify --print-certs` 核对证书、解包核对 assets 版本与关键文案、核对 Setup 的 PE 版本，全部通过后再上传 Release。
 - Windows 构建（副本）：`Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue; $env:ELECTRON_BUILDER_BINARIES_MIRROR="https://npmmirror.com/mirrors/electron-builder-binaries/"; npm run desktop:build` → `release/CuoJian-<ver>-Setup.exe`。
 - Android 构建（副本，按 D23）：`npm run build` → `npx cap sync android` → robocopy `android/` 到 `C:\Temp\cuojian-android-<ver>`（排除 `build`、`.gradle`）→ 联接 `C:\Temp\node_modules` 到仓库 `node_modules` → 设 `JAVA_HOME=D:\CuoJianAndroid\jdk`、`ANDROID_HOME`/`ANDROID_SDK_ROOT=D:\CuoJianAndroid\sdk` 与签名环境变量（从 `D:\CuoJianAndroid\keys\README.txt` 第 3–6 行读取，不打印）→ `D:\CuoJianAndroid\gradle-dist\bin\gradle.bat -p . assembleRelease --offline --console=plain` → `aapt2 dump badging` / `apksigner verify --print-certs` 校验 → 复制为 `release/cuojian-<ver>.apk`；完事删 `C:\Temp\node_modules` 联接与副本。
 
@@ -78,7 +79,7 @@
 - **数据与安全**：keystore / 密码 / token 只在仓库外或运行时取，不进仓库 / 对话 / 日志；不提交真实题库、`dist/`、`release/`、`node_modules/`、`*.keystore`；更新检查请求只发固定 GitHub API URL、无 credentials / referrer；Release 说明按纯文本 + 受限 Markdown 渲染，不执行 HTML；不自动下载 / 执行任何更新文件。`tools/make-icons.py` / `docs/app-icon.jpg` 仍是旧手账图源，重跑会覆盖印章图标（D18 / D23）。
 - **构建 / 发布**：桌面构建前清 `ELECTRON_RUN_AS_NODE`；Windows SmartScreen 拦截未签名 Setup，自动化静默安装不可靠；`cap sync` 会改 `android/app/capacitor.build.gradle` 与 `android/capacitor.settings.gradle`（行尾 / 本机路径噪声），只在副本跑；`package.json` 与 `package-lock.json` 版本同升，Android `versionCode` 严格递增；`npm run build` 的 JS hash 因 `__APP_BUILD_TIME__` 改变属正常；打包后确认 bundle 含目标版本号；Android APK 现应含 `android.permission.INTERNET`（仅更新检查，D36），构建后需用 `aapt2 dump permissions` / `badging` 核对（v0.4.7 已核对通过）。
 - **发版门槛（D31）**：验证通过只等于可以提交 / 推送，不等于可以发版；没有用户当轮明确下令时，不得 bump 版本 / `versionCode`、打 tag、构建或上传发布资产、创建或更新 GitHub Release；等待时如实汇报「已推送，尚未发版」。
-- **已否决方案**：统一写在 `docs/DECISIONS.md`（D26 / D28 / D29 / D32 / D33 / D34 / D35 / D36），STATE 只保留坑与当前结论，不重复抄录。
+- **已否决方案**：统一写在 `docs/DECISIONS.md`（D26 / D28 / D29 / D32 / D33 / D34 / D35 / D36 / D37），STATE 只保留坑与当前结论，不重复抄录。
 - **旧副本与过期文档**：`D:\错笺cuojian` 停在 v0.4.0，不是权威；`docs/WINDOWS-DESKTOP.md` §12 验证记录仍是 v0.4.0 / v0.4.1，尚未回填 v0.4.3–v0.4.7。
 
 ## 7. 未决问题
