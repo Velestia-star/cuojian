@@ -12,9 +12,9 @@ export type ThemePreference = 'light' | 'dark' | 'auto';
 export const THEME_STORAGE_KEY = 'cuojian:theme';
 
 /** 浏览器地址栏/状态栏颜色，跟页面底色保持一致，避免切主题时上下两条边露馅 */
-const THEME_COLOR: Record<Theme, Record<'monet' | 'classic', string>> = {
-  light: { monet: '#f7f2e8', classic: '#f7f6f2' },
-  dark: { monet: '#141413', classic: '#121316' },
+const THEME_COLOR: Record<Theme, string> = {
+  light: '#f7f2e8',
+  dark: '#141413',
 };
 
 /** 存了 light/dark 就听用户的；没存、存了 auto 或脏数据都算「跟随系统」。 */
@@ -54,8 +54,7 @@ export function applyTheme(
 ): void {
   root.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  const ui = root.dataset.ui === 'classic' ? 'classic' : 'monet';
-  if (meta) meta.setAttribute('content', THEME_COLOR[theme][ui]);
+  if (meta) meta.setAttribute('content', THEME_COLOR[theme]);
 }
 
 /* ==========================================================================

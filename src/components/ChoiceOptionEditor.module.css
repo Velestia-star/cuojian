@@ -42,7 +42,7 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 4px 10px rgba(166, 77, 49, 0.2);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .input {

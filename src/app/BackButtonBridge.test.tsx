@@ -37,9 +37,8 @@ beforeEach(() => {
   });
 });
 
-describe.each(['monet', 'classic'] as const)('Android 系统返回（%s 界面）', (mode) => {
+describe('Android 系统返回', () => {
   it('外观 → 设置 → 题库逐级返回，到题库后再返回交给原生退出', async () => {
-    window.localStorage.setItem('cuojian:ui', mode);
     window.location.hash = '#/settings/appearance';
     render(<App />);
 

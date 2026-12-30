@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { UiModeProvider } from '../app/uiMode';
+import {
+  DEFAULT_PALETTE,
+  PALETTE_OPTIONS,
+  PALETTE_STORAGE_KEY,
+  setPalette,
+} from '../app/palette';
 import { setThemePreference } from '../app/useTheme';
 import { useUpdateStore } from '../app/updateStore';
 import {
@@ -103,16 +108,14 @@ const PACKAGE = {
 function renderSettings(initialEntry = '/settings') {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <UiModeProvider>
-        <Routes>
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/appearance" element={<SettingsAppearancePage />} />
-          <Route path="/settings/data" element={<SettingsDataPage />} />
-          <Route path="/settings/about" element={<SettingsAboutPage />} />
-          <Route path="/settings/update" element={<div>更新详情页占位</div>} />
-          <Route path="/settings/licenses" element={<div>开源许可页占位</div>} />
-        </Routes>
-      </UiModeProvider>
+      <Routes>
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings/appearance" element={<SettingsAppearancePage />} />
+        <Route path="/settings/data" element={<SettingsDataPage />} />
+        <Route path="/settings/about" element={<SettingsAboutPage />} />
+        <Route path="/settings/update" element={<div>更新详情页占位</div>} />
+        <Route path="/settings/licenses" element={<div>开源许可页占位</div>} />
+      </Routes>
     </MemoryRouter>,
   );
 }
@@ -137,6 +140,8 @@ beforeEach(() => {
   });
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
   window.localStorage.clear();
+  setPalette(DEFAULT_PALETTE);
+  window.localStorage.clear();
   useUpdateStore.setState({
     autoCheck: true,
     lastCheckedAt: null,
@@ -154,6 +159,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  setPalette(DEFAULT_PALETTE);
   setThemePreference('auto');
 });
 
@@ -175,7 +181,7 @@ describe('设置首页 · 三个独立入口', () => {
     expect(within(nav).getAllByRole('link')).toHaveLength(3);
     expect(appearance).toHaveAttribute('href', '/settings/appearance');
     expect(appearance).toHaveAttribute('aria-describedby', 'settings-appearance-summary');
-    expect(within(appearance).getByText('纸笺 · 深色')).toBeInTheDocument();
+    expect(within(appearance).getByText('陶土 · 深色')).toBeInTheDocument();
     expect(data).toHaveAttribute('href', '/settings/data');
     expect(within(data).getByText('3 题')).toBeInTheDocument();
     expect(about).toHaveAttribute('href', '/settings/about');
@@ -187,6 +193,7 @@ describe('设置首页 · 三个独立入口', () => {
     expect(screen.queryByRole('link', { name: '检查更新' })).not.toBeInTheDocument();
 
     expect(within(nav).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '学科管理' })).toHaveAttribute('href', '/subjects');
     expect(screen.getByRole('button', { name: /^导出勾选题/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^接收题目包/ })).toBeInTheDocument();
     expect(
@@ -226,10 +233,10 @@ describe('设置子页 · 数据', () => {
     expect(screen.getByText('最近备份').nextSibling).toHaveTextContent('还没有');
   });
 
-  it('备份与恢复 / 学科管理入口都在数据子页', () => {
+  it('备份与恢复仍在数据子页，学科管理已移到设置首页', () => {
     renderSettings('/settings/data');
     expect(screen.getByRole('link', { name: '备份与恢复' })).toHaveAttribute('href', '/backup');
-    expect(screen.getByRole('link', { name: '学科管理' })).toHaveAttribute('href', '/subjects');
+    expect(screen.queryByRole('link', { name: '学科管理' })).not.toBeInTheDocument();
   });
 
   it('题目互传按钮与文件选择框已移到设置首页，数据子页不再出现', () => {
@@ -294,29 +301,46 @@ describe('设置首页 · 题目互传', () => {
 });
 
 describe('设置子页 · 外观', () => {
-  it('界面风格默认是纸笺，点「原生」后同一组按钮切换选中态', async () => {
-    const user = userEvent.setup();
+  it('从上到下是明暗 / 配色 / 界面风格；界面风格只有纸笺一项，没有自定义与导入', () => {
     renderSettings('/settings/appearance');
 
-    const group = screen.getByRole('group', { name: '界面风格' });
-    const monet = within(group).getByRole('button', { name: '纸笺' });
-    const classic = within(group).getByRole('button', { name: '原生' });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual([
+      '明暗',
+      '配色',
+      '界面风格',
+    ]);
 
-    expect(monet).toHaveAttribute('aria-pressed', 'true');
-    expect(classic).toHaveAttribute('aria-pressed', 'false');
+    const toneGroup = screen.getByRole('group', { name: '明暗' });
+    expect(within(toneGroup).getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
+      '浅色',
+      '深色',
+      '跟随系统',
+    ]);
 
-    await user.click(classic);
+    const paletteGroup = screen.getByRole('group', { name: '配色' });
+    expect(within(paletteGroup).getAllByRole('button')).toHaveLength(PALETTE_OPTIONS.length);
+    for (const option of PALETTE_OPTIONS) {
+      expect(within(paletteGroup).getByRole('button', { name: option.label })).toBeInTheDocument();
+    }
+    expect(within(paletteGroup).getByRole('button', { name: '陶土' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(paletteGroup).queryByText('自定义')).not.toBeInTheDocument();
 
-    expect(classic).toHaveAttribute('aria-pressed', 'true');
-    expect(monet).toHaveAttribute('aria-pressed', 'false');
-    expect(window.localStorage.getItem('cuojian:ui')).toBe('classic');
+    const styleSection = screen.getByRole('region', { name: '界面风格' });
+    expect(within(styleSection).getByText('纸笺')).toBeInTheDocument();
+    expect(within(styleSection).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '原生' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/自定义并创建主题包/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/导入主题包/)).not.toBeInTheDocument();
   });
 
-  it('主题可选浅色 / 深色 / 跟随系统，点了立刻生效并落盘', async () => {
+  it('明暗可选浅色 / 深色 / 跟随系统，点了立刻生效并落盘', async () => {
     const user = userEvent.setup();
     renderSettings('/settings/appearance');
 
-    const group = screen.getByRole('group', { name: '主题' });
+    const group = screen.getByRole('group', { name: '明暗' });
     expect(within(group).getByRole('button', { name: '跟随系统' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -332,6 +356,25 @@ describe('设置子页 · 外观', () => {
 
     await user.click(within(group).getByRole('button', { name: '跟随系统' }));
     expect(window.localStorage.getItem('cuojian:theme')).toBe('auto');
+  });
+
+  it('配色可选六个颜色小圈，点了立刻生效并落盘', async () => {
+    const user = userEvent.setup();
+    renderSettings('/settings/appearance');
+
+    const group = screen.getByRole('group', { name: '配色' });
+    const terracotta = within(group).getByRole('button', { name: '陶土' });
+    const turquoise = within(group).getByRole('button', { name: '松石' });
+
+    expect(terracotta).toHaveAttribute('aria-pressed', 'true');
+    expect(turquoise).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(turquoise);
+
+    expect(turquoise).toHaveAttribute('aria-pressed', 'true');
+    expect(terracotta).toHaveAttribute('aria-pressed', 'false');
+    expect(document.documentElement.dataset.palette).toBe('turquoise');
+    expect(window.localStorage.getItem(PALETTE_STORAGE_KEY)).toBe('turquoise');
   });
 });
 

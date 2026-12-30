@@ -4,8 +4,6 @@ import { BackButtonBridge } from './app/BackButtonBridge';
 import { appStore } from './app/deps';
 import { MainRoutes } from './app/MainRoutes';
 import { useAppStore } from './app/useAppStore';
-import { UiModeProvider, useUiMode } from './app/uiMode';
-import { ClassicApp } from './classic/App';
 import { AmbientCanvas } from './components/AmbientCanvas';
 import styles from './App.module.css';
 
@@ -36,12 +34,6 @@ function BootScreen({ detail }: { detail?: string }) {
   );
 }
 
-function AppRoutes() {
-  const { mode } = useUiMode();
-  if (mode === 'classic') return <ClassicApp />;
-  return <MainRoutes />;
-}
-
 export default function App() {
   const ready = useAppStore((s) => s.ready);
   const bootError = useAppStore((s) => s.bootError);
@@ -57,11 +49,9 @@ export default function App() {
   if (bootError) return <BootScreen detail={bootError} />;
 
   return (
-    <UiModeProvider>
-      <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <BackButtonBridge />
-        <AppRoutes />
-      </HashRouter>
-    </UiModeProvider>
+    <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <BackButtonBridge />
+      <MainRoutes />
+    </HashRouter>
   );
 }

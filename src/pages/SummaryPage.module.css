@@ -77,7 +77,7 @@
     var(--accent) 0 var(--pct),
     color-mix(in srgb, var(--ink) 8%, transparent) var(--pct) 100%
   );
-  box-shadow: 0 12px 28px rgba(166, 77, 49, 0.13);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--accent) 13%, transparent);
 }
 
 .ringInner {

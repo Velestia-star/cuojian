@@ -49,13 +49,18 @@
   display: grid;
   place-items: center;
   border-radius: 11px 11px 11px 4px;
-  background: linear-gradient(145deg, #e99777 0%, var(--accent) 52%, #c35f3e 100%);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 68%, #fff) 0%,
+    var(--accent) 52%,
+    color-mix(in srgb, var(--accent) 78%, #000) 100%
+  );
   color: var(--accent-ink);
   font-family: var(--font-serif);
   font-size: 19px;
   font-weight: 600;
   line-height: 1;
-  box-shadow: 0 6px 14px rgba(166, 77, 49, 0.24),
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 24%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.42);
   transform: rotate(-2deg);
 }

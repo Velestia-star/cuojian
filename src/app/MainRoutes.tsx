@@ -16,8 +16,8 @@ import { SubjectManagerPage } from '../pages/SubjectManagerPage';
 import { SummaryPage } from '../pages/SummaryPage';
 
 /**
- * 纸笺与原生共用的页面树：两套界面只在 .classicRoot 色板 / mode 上不同，
- * 排版、组件、路由与功能（含题目互传）保持同一份实现，避免再次漂移。
+ * 唯一界面风格（纸笺）的页面树：所有页面共用同一套排版、组件、路由与功能；
+ * 配色只通过 html[data-palette] 覆盖 accent token，不再有第二套界面模式（D41）。
  */
 export function MainRoutes() {
   return (

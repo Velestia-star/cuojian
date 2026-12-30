@@ -1,8 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PALETTE_OPTIONS, usePalette } from '../app/palette';
 import { useAppStore } from '../app/useAppStore';
 import { useTheme, type ThemePreference } from '../app/useTheme';
-import { useUiMode, type UiMode } from '../app/uiMode';
 import { useUpdateStore } from '../app/updateStore';
 import { parseTransferPackage } from '../db/transferTypes';
 import {
@@ -16,11 +16,9 @@ import {
   InfoIcon,
   LayersIcon,
   LockIcon,
-  MoonIcon,
   RestoreIcon,
   ShieldIcon,
   SparkIcon,
-  SunIcon,
   UploadIcon,
 } from '../components/Icons';
 import {
@@ -36,11 +34,6 @@ import {
 import { formatDateTime } from '../features/backup/backup';
 import { JSON_MIME, downloadText } from '../features/backup/download';
 import styles from './SettingsPage.module.css';
-
-const UI_OPTIONS: { value: UiMode; label: string; hint: string }[] = [
-  { value: 'monet', label: '纸笺', hint: '暖纸与玻璃' },
-  { value: 'classic', label: '原生', hint: '旧版单列' },
-];
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] = [
   { value: 'light', label: '浅色', hint: '始终用亮色' },
@@ -77,8 +70,8 @@ function messageOf(error: unknown): string {
 }
 
 /**
- * 设置首页只做导航：外观 / 数据 / 关于各是一行独立入口，右侧显示当前摘要和箭头，
- * 点进去才是对应子页；版式参考移动端分组设置列表。
+ * 设置首页：「外观 / 数据 / 关于」三个入口 + 题目互传两个动作 + 学科管理入口；
+ * 其余设置控件在各自子页。版式参考移动端分组设置列表。
  */
 export function SettingsPage() {
   const questions = useAppStore((s) => s.questions);
@@ -86,10 +79,10 @@ export function SettingsPage() {
   const exportSelectedTransfer = useAppStore((s) => s.exportSelectedTransfer);
   const importTransferPackage = useAppStore((s) => s.importTransferPackage);
   const { preference } = useTheme();
-  const { mode } = useUiMode();
+  const { label: paletteLabel } = usePalette();
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const lookSummary = `${mode === 'classic' ? '原生' : '纸笺'} · ${themeLabel(preference)}`;
+  const lookSummary = `${paletteLabel} · ${themeLabel(preference)}`;
 
   const onExport = async (): Promise<void> => {
     if (selectedCount === 0) {
@@ -226,6 +219,26 @@ export function SettingsPage() {
         </button>
       </section>
 
+      <section className={styles.card} aria-label="学科分类">
+        <Link
+          to="/subjects"
+          className={styles.linkRow}
+          aria-label="学科管理"
+          aria-describedby="settings-subjects-hint"
+        >
+          <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
+            <BookIcon size={17} />
+          </span>
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>学科管理</span>
+            <span id="settings-subjects-hint" className={styles.rowHint}>
+              把学科归到父级分类，只改展示不改题目原学科
+            </span>
+          </span>
+          <ChevronRightIcon size={17} className={styles.chevron} />
+        </Link>
+      </section>
+
       {/*
         文件选择框必须一直挂在 DOM 里，不能放在弹层 / 按钮的条件分支里：
         用户选完文件后 change 事件要能送达，否则表现就是「选完文件没反应」（D22）。
@@ -250,65 +263,87 @@ export function SettingsPage() {
 }
 
 export function SettingsAppearancePage() {
-  const { theme, preference, setPreference } = useTheme();
-  const { mode, setMode } = useUiMode();
+  const { preference, setPreference } = useTheme();
+  const { palette, setPalette } = usePalette();
 
   return (
     <div className={styles.wrap}>
       <SettingsHeader title="外观" backTo="/settings" />
 
-      <section className={styles.card} aria-label="外观选项">
-        <div className={styles.prefRow}>
-          <div className={styles.rowLead}>
-            <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
-              <LayersIcon size={18} />
-            </span>
-            <div className={styles.rowText}>
-              <span className={styles.rowTitle}>界面风格</span>
-              <span className={styles.rowHint}>两套界面共用同一份数据，随时能切回来。</span>
-            </div>
-          </div>
-          <div className={styles.choices} role="group" aria-label="界面风格">
-            {UI_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={`${styles.choice} ${mode === option.value ? styles.choiceOn : ''}`}
-                aria-pressed={mode === option.value}
-                title={option.hint}
-                onClick={() => setMode(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.prefRow}>
-          <div className={styles.rowLead}>
-            <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
-              {theme === 'dark' ? <MoonIcon size={18} /> : <SunIcon size={18} />}
-            </span>
-            <div className={styles.rowText}>
-              <span className={styles.rowTitle}>主题</span>
-              <span className={styles.rowHint}>
-                顶栏的月亮按钮也改这里；当前生效：{theme === 'dark' ? '深色' : '浅色'}。
+      <section className={styles.appearanceSection} aria-labelledby="appearance-tone-title">
+        <h2 id="appearance-tone-title" className={styles.sectionTitle}>
+          明暗
+        </h2>
+        <div className={`${styles.card} ${styles.toneCard}`} role="group" aria-label="明暗">
+          {THEME_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`${styles.toneOption} ${preference === option.value ? styles.toneOptionOn : ''}`}
+              aria-pressed={preference === option.value}
+              title={option.hint}
+              onClick={() => setPreference(option.value)}
+            >
+              <span className={styles.tonePreview} data-tone={option.value} aria-hidden="true">
+                <span className={styles.tonePreviewBar} />
+                <span className={styles.tonePreviewLine} />
+                <span className={styles.tonePreviewLineShort} />
+                <span className={styles.tonePreviewDot} />
               </span>
-            </div>
-          </div>
-          <div className={styles.choices} role="group" aria-label="主题">
-            {THEME_OPTIONS.map((option) => (
+              <span className={styles.toneLabel}>{option.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.appearanceSection} aria-labelledby="appearance-palette-title">
+        <h2 id="appearance-palette-title" className={styles.sectionTitle}>
+          配色
+        </h2>
+        <div className={`${styles.card} ${styles.paletteCard}`} role="group" aria-label="配色">
+          {PALETTE_OPTIONS.map((option) => {
+            const selected = palette === option.id;
+            return (
               <button
-                key={option.value}
+                key={option.id}
                 type="button"
-                className={`${styles.choice} ${preference === option.value ? styles.choiceOn : ''}`}
-                aria-pressed={preference === option.value}
-                title={option.hint}
-                onClick={() => setPreference(option.value)}
+                className={styles.paletteOption}
+                aria-pressed={selected}
+                title={option.label}
+                onClick={() => setPalette(option.id)}
               >
-                {option.label}
+                <span
+                  className={styles.paletteSwatch}
+                  style={{ background: option.swatch }}
+                  aria-hidden="true"
+                >
+                  {selected ? <CheckIcon size={15} /> : null}
+                </span>
+                <span className={styles.paletteLabel}>{option.label}</span>
               </button>
-            ))}
+            );
+          })}
+        </div>
+      </section>
+
+      <section className={styles.appearanceSection} aria-labelledby="appearance-style-title">
+        <h2 id="appearance-style-title" className={styles.sectionTitle}>
+          界面风格
+        </h2>
+        <div className={styles.card}>
+          <div className={styles.styleRow}>
+            <span className={styles.styleThumb} aria-hidden="true">
+              <span className={styles.styleThumbLine} />
+              <span className={styles.styleThumbLineShort} />
+              <span className={styles.styleThumbDot} />
+            </span>
+            <span className={styles.rowText}>
+              <span className={styles.rowTitle}>纸笺</span>
+              <span className={styles.rowHint}>
+                暖纸、墨色与玻璃质感；所有页面共用同一套版式
+              </span>
+            </span>
+            <CheckIcon size={18} className={styles.styleCheck} />
           </div>
         </div>
       </section>
@@ -381,26 +416,6 @@ export function SettingsDataPage() {
             <span className={styles.rowTitle}>备份与恢复</span>
             <span id="settings-backup-hint" className={styles.rowHint}>
               导出整库 JSON，或从备份恢复
-            </span>
-          </span>
-          <ChevronRightIcon size={17} className={styles.chevron} />
-        </Link>
-      </section>
-
-      <section className={styles.card} aria-label="学科分类">
-        <Link
-          to="/subjects"
-          className={styles.linkRow}
-          aria-label="学科管理"
-          aria-describedby="settings-subjects-hint"
-        >
-          <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
-            <BookIcon size={17} />
-          </span>
-          <span className={styles.rowText}>
-            <span className={styles.rowTitle}>学科管理</span>
-            <span id="settings-subjects-hint" className={styles.rowHint}>
-              把学科归到父级分类，只改展示不改题目原学科
             </span>
           </span>
           <ChevronRightIcon size={17} className={styles.chevron} />

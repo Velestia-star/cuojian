@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 /**
  * 回归：撤销提示条曾用「ink 做底、bg 做字」的反转配色，
  * 深色模式下 ink 是浅米色、bg 是深墨色，于是弹出一条浅底弹窗。
- * 两套界面共用同一份 UndoToast；这里锁住它改用随主题变化的表面色 / 墨色，
- * 并确认纸笺与原生色板都提供成对的表面 / 墨色 token。
+ * 这里锁住它改用随主题变化的表面色 / 墨色，并确认浅 / 深色色板都提供
+ * 成对的表面 / 墨色 token（D41 起只有纸笺一套界面风格）。
  */
 function read(relativePath: string): string {
   return readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
@@ -42,18 +42,4 @@ describe('UndoToast 跟随主题（深色模式不再弹浅色条）', () => {
     expect(darkPaper).toMatch(/--ink:\s*#f5f0e6/);
   });
 
-  it('原生色板：同样提供成对的表面 / 墨色 token，供共用 UndoToast 跟随主题', () => {
-    const classic = read('../classic/classic.css');
-    const lightClassic = ruleBody(classic, '.classicRoot');
-    expect(lightClassic).toMatch(/--bg:\s*#f7f6f2/);
-    expect(lightClassic).toMatch(/--bg-soft:\s*#fbfaf7/);
-    expect(lightClassic).toMatch(/--card:\s*rgba\(255, 255, 255, 0\.68\)/);
-    expect(lightClassic).toMatch(/--ink:\s*#1b1c1e/);
-
-    const darkClassic = ruleBody(classic, ":root[data-theme='dark'] .classicRoot");
-    expect(darkClassic).toMatch(/--bg:\s*#121316/);
-    expect(darkClassic).toMatch(/--bg-soft:\s*#17191d/);
-    expect(darkClassic).toMatch(/--card:\s*#1a1c20/);
-    expect(darkClassic).toMatch(/--ink:\s*#e8e9ec/);
-  });
 });
