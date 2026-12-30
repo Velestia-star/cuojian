@@ -18,6 +18,7 @@
 - 三端同版本 **v0.4.9**（2026-12-31）：`package.json` / `package-lock.json` = `0.4.9`；Android `versionCode 12` / `versionName "0.4.9"`；GitHub Release `v0.4.9` 同时提供 `CuoJian-0.4.9-Setup.exe`（105,255,835 字节，SHA-256 `C9A0192E5BF2B5D1288DD364671E656432DD7B57B3DEAC88648D3E8B69867791`）与 `cuojian-0.4.9.apk`（3,955,768 字节，SHA-256 `C6B8CDE79845607C44FB7D1410C8365EDCADB8106DC09D59233DC17DEED5BF51`）；网页随 `main` 的 GitHub Pages 部署。
 - 发布前在最终版本构建上复跑浏览器验收：应用内更新专项 **21/21**、全量页面回归 **123/123**、返回手势 **50/50**（合计 **194 断言**、**72 张截图**，`.tmp/qa-v049/`），全部 0 console error / pageerror / 外部请求；`npm run typecheck`、`npm test` **38 个文件 / 406 例**、`npm run build`、Windows Setup 与 Android 离线 release Gradle 构建全部通过。
 - APK 核对：包名 `com.cuojian.app`、`versionCode 12` / `versionName 0.4.9`、权限 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`、签名证书 SHA-256 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`、内置 bundle `index-B3IpN2T4.js` 含 0.4.9 与应用内更新文案；Windows Setup PE `ProductVersion 0.4.9`。
+- 发布提交 `1a79ca5` 的 CI（run 52796611643）与 Deploy to GitHub Pages（run 52796611810）均 success；Release `v0.4.9`（latest）两资产远端 size / SHA-256 与本地一致，Release 正文仅保留用户向更新说明。
 - **未验证**：Android 真机下载 / 系统安装器 / 「安装未知应用」授权、Windows 真实静默安装 / 自动重启、真实全量 GitHub Setup 下载、iOS Safari / Firefox / 真机软键盘与安全区 / 屏幕阅读器 / 超大数据量；Windows 安装包未签名，未做实际安装 / 启动实测。
 
 ## v0.4.8 — 2026-12-30

@@ -11,7 +11,7 @@
 
 [![下载 APK](https://img.shields.io/badge/下载-cuojian--0.4.9.apk-0e6b58)](https://github.com/Velestia-star/cuojian/releases/latest)
 
-- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.4.9.apk`（约 3.96 MB，Android 6.0+，通用包，`versionCode 12`）。安装 v0.4.9 后，后续更新可在 App 内下载并安装。
+- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.4.9.apk`（约 3.96 MB，Android 6.0+，通用包，`versionCode 12`）。v0.4.8 及更早版本还没有应用内更新，本次升级到 v0.4.9 仍需下载安装一次；安装 v0.4.9 后，后续更新可在 App 内下载并安装。
 - 安装：手机浏览器打开下载链接 → 允许「安装未知来源应用」→ 安装。
 - **仅申请 `INTERNET`（检查更新 / 下载安装包）与 `REQUEST_INSTALL_PACKAGES`（把已校验的 APK 交给系统安装器）**，不申请存储权限；不登录、不采集、不上传题库，离线也能正常使用。支持应用内下载并安装更新（D43）。数据存在手机本机，**卸载会清空**，升级前先在 App 里导出 JSON 备份。
 - 不想装 App：网页版 <https://Velestia-star.github.io/cuojian/>，功能一致。
