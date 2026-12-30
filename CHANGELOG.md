@@ -43,6 +43,7 @@
 
 - **v0.4.7（2026-12-30，三端同版本）**：`package.json` / `package-lock.json` = `0.4.7`；Android `versionCode 10` / `versionName "0.4.7"`；GitHub Release `v0.4.7` 同日上传 Windows Setup 与 Android APK，网页由 `main` 的 Pages 自动部署。
 - 构建：`npm run typecheck`、`npm test` **35 个文件 / 377 例全绿**、`npm run build`、`npm run desktop:build`（NSIS 单文件 Setup）与 Android 离线 Gradle `assembleRelease` 全部通过；APK 用 `aapt2 dump badging` 核对包名 `com.cuojian.app`、`versionCode 10`、`versionName 0.4.7`、唯一网络权限 `android.permission.INTERNET`；`apksigner verify --print-certs` 核对签名证书 SHA-256 仍为 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`；APK 内 `assets/public` 含版本 `0.4.7` 与「自动检查更新」。
+- 最终 v0.4.7 构建上复跑 Puppeteer + Edge 真实浏览器验收（脚本仅替换版本断言）：**173/173 断言、76 张截图**，0 预期外 console error / pageerror、0 其他外部请求，脚本与结果在仓库外 `.tmp/qa-v047/`。
 - 资产：`CuoJian-0.4.7-Setup.exe` **105,277,637 字节**（SHA-256 `0C8A91243FD918A6708C01EF26F094B03A6FC0F477FE79AC801D400D36022989`）；`cuojian-0.4.7.apk` **3,946,369 字节**（SHA-256 `84F1E3E9034E6C946CBC9816B18BE1B222DA97F024F1804FE6907BDDB6FA48C9`）；远端 size / SHA-256 与本地一致。
 - 未验证：Android 真机安装 / 覆盖升级 / 真机自动检查联网与打开外链、Electron 壳真实联网、iOS / Firefox / 其他浏览器、真实软键盘与 safe-area、屏幕阅读器、超大数据量性能；Windows Setup 未签名，未做实际安装启动实测。
 
