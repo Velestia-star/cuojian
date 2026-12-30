@@ -3,22 +3,22 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 版本号只在 `package.json` 维护一处，构建时注入界面（`__APP_VERSION__`），不再有第二个手写的地方。
 
-## 未发布
+## v0.4.8 — 2026-12-30
 
 ### 修复
 
-- **Android 系统返回改为按页面层级退回上一级（D38；纸笺 / 原生共用）**：此前 Capacitor 壳没有接管系统返回，手机上从左右边缘滑动返回（手势导航的返回手势）或按返回键会直接结束 Activity、退出 App。现在：
+- **Android 系统返回改为按页面层级退回上一级（D38；D41 起所有页面统一纸笺）**：此前 Capacitor 壳没有接管系统返回，手机上从左右边缘滑动返回（手势导航的返回手势）或按返回键会直接结束 Activity、退出 App。现在：
   - Android `MainActivity` 用 `OnBackPressedCallback` 拦截系统返回，调用前端 `window.__cuojianHandleBack()`；前端处理了本次返回（退回上一级）就什么都不做，只有题库首页返回 `false` 时原生才 `finish()` 退出 App。左右边缘手势与三键返回键走的是同一个系统返回回调。
   - 页面层级（`src/app/backNavigation.ts`）：外观 / 数据 / 关于 → 设置 → 题库；更新 / 开源许可 → 关于 → 设置 → 题库；学科管理 / 备份 / 录入 / 作答 / 结算 → 题库；题库首页再返回才退出。设置子页的「上一级」与页面左上角返回按钮一致。
-  - `BackButtonBridge` 挂在 `HashRouter` 内、界面模式之外，两套界面（纸笺 / 原生）行为一致；退回用 `replace` 导航，不累积历史。
-  - 不使用 WebView / 浏览器历史来推断「上一级」（底部导航跳转、深链刷新后历史栈不等于页面层级），也不新增依赖或权限；网页端浏览器返回、数据、R14 联网边界均不变。本轮不 bump 版本（仍为 0.4.7），等待发版指令。
-- **验证**：`npm run typecheck`、`npm test` **37 个文件 / 393 例全绿**（新增返回层级 14 例 + 纸笺 / 原生集成 2 例）、`npm run build` 通过；Puppeteer + Edge 返回流程验收 **74/74 断言**（纸笺 / 原生 × 浅 / 深色 390×844 手机 + 两套 1280×900 深色桌面，18 张截图，0 console error / pageerror / 外部请求；脚本与结果在仓库外 `.tmp/qa-back/`）及原有全量验收 **173/173**（`.tmp/qa-back-full/`）无回归；Android 离线 debug 构建通过，并用 `javap` / APK 检查确认 `OnBackPressedCallback` 与 `__cuojianHandleBack` 桥接进入原生包。**未验证**：Android 真机左右边缘滑动返回 / 硬件返回键（本机无连接设备或模拟器）；本轮未构建 release APK / Windows Setup，也未发版。
+  - `BackButtonBridge` 挂在 `HashRouter` 内，所有页面共用同一返回行为（D41 起统一为纸笺）；退回用 `replace` 导航，不累积历史。
+  - 不使用 WebView / 浏览器历史来推断「上一级」（底部导航跳转、深链刷新后历史栈不等于页面层级），也不新增依赖或权限；网页端浏览器返回、数据、R14 联网边界均不变。
+- **验证**：`npm run typecheck`、`npm test`（发布前基线 **36 个文件 / 396 例全绿**）、`npm run build` 通过；Puppeteer + Edge 返回流程验收在 D41 统一为纸笺后复跑为 **50/50 断言**（4 种手机 / 桌面 × 浅 / 深色组合、12 张截图，0 console error / pageerror / 外部请求），v0.4.8 最终构建再复跑通过；Android 离线 debug 构建与 v0.4.8 正式 APK 均核对到 `OnBackPressedCallback` 与 `__cuojianHandleBack` 桥接。**未验证**：Android 真机左右边缘滑动返回 / 硬件返回键（本机无连接设备或模拟器）。
 
 ### 变更（D39 / D40）
 
-- **题目互传入口移到设置首页（D39；纸笺 / 原生共用）**：接收和导出题包两个按钮从「设置 → 数据」移出，放到设置首页（`/#/settings`）的「外观 / 数据 / 关于」入口卡片下方，成为一张「题目互传」卡片：「导出勾选题（N）」（未勾选时只提示，导出前仍需在题库列表勾题）与「接收题目包」两个整行按钮；D22 的常驻隐藏文件选择框一并移到设置首页，导出 / 接收逻辑、按题目 id 去重合并、不碰星数 / 错题次数 / 历史 / 队列等语义不变，只是导出完成提示中的路径从「设置 → 数据」改为「设置」。数据子页（`/#/settings/data`）只保留统计、备份与恢复、学科管理，不再出现互传按钮与文件框；设置页三个入口行、路由、store / 数据库 / 互传协议 / 自动检查更新 / R14 / 权限 / 依赖均不变。纸笺与原生共用同一套设置页面组件。验证：`src/pages/SettingsPage.test.tsx` 17 例；Puppeteer + Edge 在设置首页完成真实下载导出 JSON、真实选文件导入合并 1 题、题目摘要 3 → 4、勾选清零，数据子页确认无互传按钮 / 文件框。
-- **关于页新增「错笺作者」区（D40；纸笺 / 原生共用）**：在「关于错笺」卡片下方、页脚说明上方新增「错笺作者」，含两条新窗口 / 系统浏览器打开的外链：GitHub 主页 `@Velestia-star`（`https://github.com/Velestia-star`）与 B站主页 `beckam-`（`https://space.bilibili.com/494890811`，按 UID 固定，避免同名用户或改名后指错；与用户截图图 2 中第一个用户 LV5 / 6 粉丝 / 1 个视频一致）。沿用既有外链机制（网页新标签页、Electron `setWindowOpenHandler` → `shell.openExternal`、Android Capacitor `shouldOverrideUrlLoading` → 系统浏览器），应用内不抓取这两个主页、不新增联网请求 / 权限 / 依赖；新增 `AUTHOR_GITHUB_URL` / `AUTHOR_BILIBILI_URL` 常量与 `ExternalLinkIcon`。验证：`src/features/about/appInfo.test.ts` 7 例、`SettingsPage.test.tsx` 17 例。
-- **验证（D38–D40 合并基线）**：`npm run typecheck`、`npm test` **37 个文件 / 396 例全绿**、`npm run build` 通过（CSS 约 86 KB）；Puppeteer + Edge 设置 / 作者专项 **43/43 断言**、18 张截图（`.tmp/qa-settings/`，6 种界面 / 主题组合：设置首页三入口 + 互传按钮 + 常驻文件框、端到端导出下载 / 导入合并、数据子页无互传、关于页作者区与两条外链属性），全量回归 **179/179**、76 张截图（`.tmp/qa-settings-full/`），返回手势回归 **74/74**（`.tmp/qa-back-d39/`）；全部 0 console error / pageerror / 外部请求。**未验证**：D38 的 Android 真机左右边缘滑动返回 / 硬件返回键（本机无连接设备或模拟器，仅离线 debug 编译与浏览器契约验证）；D40 外链在 Android 真机 / Electron 壳中点击后实际拉起系统浏览器（沿用既有外链代码路径，未在真机 / Electron 实测）；本轮未改 Android 原生代码、未构建发布资产、未 bump 版本（仍为 0.4.7）、未发版。
+- **题目互传入口移到设置首页（D39；D41 起所有页面统一纸笺）**：接收和导出题包两个按钮从「设置 → 数据」移出，放到设置首页（`/#/settings`）的「外观 / 数据 / 关于」入口卡片下方，成为一张「题目互传」卡片：「导出勾选题（N）」（未勾选时只提示，导出前仍需在题库列表勾题）与「接收题目包」两个整行按钮；D22 的常驻隐藏文件选择框一并移到设置首页，导出 / 接收逻辑、按题目 id 去重合并、不碰星数 / 错题次数 / 历史 / 队列等语义不变，只是导出完成提示中的路径从「设置 → 数据」改为「设置」。数据子页（`/#/settings/data`）只保留统计、备份与恢复、学科管理，不再出现互传按钮与文件框；设置页三个入口行、路由、store / 数据库 / 互传协议 / 自动检查更新 / R14 / 权限 / 依赖均不变。所有页面共用同一套设置页面组件。验证：`src/pages/SettingsPage.test.tsx` 18 例；Puppeteer + Edge 在设置首页完成真实下载导出 JSON、真实选文件导入合并 1 题、题目摘要 3 → 4、勾选清零，数据子页确认无互传按钮 / 文件框。
+- **关于页新增「错笺作者」区（D40；D41 起所有页面统一纸笺）**：在「关于错笺」卡片下方、页脚说明上方新增「错笺作者」，含两条新窗口 / 系统浏览器打开的外链：GitHub 主页 `@Velestia-star`（`https://github.com/Velestia-star`）与 B站主页 `beckam-`（`https://space.bilibili.com/494890811`，按 UID 固定，避免同名用户或改名后指错；与用户截图图 2 中第一个用户 LV5 / 6 粉丝 / 1 个视频一致）。沿用既有外链机制（网页新标签页、Electron `setWindowOpenHandler` → `shell.openExternal`、Android Capacitor `shouldOverrideUrlLoading` → 系统浏览器），应用内不抓取这两个主页、不新增联网请求 / 权限 / 依赖；新增 `AUTHOR_GITHUB_URL` / `AUTHOR_BILIBILI_URL` 常量与 `ExternalLinkIcon`。验证：`src/features/about/appInfo.test.ts` 7 例、`SettingsPage.test.tsx` 18 例。
+- **验证（D38–D40 合并基线）**：`npm run typecheck`、`npm run build` 通过；Puppeteer + Edge 设置 / 作者专项 **43/43 断言**、18 张截图（`.tmp/qa-settings/`，6 种界面 / 主题组合：设置首页三入口 + 互传按钮 + 常驻文件框、端到端导出下载 / 导入合并、数据子页无互传、关于页作者区与两条外链属性），全量回归 **179/179**、76 张截图（`.tmp/qa-settings-full/`），返回手势回归 **74/74**（`.tmp/qa-back-d39/`）；全部 0 console error / pageerror / 外部请求。**未验证**：D38 的 Android 真机左右边缘滑动返回 / 硬件返回键（仅离线 debug 编译与浏览器契约验证）；D40 外链在 Android 真机 / Electron 壳中点击后实际拉起系统浏览器（沿用既有外链代码路径，未在真机 / Electron 实测）。
 
 ### 变更（外观改版与设置入口，D41 / D42）
 
@@ -29,7 +29,14 @@
   - **界面风格**：竖排列表只有唯一一项「纸笺」（带勾选标记），不提供自定义 / 导入；外观页不再出现「原生」按钮或文案。
   - **设置首页**：外观入口摘要改为「配色 · 明暗」（如「陶土 · 浅色」）；其余三入口与设置子页结构不变。
 - **学科管理入口移到设置首页（D42）**：`/#/settings` 的「题目互传」卡片下方新增「学科管理」整行入口（图标 + 说明 + 箭头 → `/#/subjects`）；`/#/settings/data` 只保留「数据与备份」（题目 / 在池 / 已划去 / 最近备份 + 备份与恢复），不再出现学科管理、题目互传按钮或文件框。学科分组逻辑、`setting.subjectGroups`、备份 / 恢复与 `/subjects` 路由不变。
-- **验证（D41 / D42）**：`npm run typecheck`、`npm test` **36 个文件 / 396 例全绿**（D41 / D42 删除 `uiMode.test.ts` 3 例与 `classic/App.test.tsx` 1 例、`undoToastTheme.test.ts` 3 → 2 例、`BackButtonBridge.test.tsx` 2 → 1 例、`SettingsPage.test.tsx` 17 → 18 例，新增 `palette.test.ts` 5 例；净测试数不变）、`npm run build` 通过（CSS 约 89 KB、JS 约 401 KB）；Puppeteer + Edge 外观专项 **36/36 断言**、17 张截图（`.tmp/qa-appearance/`：单一纸笺风格 × 手机 / 桌面 × 浅 / 深色，明暗 3 项 / 配色 6 个逐个点击换色与落盘、明暗切换保留配色、设置首页摘要、旧 classic 迁移松石、学科管理真实点击、数据子页清理、界面风格仅纸笺且无自定义 / 导入）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-appearance-full/`，4 组合 × 12 页 + 自动更新流程）；返回手势回归 **50/50**、12 张截图（`.tmp/qa-back-appearance/`）；全部 0 console error / pageerror / 外部请求。**未验证**：Android 真机 / Electron 壳的实际使用与配色显示（沿用浏览器验证）；本轮只改前端，未改 Android 原生代码、未构建发布资产、未 bump 版本（仍为 0.4.7）、未发版。
+- **验证（D41 / D42）**：`npm run typecheck`、`npm test` **36 个文件 / 396 例全绿**（D41 / D42 删除 `uiMode.test.ts` 3 例与 `classic/App.test.tsx` 1 例、`undoToastTheme.test.ts` 3 → 2 例、`BackButtonBridge.test.tsx` 2 → 1 例、`SettingsPage.test.tsx` 17 → 18 例，新增 `palette.test.ts` 5 例；净测试数不变）、`npm run build` 通过（CSS 约 89 KB、JS 约 401 KB）；Puppeteer + Edge 外观专项 **36/36 断言**、17 张截图（`.tmp/qa-appearance/`：单一纸笺风格 × 手机 / 桌面 × 浅 / 深色，明暗 3 项 / 配色 6 个逐个点击换色与落盘、明暗切换保留配色、设置首页摘要、旧 classic 迁移松石、学科管理真实点击、数据子页清理、界面风格仅纸笺且无自定义 / 导入）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-appearance-full/`，4 组合 × 12 页 + 自动更新流程）；返回手势回归 **50/50**、12 张截图（`.tmp/qa-back-appearance/`）；全部 0 console error / pageerror / 外部请求。**未验证**：Android 真机 / Electron 壳的实际使用与配色显示（沿用浏览器验证）。
+
+### 发布
+
+- 三端同版本 **v0.4.8**（2026-12-30）：`package.json` / `package-lock.json` = `0.4.8`；Android `versionCode 11` / `versionName "0.4.8"`；GitHub Release `v0.4.8` 同时提供 `CuoJian-0.4.8-Setup.exe`（105,248,065 字节，SHA-256 `B90F2006884D215A8F5A597B7835A50332517500C4EF8708B2F5708D4388C748`）与 `cuojian-0.4.8.apk`（3,948,458 字节，SHA-256 `14D03E16B592ED765E717A1E2917032045867CC7AFDE877089188AA856F60472`）；网页随 `main` 的 GitHub Pages 部署。
+- 发布前在最终版本构建上复跑浏览器验收：外观专项 **36/36**、全量页面回归 **123/123**、返回手势 **50/50**（合计 **209 断言**、**81 张截图**，`.tmp/qa-v048/`），全部 0 console error / pageerror / 外部请求；`npm run typecheck`、`npm test` **36 个文件 / 396 例**、`npm run build`、Windows Setup 与 Android 离线 Gradle 构建全部通过。
+- APK 核对：包名 `com.cuojian.app`、`versionCode 11` / `versionName 0.4.8`、网络权限仅 `INTERNET`（另含 AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`）、签名证书 SHA-256 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`、内置 bundle `assets/public/assets/index-CSMw2vvY.js` 含 `0.4.8` / 「陶土」 / 「松石」 / 「界面风格」且无 `classicRoot`；Windows Setup PE `ProductVersion 0.4.8`。
+- **未验证**：Android 真机安装 / 覆盖升级 / 手势返回 / 自动检查联网与外链拉起、Electron 壳真实联网与外链、真实 GitHub API 新版本提示（QA 用请求拦截注入合成 `v9.9.9`）、iOS Safari / Firefox / 真机软键盘与安全区 / 屏幕阅读器 / 超大数据量；Windows 安装包未签名，未做实际安装 / 启动实测。
 
 ## v0.4.7 — 2026-12-30
 

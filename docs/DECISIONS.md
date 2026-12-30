@@ -428,6 +428,7 @@
   - **外观页结构**：`SettingsAppearancePage` 改为三个纵向区块（各带 `h2` `sectionTitle` + 卡片）：① **明暗**：`role="group" aria-label="明暗"`，三张带纸笺预览的按钮卡片（浅色 / 深色 / 跟随系统），与顶栏月亮按钮共用 `useTheme`；② **配色**：`role="group" aria-label="配色"`，六个带名字的小圆点按钮（`aria-pressed`、选中圈 + 对勾，内联 `palette.swatch`），无颜色选择器 / 滑杆 / 导入；③ **界面风格**：竖排列表只有静态一项「纸笺」+ 勾选标记，无按钮 / 自定义 / 导入，页面不出现「原生」字样。设置首页外观摘要改为「配色 · 明暗」（如「陶土 · 浅色」）。
   - 不改 store / 数据库 / 备份 / 调度 / 计星 / R14 / 权限 / 依赖；新配色仅新增 1 个 localStorage 键 `cuojian:palette`，`cuojian:ui` 只读用于迁移。
 - **结果**：`npm run typecheck`、`npm run build` 通过（CSS 约 89 KB、JS 约 401 KB）；`npm test` **36 个文件 / 396 例全绿**（删除 `uiMode.test.ts` 3 例与 `classic/App.test.tsx` 1 例，`undoToastTheme.test.ts` 3 → 2 例，`BackButtonBridge.test.tsx` 2 → 1 例，`SettingsPage.test.tsx` 17 → 18 例，新增 `palette.test.ts` 5 例）；Puppeteer + Edge 外观专项 **36/36 断言**、17 张截图（`.tmp/qa-appearance/`：4 组合 + 旧 classic 迁移；三区块顺序、6 个配色逐个换色与落盘、明暗切换保留配色、外观摘要、无自定义 / 导入 / 原生）、全量页面回归 **123/123**、52 张截图（`.tmp/qa-appearance-full/`）、返回手势回归 **50/50**（`.tmp/qa-back-appearance/`）；全部 0 console error / pageerror / 外部请求。
+- **发布**：随 **v0.4.8**（2026-12-30）三端同版本上线：`package.json` / `package-lock.json` = 0.4.8，Android `versionCode 11` / `versionName "0.4.8"`；GitHub Release `v0.4.8` 同时提供 `CuoJian-0.4.8-Setup.exe`（105,248,065 字节，SHA-256 `B90F2006884D215A8F5A597B7835A50332517500C4EF8708B2F5708D4388C748`）与 `cuojian-0.4.8.apk`（3,948,458 字节，SHA-256 `14D03E16B592ED765E717A1E2917032045867CC7AFDE877089188AA856F60472`）；最终构建复跑外观 36/36、全量 123/123、返回 50/50（合计 209 断言、81 张截图，`.tmp/qa-v048/`）；APK 已核对签名证书仍为 `cc6876…26f8`、权限仅 `INTERNET`（另含 AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`），Windows Setup PE `ProductVersion 0.4.8`。
 - **代价**：删除经典界面代码与相关测试（`classic.css` 约 112 行）；旧「原生」用户迁到松石配色后底色 / 玻璃差异不再保留（纸笺版式 + 松石 accent）；`cuojian:ui` 变为只读迁移线索；后续新增配色需同时改 `palette.ts` 与 `global.css`；主题语义中不再有 `data-ui`。
 - **已否决**：保留「纸笺 / 原生」两项当界面风格（用户已指出只有颜色不同）；把「原生」做成配色之外的独立模式（与统一风格冲突）；照搬图 2 的明暗卡片 / 配色滑杆 / 自定义调色 / 跟随壁纸（用户明确不要一模一样、不要自主调色）；照搬图 1 的主题包、自定义创建与导入（用户明确不要自定义导入）；只做静态展示而不让配色生效；配色同时改背景 / 墨色 / 语义色（范围过大、对比度难保证）；保留 `classic.css` 只隐藏切换入口（仍留下两套色板与旧偏好不确定性）。
 
@@ -439,6 +440,6 @@
   - `SettingsDataPage` 移除「学科分类」卡片与「学科管理」`Link`（保留数据统计与「数据与备份」卡片里的「备份与恢复」）。
   - `SettingsPage`（设置首页）在「题目互传」卡片下方新增 `section aria-label="学科分类"` + `Link to="/subjects"` 整行入口（BookIcon + 标题 + 说明 + 右箭头，`aria-describedby` 指向说明），与 D39 的互传卡片成组；三入口导航行仍为 外观 / 数据 / 关于。
   - `/subjects` 路由、学科分组逻辑、`setting.subjectGroups`、备份 / 恢复、权限 / 数据 / R14 均不变；不新增依赖或路由。`SettingsPage.test.tsx` 验证首页有学科管理入口、数据子页无学科管理 / 互传按钮 / 文件框；浏览器 QA 点击首页入口真实跳转 `/#/subjects`。
-- **结果**：随 D41 一起 `npm run typecheck`、`npm test` **36 个文件 / 396 例**、`npm run build` 通过；外观专项 **36/36**（含学科管理真实点击与数据页清理）、全量回归 **123/123**、返回回归 **50/50**、0 console error / pageerror / 外部请求；未发版。
+- **结果**：随 D41 一起 `npm run typecheck`、`npm test` **36 个文件 / 396 例**、`npm run build` 通过；外观专项 **36/36**（含学科管理真实点击与数据页清理）、全量回归 **123/123**、返回回归 **50/50**、0 console error / pageerror / 外部请求；随 v0.4.8（2026-12-30）发布。
 - **代价**：设置首页更长（三入口 + 题目互传卡片 + 学科管理卡片），以后新增入口需评估是否继续堆首页；数据子页内容变少；文档 / 截图中的「设置 → 数据 → 学科管理」路径成为历史。
 - **已否决**：数据子页和设置首页同时保留入口（重复、路径不明）；把学科管理留在数据子页只换标题；为学科管理新增设置子页（已有 `/subjects` 页面）；把备份与恢复也一并移到首页（用户未要求，备份仍在数据子页）；改动学科分组逻辑 / 数据模型（入口调整不碰实现）。
