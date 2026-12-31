@@ -2,7 +2,7 @@
 
 > 当前权威交接，只写结论；过程查 `git log`、`CHANGELOG.md`、`docs/DECISIONS.md`（D27 / D30 / D34）。
 > 新对话先读：本文件 → `README.md`（规则 R1–R16 / 不变量 I1–I6）→ `docs/DECISIONS.md`（D1–D49）。
-> **v0.4.11**（2027-01-01）已发布：D50 应用内更新下载镜像回退上线；v0.4.10 已包含 D44–D49。发布提交与 CI / Pages 结果见发布后回填。
+> **v0.4.11**（2027-01-01）已发布：D50 应用内更新下载镜像回退上线；v0.4.10 已包含 D44–D49。发布提交 `0306d2e`；CI（run 53014514359）与 Deploy to GitHub Pages（run 53014514429）均 success。
 
 ## 1. 目标 / 验收
 
@@ -14,8 +14,8 @@
 
 ## 2. 现状
 
-- **版本 / 仓库**：最新发布与本地版本号 **v0.4.11**；`package.json` / `package-lock.json` = `0.4.11`；`android/app/build.gradle` = `versionCode 14` / `versionName "0.4.11"`。v0.4.11 包含 D50（应用内更新下载优先使用 gh-proxy.com 镜像、失败自动回退 GitHub）；v0.4.10 包含 D44–D49。当前无未发版代码；v0.4.11 发布提交见发布后回填。
-- **最新 Release**：[v0.4.11](https://github.com/Velestia-star/cuojian/releases/tag/v0.4.11)（latest，2027-01-01；发布提交与 CI / Pages 结果在发布后回填）；Release 正文只保留用户向更新说明（D43）。GitHub Pages：<https://Velestia-star.github.io/cuojian/>。
+- **版本 / 仓库**：最新发布与本地版本号 **v0.4.11**；`package.json` / `package-lock.json` = `0.4.11`；`android/app/build.gradle` = `versionCode 14` / `versionName "0.4.11"`。v0.4.11 包含 D50（应用内更新下载优先使用 gh-proxy.com 镜像、失败自动回退 GitHub）；v0.4.10 包含 D44–D49。当前无未发版代码；v0.4.11 发布提交 `0306d2e`。
+- **最新 Release**：[v0.4.11](https://github.com/Velestia-star/cuojian/releases/tag/v0.4.11)（latest，2027-01-01，target `0306d2e`）；CI（run 53014514359）与 Deploy to GitHub Pages（run 53014514429）对 `0306d2e` 均 success，Release 两资产远端 size / SHA-256 与本地一致；Release 正文只保留用户向更新说明（D43）。GitHub Pages：<https://Velestia-star.github.io/cuojian/>。
 - **v0.4.11 资产**：
 
   | 端 | 资产 | 字节数 | SHA-256 |
@@ -38,7 +38,7 @@
 
 ## 3. 下一步
 
-- **v0.4.11 已发布**（2027-01-01，D50 随三端同版本上线）：类型检查 / 42 文件 449 例测试 / Web 构建通过，最终构建复跑 D50 12/12、指南 4/4、D49 32/32，APK 与 Setup 已核对版本 / 权限 / 签名 / PE / asar，Release 资产待发布后回填；当前无其他已批准待办。**等待用户下一轮明确需求**（下次发版默认 v0.4.12 / Android `versionCode 15`，按 D21 / D25 / D31 / D37 处理）。
+- **v0.4.11 已发布**（2027-01-01，D50 随三端同版本上线）：类型检查 / 42 文件 449 例测试 / Web 构建通过，最终构建复跑 D50 12/12、指南 4/4、D49 32/32，APK 与 Setup 已核对版本 / 权限 / 签名 / PE / asar，Release 资产已上传并回查，CI / Pages 均 success（`0306d2e`）；当前无其他已批准待办。**等待用户下一轮明确需求**（下次发版默认 v0.4.12 / Android `versionCode 15`，按 D21 / D25 / D31 / D37 处理）。
 - 收到需求后的顺序：读本文件 / README / DECISIONS → 确认是否影响调度 / 明暗 / 配色、更新链路或触碰受保护路径 → 实现 + 回归测试 → 在无空格副本跑 typecheck / 全量 test / build（改调度时重点跑 `src/core` / `src/features/practice` / `src/app/store` 全量测试）→ UI 改动跑 Puppeteer + Edge（纸笺单一风格 × 390×844 深浅色手机 × 1280×900 桌面；更新页须覆盖原生桥 / 浏览器两条路径）→ Android 原生改动离线 Gradle 编译 + 权限 / 类核对，Electron 改动 desktop:build + asar 核对 → 同步 README / CHANGELOG / DECISIONS / STATE（功能变化同步更新使用指南）→ 按 D25 / D31 自动 commit / push；**只有用户当轮明确下令发版后**才 bump 版本 / `versionCode`、构建三端、创建 GitHub Release 并回查 CI、Pages 与资产 SHA-256。
 - 用户未点名时不要做：Android 真机验证、Windows 签名、旧文档回填、P1 候选；`D:\错笺cuojian` 旧副本不作权威。
 

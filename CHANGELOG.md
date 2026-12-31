@@ -12,7 +12,7 @@
 ### 发布
 
 - 三端同版本 **v0.4.11**（2027-01-01）：`package.json` / `package-lock.json` = `0.4.11`；Android `versionCode 14` / `versionName "0.4.11"`；GitHub Release `v0.4.11` 同时提供 `CuoJian-0.4.11-Setup.exe`（105,266,537 字节，SHA-256 `33805B88F15DA029B491EA7B7B85F902B68F426D85CA5CBB4623B8EE2FA992C5`）与 `cuojian-0.4.11.apk`（3,960,527 字节，SHA-256 `25791C462E360053DEA61F849445390C6A5E2FCF0A3D4697112C6622D979C557`）；网页随 `main` 的 GitHub Pages 部署。
-- 发布提交与 CI / Pages 结果在发布后回填。
+- 发布提交 `0306d2e` 的 CI（run 53014514359）与 Deploy to GitHub Pages（run 53014514429）均 success；Release `v0.4.11`（latest）两资产远端 size / SHA-256 与本地一致，Release 正文仅保留用户向更新说明。
 
 ## v0.4.10 — 2027-01-01
 
