@@ -210,3 +210,13 @@ export function LayersIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function TextSizeIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3.5 18 7.7 6l4.2 12M5 14.3h5.4" />
+      <circle cx="16.5" cy="14.5" r="2.7" />
+      <path d="M19.2 11.8v5.5" />
+    </Svg>
+  );
+}

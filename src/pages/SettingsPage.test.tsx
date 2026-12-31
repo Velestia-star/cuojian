@@ -8,6 +8,7 @@ import {
   PALETTE_STORAGE_KEY,
   setPalette,
 } from '../app/palette';
+import { DEFAULT_FONT_SIZE, FONT_SIZE_STORAGE_KEY, setFontSize } from '../app/fontSize';
 import { setThemePreference } from '../app/useTheme';
 import { useUpdateStore } from '../app/updateStore';
 import {
@@ -113,6 +114,7 @@ function renderSettings(initialEntry = '/settings') {
         <Route path="/settings/appearance" element={<SettingsAppearancePage />} />
         <Route path="/settings/data" element={<SettingsDataPage />} />
         <Route path="/settings/about" element={<SettingsAboutPage />} />
+        <Route path="/settings/guide" element={<div>使用指南页占位</div>} />
         <Route path="/settings/update" element={<div>更新详情页占位</div>} />
         <Route path="/settings/licenses" element={<div>开源许可页占位</div>} />
       </Routes>
@@ -141,6 +143,7 @@ beforeEach(() => {
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
   window.localStorage.clear();
   setPalette(DEFAULT_PALETTE);
+  setFontSize(DEFAULT_FONT_SIZE);
   window.localStorage.clear();
   useUpdateStore.setState({
     autoCheck: true,
@@ -160,11 +163,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.localStorage.clear();
   setPalette(DEFAULT_PALETTE);
+  setFontSize(DEFAULT_FONT_SIZE);
   setThemePreference('auto');
 });
 
-describe('设置首页 · 三个独立入口', () => {
-  it('三个入口跳到子页；题目互传两个按钮直接放设置首页', () => {
+describe('设置首页 · 三个板块', () => {
+  it('外观 / 功能 / 帮助与关于三组顺序正确，条目分组与摘要齐全', () => {
     h.state.questions = [h.bundleOf('q1'), h.bundleOf('q2'), h.bundleOf('q3', 1)];
     setThemePreference('dark');
 
@@ -172,30 +176,62 @@ describe('设置首页 · 三个独立入口', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: '设置' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '返回题库' })).toHaveAttribute('href', '/');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h2) => h2.textContent?.trim())).toEqual([
+      '外观',
+      '功能',
+      '帮助与关于',
+    ]);
 
-    const nav = screen.getByRole('navigation', { name: '设置分类' });
-    const appearance = within(nav).getByRole('link', { name: '外观' });
-    const data = within(nav).getByRole('link', { name: '数据' });
-    const about = within(nav).getByRole('link', { name: '关于' });
-
-    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+    const appearanceGroup = screen.getByRole('region', { name: '外观' });
+    const appearance = within(appearanceGroup).getByRole('link', { name: '外观' });
     expect(appearance).toHaveAttribute('href', '/settings/appearance');
     expect(appearance).toHaveAttribute('aria-describedby', 'settings-appearance-summary');
     expect(within(appearance).getByText('胭脂 · 深色')).toBeInTheDocument();
+
+    const fontSizeGroup = within(appearanceGroup).getByRole('group', { name: '字号' });
+    expect(within(fontSizeGroup).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '小',
+      '标准',
+      '大',
+    ]);
+    expect(within(fontSizeGroup).getByRole('button', { name: '标准' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    const features = screen.getByRole('region', { name: '功能' });
+    const data = within(features).getByRole('link', { name: '数据' });
     expect(data).toHaveAttribute('href', '/settings/data');
+    expect(data).toHaveAttribute('aria-describedby', 'settings-data-summary');
     expect(within(data).getByText('3 题')).toBeInTheDocument();
+    expect(within(features).getByRole('button', { name: /^接收题目包/ })).toBeInTheDocument();
+    expect(within(features).getByRole('button', { name: /^导出勾选题/ })).toBeInTheDocument();
+    expect(within(features).getByRole('link', { name: '学科管理' })).toHaveAttribute(
+      'href',
+      '/subjects',
+    );
+    const featureRows = [...features.querySelectorAll('a, button')];
+    expect(featureRows.map((row) => row.getAttribute('aria-label') || row.textContent || '')).toEqual([
+      '数据',
+      expect.stringContaining('接收题目包'),
+      expect.stringContaining('导出勾选题'),
+      '学科管理',
+    ]);
+
+    const help = screen.getByRole('region', { name: '帮助与关于' });
+    const helpLinks = within(help).getAllByRole('link');
+    expect(helpLinks.map((link) => link.getAttribute('aria-label'))).toEqual(['使用指南', '关于']);
+    expect(helpLinks[0]).toHaveAttribute('href', '/settings/guide');
+    const about = helpLinks[1];
     expect(about).toHaveAttribute('href', '/settings/about');
     expect(within(about).getByText(versionLabel(APP_VERSION))).toBeInTheDocument();
+    expect(within(help).queryByRole('button')).not.toBeInTheDocument();
 
+    expect(screen.queryByRole('navigation', { name: '设置分类' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: '界面风格' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: '主题' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '备份与恢复' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '检查更新' })).not.toBeInTheDocument();
-
-    expect(within(nav).queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '学科管理' })).toHaveAttribute('href', '/subjects');
-    expect(screen.getByRole('button', { name: /^导出勾选题/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^接收题目包/ })).toBeInTheDocument();
     expect(
       document.querySelector('input[type="file"][aria-label="选择题目包文件"]'),
     ).not.toBeNull();
@@ -210,10 +246,49 @@ describe('设置首页 · 三个独立入口', () => {
       expect(screen.getByRole('heading', { level: 1, name: label })).toBeInTheDocument();
       const back = screen.getByRole('link', { name: '返回设置' });
       expect(back).toHaveAttribute('href', '/settings');
-      expect(screen.queryByRole('navigation', { name: '设置分类' })).not.toBeInTheDocument();
       await user.click(back);
       expect(screen.getByRole('heading', { level: 1, name: '设置' })).toBeInTheDocument();
     }
+  });
+
+  it('使用指南入口可进入；关于仍排在帮助与关于最后', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    const help = screen.getByRole('region', { name: '帮助与关于' });
+    await user.click(within(help).getByRole('link', { name: '使用指南' }));
+    expect(screen.getByText('使用指南页占位')).toBeInTheDocument();
+  });
+
+  it('字号三档：点了立即生效、更新选中态并落盘', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    const group = screen.getByRole('group', { name: '字号' });
+    expect(within(group).getByRole('button', { name: '标准' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(within(group).getByRole('button', { name: '大' }));
+    expect(document.documentElement.dataset.fontSize).toBe('large');
+    expect(window.localStorage.getItem(FONT_SIZE_STORAGE_KEY)).toBe('large');
+    expect(within(group).getByRole('button', { name: '大' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(group).getByRole('button', { name: '标准' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    await user.click(within(group).getByRole('button', { name: '小' }));
+    expect(document.documentElement.dataset.fontSize).toBe('small');
+    expect(window.localStorage.getItem(FONT_SIZE_STORAGE_KEY)).toBe('small');
+    expect(within(group).getByRole('button', { name: '小' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 });
 

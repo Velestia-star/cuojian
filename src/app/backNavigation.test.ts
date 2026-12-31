@@ -16,6 +16,7 @@ describe('Android 系统返回的页面层级', () => {
     ['/settings/appearance', '/settings'],
     ['/settings/data', '/settings'],
     ['/settings/about', '/settings'],
+    ['/settings/guide', '/settings'],
     ['/settings/update', '/settings/about'],
     ['/settings/licenses', '/settings/about'],
   ])('从 %s 返回 %s', (from, to) => {

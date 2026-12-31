@@ -24,7 +24,7 @@
 
 .title {
   font-family: var(--font-serif);
-  font-size: clamp(32px, 4vw, 40px);
+  font-size: clamp(calc(32px * var(--font-scale, 1)), 4vw, calc(40px * var(--font-scale, 1)));
   font-weight: 500;
   letter-spacing: 0.06em;
   line-height: 1.1;
@@ -32,7 +32,7 @@
 
 .sub {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--font-scale, 1));
   line-height: 1.7;
 }
 
@@ -40,7 +40,7 @@
   flex: 0 0 auto;
   min-height: 40px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale, 1));
 }
 
 /* --------------------------------------------------------------------------
@@ -81,14 +81,14 @@
 .step {
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.08em;
 }
 
 .sectionTitle {
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: calc(20px * var(--font-scale, 1));
   font-weight: 500;
   letter-spacing: 0.06em;
   line-height: 1.2;
@@ -97,7 +97,7 @@
 .sectionHint {
   margin-left: auto;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale, 1));
   line-height: 1.5;
 }
 
@@ -118,7 +118,7 @@
   border-radius: 9px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   font-weight: 550;
   cursor: pointer;
   transition:
@@ -149,14 +149,14 @@
 .label {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--font-scale, 1));
   font-weight: 550;
   letter-spacing: 0.06em;
 }
 
 .stemInput {
   min-height: 132px;
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--font-scale, 1));
   line-height: 1.75;
 }
 
@@ -179,7 +179,7 @@
   gap: 8px;
   min-height: 32px;
   color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--font-scale, 1));
   cursor: pointer;
 }
 
@@ -190,7 +190,7 @@
 .warn {
   flex: 1 1 100%;
   color: var(--amber-strong);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale, 1));
   line-height: 1.6;
 }
 
@@ -200,7 +200,7 @@
   border-radius: 13px;
   background: var(--wrong-soft);
   color: var(--wrong);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   line-height: 1.6;
 }
 
@@ -222,7 +222,7 @@
 
 .footerHint {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--font-scale, 1));
   line-height: 1.6;
 }
 
@@ -239,11 +239,11 @@
   }
 
   .title {
-    font-size: 31px;
+    font-size: calc(31px * var(--font-scale, 1));
   }
 
   .sub {
-    font-size: 12px;
+    font-size: calc(12px * var(--font-scale, 1));
   }
 
   .back {
@@ -270,7 +270,7 @@
   }
 
   .sectionTitle {
-    font-size: 18px;
+    font-size: calc(18px * var(--font-scale, 1));
   }
 
   .sectionHint {
@@ -295,7 +295,7 @@
 
   .stemInput {
     min-height: 116px;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--font-scale, 1));
   }
 
   .footer {
@@ -307,7 +307,7 @@
   }
 
   .footerHint {
-    font-size: 10px;
+    font-size: calc(10px * var(--font-scale, 1));
     text-align: center;
   }
 

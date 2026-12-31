@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PALETTE_OPTIONS, usePalette } from '../app/palette';
+import { FONT_SIZE_OPTIONS, useFontSize } from '../app/fontSize';
 import { useAppStore } from '../app/useAppStore';
 import { useTheme, type ThemePreference } from '../app/useTheme';
 import { useUpdateStore } from '../app/updateStore';
@@ -19,6 +20,7 @@ import {
   RestoreIcon,
   ShieldIcon,
   SparkIcon,
+  TextSizeIcon,
   UploadIcon,
 } from '../components/Icons';
 import { Snackbar } from '../components/Snackbar';
@@ -71,8 +73,9 @@ function messageOf(error: unknown): string {
 }
 
 /**
- * 设置首页：「外观 / 数据 / 关于」三个入口 + 题目互传两个动作 + 学科管理入口；
- * 其余设置控件在各自子页。版式参考移动端分组设置列表。
+ * 设置首页（D46）：分「外观 / 功能 / 帮助与关于」三组卡片。
+ * 外观组放入口与字号；功能组放数据、题目互传与学科管理；
+ * 帮助与关于组放使用指南与关于。其余设置控件在各自子页。
  */
 export function SettingsPage() {
   const questions = useAppStore((s) => s.questions);
@@ -81,6 +84,7 @@ export function SettingsPage() {
   const importTransferPackage = useAppStore((s) => s.importTransferPackage);
   const { preference } = useTheme();
   const { label: paletteLabel } = usePalette();
+  const { fontSize, setFontSize } = useFontSize();
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const lookSummary = `${paletteLabel} · ${themeLabel(preference)}`;
@@ -129,115 +133,181 @@ export function SettingsPage() {
     <div className={styles.wrap}>
       <SettingsHeader title="设置" backTo="/" />
 
-      <nav className={styles.card} aria-label="设置分类">
-        <Link
-          to="/settings/appearance"
-          className={styles.entryRow}
-          aria-label="外观"
-          aria-describedby="settings-appearance-summary"
-        >
-          <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
-            <LayersIcon size={18} />
-          </span>
-          <span className={styles.entryTitle}>外观</span>
-          <span id="settings-appearance-summary" className={styles.entryValue}>
-            {lookSummary}
-          </span>
-          <ChevronRightIcon size={17} className={styles.chevron} />
-        </Link>
-
-        <Link
-          to="/settings/data"
-          className={styles.entryRow}
-          aria-label="数据"
-          aria-describedby="settings-data-summary"
-        >
-          <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
-            <BookIcon size={17} />
-          </span>
-          <span className={styles.entryTitle}>数据</span>
-          <span id="settings-data-summary" className={styles.entryValue}>
-            {questions.length} 题
-          </span>
-          <ChevronRightIcon size={17} className={styles.chevron} />
-        </Link>
-
-        <Link
-          to="/settings/about"
-          className={styles.entryRow}
-          aria-label="关于"
-          aria-describedby="settings-about-summary"
-        >
-          <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
-            <InfoIcon size={18} />
-          </span>
-          <span className={styles.entryTitle}>关于</span>
-          <span id="settings-about-summary" className={styles.entryValue}>
-            {versionLabel(APP_VERSION)}
-          </span>
-          <ChevronRightIcon size={17} className={styles.chevron} />
-        </Link>
-      </nav>
-
-      <section className={styles.card} aria-label="题目互传">
-        <button
-          type="button"
-          className={styles.linkRow}
-          disabled={busy}
-          onClick={() => void onExport()}
-          aria-describedby="settings-export-hint"
-        >
-          <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
-            <DownloadIcon size={18} />
-          </span>
-          <span className={styles.rowText}>
-            <span className={styles.rowTitle}>
-              {selectedCount > 0 ? `导出勾选题（${selectedCount}）` : '导出勾选题'}
+      <section className={styles.group} aria-labelledby="settings-group-appearance">
+        <h2 id="settings-group-appearance" className={styles.sectionTitle}>
+          外观
+        </h2>
+        <div className={styles.card}>
+          <Link
+            to="/settings/appearance"
+            className={styles.entryRow}
+            aria-label="外观"
+            aria-describedby="settings-appearance-summary"
+          >
+            <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+              <LayersIcon size={18} />
             </span>
-            <span id="settings-export-hint" className={styles.rowHint}>
-              {selectedCount > 0
-                ? '打包成 JSON 文件，传给另一台设备'
-                : '先在题库列表勾选题目，再回来导出'}
+            <span className={styles.entryTitle}>外观</span>
+            <span id="settings-appearance-summary" className={styles.entryValue}>
+              {lookSummary}
             </span>
-          </span>
-        </button>
-        <button
-          type="button"
-          className={styles.linkRow}
-          disabled={busy}
-          onClick={() => fileRef.current?.click()}
-          aria-describedby="settings-import-hint"
-        >
-          <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
-            <UploadIcon size={18} />
-          </span>
-          <span className={styles.rowText}>
-            <span className={styles.rowTitle}>接收题目包</span>
-            <span id="settings-import-hint" className={styles.rowHint}>
-              选文件，按题目 id 去重合并到本机题库
+            <ChevronRightIcon size={17} className={styles.chevron} />
+          </Link>
+
+          <div className={styles.row}>
+            <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+              <TextSizeIcon size={18} />
             </span>
-          </span>
-        </button>
+            <span className={styles.rowText}>
+              <span id="settings-fontsize-title" className={styles.rowTitle}>
+                字号
+              </span>
+              <span id="settings-fontsize-hint" className={styles.rowHint}>
+                调整全应用文字大小
+              </span>
+            </span>
+            <div
+              className={styles.fontSizeControl}
+              role="group"
+              aria-labelledby="settings-fontsize-title"
+              aria-describedby="settings-fontsize-hint"
+            >
+              {FONT_SIZE_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={styles.fontSizeOption}
+                  aria-pressed={fontSize === option.id}
+                  onClick={() => setFontSize(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section className={styles.card} aria-label="学科分类">
-        <Link
-          to="/subjects"
-          className={styles.linkRow}
-          aria-label="学科管理"
-          aria-describedby="settings-subjects-hint"
-        >
-          <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
-            <BookIcon size={17} />
-          </span>
-          <span className={styles.rowText}>
-            <span className={styles.rowTitle}>学科管理</span>
-            <span id="settings-subjects-hint" className={styles.rowHint}>
-              把学科归到父级分类，只改展示不改题目原学科
+      <section className={styles.group} aria-labelledby="settings-group-features">
+        <h2 id="settings-group-features" className={styles.sectionTitle}>
+          功能
+        </h2>
+        <div className={styles.card}>
+          <Link
+            to="/settings/data"
+            className={styles.entryRow}
+            aria-label="数据"
+            aria-describedby="settings-data-summary"
+          >
+            <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
+              <BookIcon size={17} />
             </span>
-          </span>
-          <ChevronRightIcon size={17} className={styles.chevron} />
-        </Link>
+            <span className={styles.entryTitle}>数据</span>
+            <span id="settings-data-summary" className={styles.entryValue}>
+              {questions.length} 题
+            </span>
+            <ChevronRightIcon size={17} className={styles.chevron} />
+          </Link>
+
+          <button
+            type="button"
+            className={styles.linkRow}
+            disabled={busy}
+            onClick={() => fileRef.current?.click()}
+            aria-describedby="settings-import-hint"
+          >
+            <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
+              <UploadIcon size={18} />
+            </span>
+            <span className={styles.rowText}>
+              <span className={styles.rowTitle}>接收题目包</span>
+              <span id="settings-import-hint" className={styles.rowHint}>
+                选文件，按题目 id 去重合并到本机题库
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={styles.linkRow}
+            disabled={busy}
+            onClick={() => void onExport()}
+            aria-describedby="settings-export-hint"
+          >
+            <span className={`${styles.icon} ${styles.toneAccent}`} aria-hidden="true">
+              <DownloadIcon size={18} />
+            </span>
+            <span className={styles.rowText}>
+              <span className={styles.rowTitle}>
+                {selectedCount > 0 ? `导出勾选题（${selectedCount}）` : '导出勾选题'}
+              </span>
+              <span id="settings-export-hint" className={styles.rowHint}>
+                {selectedCount > 0
+                  ? '打包成 JSON 文件，传给另一台设备'
+                  : '先在题库列表勾选题目，再回来导出'}
+              </span>
+            </span>
+          </button>
+
+          <Link
+            to="/subjects"
+            className={styles.linkRow}
+            aria-label="学科管理"
+            aria-describedby="settings-subjects-hint"
+          >
+            <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
+              <BookIcon size={17} />
+            </span>
+            <span className={styles.rowText}>
+              <span className={styles.rowTitle}>学科管理</span>
+              <span id="settings-subjects-hint" className={styles.rowHint}>
+                把学科归到父级分类，只改展示不改题目原学科
+              </span>
+            </span>
+            <ChevronRightIcon size={17} className={styles.chevron} />
+          </Link>
+        </div>
+      </section>
+
+      <section className={styles.group} aria-labelledby="settings-group-help">
+        <h2 id="settings-group-help" className={styles.sectionTitle}>
+          帮助与关于
+        </h2>
+        <div className={styles.card}>
+          <Link
+            to="/settings/guide"
+            className={styles.linkRow}
+            aria-label="使用指南"
+            aria-describedby="settings-guide-hint"
+          >
+            <span className={`${styles.icon} ${styles.toneSage}`} aria-hidden="true">
+              <BookIcon size={17} />
+            </span>
+            <span className={styles.rowText}>
+              <span className={styles.rowTitle}>使用指南</span>
+              <span id="settings-guide-hint" className={styles.rowHint}>
+                录入、练习、备份与更新说明
+              </span>
+            </span>
+            <ChevronRightIcon size={17} className={styles.chevron} />
+          </Link>
+
+          <Link
+            to="/settings/about"
+            className={styles.entryRow}
+            aria-label="关于"
+            aria-describedby="settings-about-summary"
+          >
+            <span className={`${styles.icon} ${styles.toneAmber}`} aria-hidden="true">
+              <InfoIcon size={18} />
+            </span>
+            <span className={styles.entryTitle}>关于</span>
+            <span id="settings-about-summary" className={styles.entryValue}>
+              {versionLabel(APP_VERSION)}
+            </span>
+            <ChevronRightIcon size={17} className={styles.chevron} />
+          </Link>
+        </div>
       </section>
 
       {/*
@@ -575,7 +645,7 @@ export function SettingsAboutPage() {
         </Link>
       </section>
 
-      <section className={styles.authorSection} aria-labelledby="settings-author-title">
+      <section className={styles.group} aria-labelledby="settings-author-title">
         <h2 id="settings-author-title" className={styles.sectionTitle}>
           错笺作者
         </h2>

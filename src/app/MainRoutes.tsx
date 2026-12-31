@@ -5,6 +5,7 @@ import { LibraryPage } from '../pages/LibraryPage';
 import { NewQuestionPage } from '../pages/NewQuestionPage';
 import { PracticePage } from '../pages/PracticePage';
 import { SettingsLicensesPage } from '../pages/SettingsLicensesPage';
+import { SettingsGuidePage } from '../pages/SettingsGuidePage';
 import {
   SettingsAboutPage,
   SettingsAppearancePage,
@@ -32,6 +33,7 @@ export function MainRoutes() {
         <Route path="/settings/appearance" element={<SettingsAppearancePage />} />
         <Route path="/settings/data" element={<SettingsDataPage />} />
         <Route path="/settings/about" element={<SettingsAboutPage />} />
+        <Route path="/settings/guide" element={<SettingsGuidePage />} />
         <Route path="/settings/update" element={<SettingsUpdatePage />} />
         <Route path="/settings/licenses" element={<SettingsLicensesPage />} />
         <Route path="/subjects" element={<SubjectManagerPage />} />

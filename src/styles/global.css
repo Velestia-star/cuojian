@@ -62,6 +62,9 @@
   --font-mono: 'Anthropic Mono', 'SFMono-Regular', 'Cascadia Code', Consolas,
     'Liberation Mono', Menlo, monospace;
 
+  /* 字号偏好（D46）：只缩放 font-size，不改间距、图标与控件尺寸 */
+  --font-scale: 1;
+
   --page-max: 1120px;
   color-scheme: light;
 }
@@ -108,6 +111,15 @@
   --shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 12px 34px rgba(0, 0, 0, 0.26);
   --shadow-lg: 0 28px 80px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
+}
+
+/* 字号三档（D46）：默认标准为 1；小 / 大只覆盖 --font-scale */
+:root[data-font-size='small'] {
+  --font-scale: 0.9;
+}
+
+:root[data-font-size='large'] {
+  --font-scale: 1.15;
 }
 
 /* ==========================================================================
@@ -214,7 +226,7 @@ body {
     radial-gradient(900px 700px at 50% 108%, rgba(231, 232, 207, 0.55) 0%, transparent 60%);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale, 1));
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -323,7 +335,7 @@ strong {
   color: var(--ink);
   box-shadow: 0 1px 1px rgba(64, 48, 32, 0.03),
     inset 0 1px 0 rgba(255, 255, 255, 0.55);
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.2;
@@ -457,7 +469,7 @@ input[type='radio'] {
 
 .hint {
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   line-height: 1.65;
 }
 
@@ -484,7 +496,7 @@ input[type='radio'] {
   gap: 9px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.16em;
   line-height: 1.4;

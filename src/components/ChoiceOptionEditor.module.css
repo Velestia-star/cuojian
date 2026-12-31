@@ -21,7 +21,7 @@
   background: color-mix(in srgb, var(--bg-soft) 62%, transparent);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--font-scale, 1));
   font-weight: 650;
   line-height: 1;
   cursor: pointer;
@@ -59,7 +59,7 @@
   border-radius: 999px;
   background: var(--amber-soft);
   color: var(--amber-strong);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--font-scale, 1));
   font-weight: 550;
   white-space: nowrap;
 }
@@ -72,7 +72,7 @@
   border-radius: 9px;
   background: transparent;
   color: var(--faint);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale, 1));
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease;
 }
@@ -98,7 +98,7 @@
 .footer .btn {
   min-height: 38px;
   padding: 7px 13px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale, 1));
 }
 
 @media (max-width: 560px) {

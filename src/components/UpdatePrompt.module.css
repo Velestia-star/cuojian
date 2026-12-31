@@ -25,7 +25,7 @@
 .title {
   margin: 10px 0 8px;
   font-family: var(--font-serif);
-  font-size: 26px;
+  font-size: calc(26px * var(--font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.25;
@@ -34,14 +34,14 @@
 .desc {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--font-scale, 1));
   line-height: 1.7;
 }
 
 .note {
   margin: 14px 0 0;
   color: var(--faint);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale, 1));
   line-height: 1.65;
 }
 

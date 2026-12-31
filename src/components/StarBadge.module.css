@@ -1,6 +1,6 @@
 .stars {
   color: var(--amber);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale, 1));
   letter-spacing: 1.2px;
   line-height: 1;
   white-space: nowrap;
@@ -19,7 +19,7 @@
   border-radius: 999px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--font-scale, 1));
   letter-spacing: 0.03em;
   white-space: nowrap;
 }

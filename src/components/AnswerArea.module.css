@@ -14,7 +14,7 @@
 .blankIndex {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--font-scale, 1));
   letter-spacing: 0.03em;
   white-space: nowrap;
 }

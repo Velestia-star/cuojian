@@ -30,7 +30,7 @@
 .progressLabel {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale, 1));
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -40,7 +40,7 @@
   flex: 0 0 auto;
   min-height: 38px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale, 1));
 }
 
 /* --------------------------------------------------------------------------
@@ -84,7 +84,7 @@
   padding: 0 9px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--font-scale, 1));
   font-weight: 550;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -109,7 +109,7 @@
 .hint {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--font-scale, 1));
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
@@ -123,7 +123,7 @@
   border-left: 1px solid var(--line);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale, 1));
   letter-spacing: 0.1em;
   white-space: nowrap;
 }
@@ -132,7 +132,7 @@
   margin-bottom: 22px;
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: clamp(20px, 2.6vw, 26px);
+  font-size: clamp(calc(20px * var(--font-scale, 1)), 2.6vw, calc(26px * var(--font-scale, 1)));
   font-weight: 500;
   line-height: 1.62;
   letter-spacing: 0.01em;
@@ -168,7 +168,7 @@
   }
 
   .progressLabel {
-    font-size: 8.5px;
+    font-size: calc(8.5px * var(--font-scale, 1));
     letter-spacing: 0.08em;
   }
 
@@ -176,7 +176,7 @@
     align-self: center;
     min-height: 44px;
     padding: 5px 9px;
-    font-size: 11px;
+    font-size: calc(11px * var(--font-scale, 1));
   }
 
   .card {
@@ -195,7 +195,7 @@
 
   .stem {
     margin-bottom: 17px;
-    font-size: 20px;
+    font-size: calc(20px * var(--font-scale, 1));
     line-height: 1.58;
   }
 }

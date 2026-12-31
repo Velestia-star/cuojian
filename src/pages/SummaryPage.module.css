@@ -21,7 +21,7 @@
   top: -50px;
   color: var(--accent);
   font-family: var(--font-serif);
-  font-size: 190px;
+  font-size: calc(190px * var(--font-scale, 1));
   line-height: 1;
   opacity: 0.045;
   transform: rotate(8deg);
@@ -40,7 +40,7 @@
 
 .title {
   font-family: var(--font-serif);
-  font-size: clamp(36px, 5vw, 46px);
+  font-size: clamp(calc(36px * var(--font-scale, 1)), 5vw, calc(46px * var(--font-scale, 1)));
   font-weight: 500;
   letter-spacing: 0.1em;
   line-height: 1.1;
@@ -49,7 +49,7 @@
 .sub {
   max-width: 420px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   line-height: 1.75;
 }
 
@@ -96,7 +96,7 @@
 .ringNum {
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: 34px;
+  font-size: calc(34px * var(--font-scale, 1));
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -105,7 +105,7 @@
 
 .ringLabel {
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--font-scale, 1));
   letter-spacing: 0.06em;
 }
 
@@ -129,7 +129,7 @@
 .num {
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: 27px;
+  font-size: calc(27px * var(--font-scale, 1));
   font-weight: 500;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -137,7 +137,7 @@
 
 .label {
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale, 1));
   letter-spacing: 0.04em;
 }
 
@@ -149,7 +149,7 @@
   justify-content: center;
   gap: 7px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale, 1));
   line-height: 1.7;
   text-align: center;
 }
@@ -180,7 +180,7 @@
   }
 
   .title {
-    font-size: 34px;
+    font-size: calc(34px * var(--font-scale, 1));
   }
 
   .result {
@@ -197,7 +197,7 @@
   }
 
   .ringNum {
-    font-size: 29px;
+    font-size: calc(29px * var(--font-scale, 1));
   }
 
   .grid {
@@ -209,7 +209,7 @@
   }
 
   .num {
-    font-size: 24px;
+    font-size: calc(24px * var(--font-scale, 1));
   }
 
   .actions {

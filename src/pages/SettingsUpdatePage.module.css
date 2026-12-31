@@ -29,7 +29,7 @@
 .releaseTitle {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 26px;
+  font-size: calc(26px * var(--font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.3;
@@ -42,7 +42,7 @@
   align-items: center;
   gap: 6px 10px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--font-scale, 1));
   line-height: 1.6;
 }
 
@@ -51,7 +51,7 @@
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale, 1));
   font-weight: 650;
   letter-spacing: 0.02em;
 }
@@ -67,7 +67,7 @@
 .notesTitle {
   margin: 0;
   color: var(--ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   font-weight: 650;
   letter-spacing: 0.04em;
   line-height: 1.5;
@@ -75,7 +75,7 @@
 
 .releaseNotes {
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
@@ -83,7 +83,7 @@
 .releaseNotes h4 {
   margin: 12px 0 4px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   font-weight: 650;
   line-height: 1.5;
 }
@@ -111,7 +111,7 @@
   border-radius: 5px;
   background: color-mix(in srgb, var(--ink) 7%, transparent);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--font-scale, 1));
 }
 
 .releaseNotes a {
@@ -123,7 +123,7 @@
 .empty {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   line-height: 1.7;
 }
 
@@ -149,14 +149,14 @@
 .installText {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--font-scale, 1));
   line-height: 1.7;
 }
 
 .installError {
   margin: 0;
   color: var(--wrong);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--font-scale, 1));
   line-height: 1.7;
 }
 
@@ -165,7 +165,7 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--ink-soft);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--font-scale, 1));
   line-height: 1.6;
 }
 
@@ -187,7 +187,7 @@
 .progressMeta {
   margin: 0;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--font-scale, 1));
   line-height: 1.6;
 }
 
@@ -208,7 +208,7 @@
   margin: 0;
   padding: 14px 22px 22px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale, 1));
   line-height: 1.7;
 }
 
@@ -226,7 +226,7 @@
 .stateTitle {
   margin: 2px 0 0;
   font-family: var(--font-serif);
-  font-size: 24px;
+  font-size: calc(24px * var(--font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.3;
@@ -235,7 +235,7 @@
 .stateText {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   line-height: 1.7;
 }
 
@@ -262,7 +262,7 @@
   }
 
   .releaseTitle {
-    font-size: 23px;
+    font-size: calc(23px * var(--font-scale, 1));
   }
 
   .stateCard {

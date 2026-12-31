@@ -68,7 +68,7 @@
 
 .title {
   font-family: var(--font-serif);
-  font-size: clamp(46px, 6.2vw, 68px);
+  font-size: clamp(calc(46px * var(--font-scale, 1)), 6.2vw, calc(68px * var(--font-scale, 1)));
   font-weight: 500;
   line-height: 0.98;
   letter-spacing: 0.07em;
@@ -79,7 +79,7 @@
   padding-bottom: 8px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale, 1));
   font-weight: 500;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -88,7 +88,7 @@
 .lede {
   margin-top: 14px;
   color: var(--ink-soft);
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale, 1));
   line-height: 1.7;
 }
 
@@ -96,7 +96,7 @@
   margin-top: 7px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--font-scale, 1));
   letter-spacing: 0.06em;
 }
 
@@ -131,14 +131,14 @@
   margin-bottom: 4px;
   color: color-mix(in srgb, var(--accent) 55%, transparent);
   font-family: var(--font-serif);
-  font-size: 64px;
+  font-size: calc(64px * var(--font-scale, 1));
   line-height: 1;
 }
 
 .quoteText {
   color: var(--ink-soft);
   font-family: var(--font-serif);
-  font-size: 19px;
+  font-size: calc(19px * var(--font-scale, 1));
   line-height: 1.6;
   letter-spacing: 0.01em;
 }
@@ -147,7 +147,7 @@
   margin-top: 18px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale, 1));
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -164,7 +164,7 @@
   border-radius: 8px 8px 8px 3px;
   color: color-mix(in srgb, var(--accent) 82%, var(--ink));
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: calc(17px * var(--font-scale, 1));
   line-height: 1;
   opacity: 0.8;
   transform: rotate(-4deg);
@@ -196,7 +196,7 @@
 
 .listTitle {
   font-family: var(--font-serif);
-  font-size: 27px;
+  font-size: calc(27px * var(--font-scale, 1));
   font-weight: 500;
   letter-spacing: 0.08em;
   line-height: 1.1;
@@ -206,7 +206,7 @@
   padding-bottom: 3px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale, 1));
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -305,7 +305,7 @@
 
 .selectInfo {
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   white-space: nowrap;
 }
 
@@ -331,7 +331,7 @@
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--font-scale, 1));
   font-weight: 550;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -360,14 +360,14 @@
 .count {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale, 1));
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
 .stem {
   color: var(--ink-soft);
-  font-size: 15.5px;
+  font-size: calc(15.5px * var(--font-scale, 1));
   line-height: 1.78;
   white-space: pre-wrap;
   word-break: break-word;
@@ -387,7 +387,7 @@
   min-width: 0;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--font-scale, 1));
   letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
@@ -409,7 +409,7 @@
   border-radius: 9px;
   background: transparent;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--font-scale, 1));
   font-weight: 550;
   cursor: pointer;
   transition:
@@ -437,7 +437,7 @@
   gap: 7px;
   padding: 4px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale, 1));
   line-height: 1.5;
   text-align: center;
 }
@@ -474,7 +474,7 @@
   right: -6px;
   color: var(--accent);
   font-family: var(--font-serif);
-  font-size: 230px;
+  font-size: calc(230px * var(--font-scale, 1));
   line-height: 1;
   opacity: 0.045;
   transform: rotate(6deg);
@@ -501,7 +501,7 @@
   border-radius: 10px 10px 10px 4px;
   color: var(--accent-strong);
   font-family: var(--font-serif);
-  font-size: 21px;
+  font-size: calc(21px * var(--font-scale, 1));
   line-height: 1;
   opacity: 0.78;
   transform: rotate(-3deg);
@@ -511,7 +511,7 @@
   position: relative;
   z-index: 1;
   font-family: var(--font-serif);
-  font-size: clamp(48px, 8vw, 64px);
+  font-size: clamp(calc(48px * var(--font-scale, 1)), 8vw, calc(64px * var(--font-scale, 1)));
   font-weight: 500;
   letter-spacing: 0.08em;
   line-height: 1;
@@ -523,7 +523,7 @@
   max-width: 440px;
   margin: 18px auto 0;
   color: var(--ink-soft);
-  font-size: 15px;
+  font-size: calc(15px * var(--font-scale, 1));
   line-height: 1.8;
 }
 
@@ -533,7 +533,7 @@
   max-width: 430px;
   margin: 10px auto 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--font-scale, 1));
   line-height: 1.75;
 }
 
@@ -560,14 +560,14 @@
   justify-content: center;
   gap: 7px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale, 1));
   letter-spacing: 0.04em;
 }
 
 .step b {
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.06em;
 }
@@ -592,7 +592,7 @@
   }
 
   .quoteText {
-    font-size: 16px;
+    font-size: calc(16px * var(--font-scale, 1));
   }
 
   .quoteBy {
@@ -602,7 +602,7 @@
   .quoteSeal {
     width: 30px;
     height: 30px;
-    font-size: 15px;
+    font-size: calc(15px * var(--font-scale, 1));
     right: 16px;
     bottom: 12px;
   }
@@ -624,21 +624,21 @@
   }
 
   .title {
-    font-size: 50px;
+    font-size: calc(50px * var(--font-scale, 1));
   }
 
   .titleEn {
     padding-bottom: 5px;
-    font-size: 8.5px;
+    font-size: calc(8.5px * var(--font-scale, 1));
   }
 
   .lede {
     margin-top: 11px;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--font-scale, 1));
   }
 
   .sub {
-    font-size: 9.5px;
+    font-size: calc(9.5px * var(--font-scale, 1));
   }
 
   .actions {
@@ -655,13 +655,13 @@
   }
 
   .quoteText {
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--font-scale, 1));
     line-height: 1.55;
   }
 
   .quoteBy {
     margin-top: 7px;
-    font-size: 8px;
+    font-size: calc(8px * var(--font-scale, 1));
   }
 
   .quoteSeal {
@@ -673,11 +673,11 @@
   }
 
   .listTitle {
-    font-size: 23px;
+    font-size: calc(23px * var(--font-scale, 1));
   }
 
   .listCount {
-    font-size: 9px;
+    font-size: calc(9px * var(--font-scale, 1));
   }
 
   .item {
@@ -686,14 +686,14 @@
   }
 
   .stem {
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--font-scale, 1));
     line-height: 1.75;
   }
 
   .archiveBtn {
     min-height: 44px;
     padding: 4px 10px;
-    font-size: 12px;
+    font-size: calc(12px * var(--font-scale, 1));
   }
 
   .emptyWrap {
@@ -707,7 +707,7 @@
   }
 
   .emptyCard::before {
-    font-size: 170px;
+    font-size: calc(170px * var(--font-scale, 1));
     top: -38px;
   }
 
@@ -716,12 +716,12 @@
   }
 
   .emptyTitle {
-    font-size: 46px;
+    font-size: calc(46px * var(--font-scale, 1));
   }
 
   .emptyText {
     margin-top: 14px;
-    font-size: 14px;
+    font-size: calc(14px * var(--font-scale, 1));
   }
 
   .emptyCta {
@@ -735,10 +735,10 @@
 
   .step {
     gap: 4px;
-    font-size: 10px;
+    font-size: calc(10px * var(--font-scale, 1));
   }
 
   .footNote {
-    font-size: 9.5px;
+    font-size: calc(9.5px * var(--font-scale, 1));
   }
 }

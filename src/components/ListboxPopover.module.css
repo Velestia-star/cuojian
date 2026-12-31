@@ -57,7 +57,7 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--surface-strong) 74%, transparent);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--font-scale, 1));
   font-weight: 550;
   line-height: 1.3;
   text-align: left;
@@ -145,7 +145,7 @@
   padding: 8px 10px;
   border-radius: 10px;
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale, 1));
   line-height: 1.4;
   cursor: pointer;
   user-select: none;
@@ -236,7 +236,7 @@
 .groupName {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--font-scale, 1));
   font-weight: 650;
   letter-spacing: 0.03em;
   overflow-wrap: anywhere;
@@ -249,7 +249,7 @@
   background: color-mix(in srgb, var(--ink) 6%, transparent);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--font-scale, 1));
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   white-space: nowrap;
@@ -269,7 +269,7 @@
 .empty {
   padding: 18px 10px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--font-scale, 1));
   line-height: 1.6;
   text-align: center;
 }

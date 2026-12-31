@@ -13,6 +13,7 @@ const PARENT_ROUTE: Readonly<Record<string, string>> = {
   '/settings/appearance': '/settings',
   '/settings/data': '/settings',
   '/settings/about': '/settings',
+  '/settings/guide': '/settings',
   '/settings/update': '/settings/about',
   '/settings/licenses': '/settings/about',
 };

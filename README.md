@@ -7,7 +7,7 @@
 
 当前最新已发布版本：**v0.4.9**（应用内更新：Android / Windows 在 App 内下载、校验并安装；更新说明只展示用户可读内容。此前 v0.4.8 已包含外观重排与六种配色、Android 系统返回逐级回退、题目互传与学科管理入口调整、关于页作者外链）。
 
-`main` 上另有未发版改动：D44 关于页手动「检查更新」增加底部 Snackbar 结果提示；D45 外观页配色换为胭脂 / 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六种新颜色并去掉色点下方名称。版本号仍为 0.4.9，等待发版指令。
+`main` 上另有未发版改动：D44 关于页手动「检查更新」增加底部 Snackbar 结果提示；D45 外观页配色换为胭脂 / 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六种新颜色并去掉色点下方名称；D46 设置首页重排为「外观 / 功能 / 帮助与关于」三组并加入字号（小 / 标准 / 大）；D47 新增使用指南页（随功能更新）。版本号仍为 0.4.9，等待发版指令。
 
 ## 下载 Android 版
 
@@ -48,7 +48,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 > ⚠️ 从 GitHub 下载 ZIP 的**非开发者**：本机运行需要先装 [Node.js 18+](https://nodejs.org/)。
 > 不想装环境就直接用在线版：<https://Velestia-star.github.io/cuojian/>（功能完全一样，数据存在你自己浏览器里，不上传题库；仅在检查 / 下载更新时联网）。
 
-> 数据都在本机浏览器里。换设备或清缓存前，打开右上角齿轮 →「设置 → 数据」→「备份与恢复」（`/#/backup`）导出 JSON。
+> 数据都在本机浏览器里。换设备或清缓存前，打开右上角齿轮 →「设置 → 功能 → 数据」→「备份与恢复」（`/#/backup`）导出 JSON。
 
 ### 发布到 GitHub Pages
 
@@ -88,7 +88,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 
 ### 备份与恢复（v0.2 P0-A）
 
-- 右上角齿轮 →「设置 → 数据」→「备份与恢复」（`/#/backup`）；手机底坞的「备份」仍可直接进入。
+- 右上角齿轮 →「设置 → 功能 → 数据」→「备份与恢复」（`/#/backup`）；手机底坞的「备份」仍可直接进入。
 - **导出 JSON**：9 张表全量，文件名 `cuojian-backup-YYYYMMDD-HHmm.json`，2 空格缩进，这是唯一能恢复的格式。
 - **导出 CSV**：题目级表格（题干/题型/选项/答案/学科/星数/错次），带 UTF-8 BOM，Excel 直接打开不乱码。
   **仅可读，不可导入**——列是为人看的，不是为机器恢复的。
@@ -122,36 +122,38 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - **备份 / 恢复 / 互传**：分类作为普通 setting 行随整库备份自动导出 / 导入（整库替换语义：导入恢复备份里的分类；旧备份没有这个 key 时分类为空；坏 JSON 不崩）。互传题目包不碰分类；互传进来的新学科自然落在未分组。
 - **验证状态**：v0.4.3 以 Puppeteer + Edge 完成 179/179 断言验收；v0.4.4 多选筛选 35/35；v0.4.5 撤销提示条主题 61/61；v0.4.6 设置页分组卡片改版 **109/109**（两套界面 × 深 / 浅色 390×844 手机 + 两套 1280×900 深色桌面：三板块行数 2/5/4、11 个圆形图标、44px 分段按钮、行高 ≥54px、深色卡片对比度 14.27 / 14.06、主题与界面切换、返回题库、外链属性，0 外部请求、0 console error / pageerror；6 张截图，脚本与结果在仓库外 `.tmp/qa-v046/`）。Android WebView / 真机、真实软键盘、safe-area 与屏幕阅读器仍未验证。
 
-### 界面风格与配色（D17 / D33 → D41）
+### 界面风格、配色与字号（D17 / D33 → D41；D45 / D46）
 
 - **唯一界面风格：纸笺（D41）**：Claude 暖纸色板 + 苹果液态玻璃 + 莫奈流动背景；桌面端悬浮玻璃导航与双列题笺，移动端玻璃底坞、固定判题反馈层与 44px 触控目标。D33 把原生界面并入同一页面树后，D41 确认两者只差配色，于是删除「纸笺 / 原生」切换与 `src/classic/**`、`src/app/uiMode.tsx`；所有页面共用同一套纸笺版式、路由与功能。
 - **明暗**：浅色 / 深色 / 跟随系统（`cuojian:theme`、`html[data-theme]`）；顶栏月亮按钮与外观页改的是同一份偏好；选「跟随系统」时随系统深浅色实时切换，不需要刷新。
 - **配色（D41；D45 换新）**：胭脂（默认）/ 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六个小圆点，外观页只显示色点与选中勾，不显示名称（`aria-label` / `title` 保留名称，设置首页摘要仍显示如「胭脂 · 深色」）；写 `cuojian:palette` 与 `html[data-palette]`。只替换 accent 色系（`--accent` / strong / soft / ink），底色、墨色与语义色不变；没有自定义调色、色相滑杆、壁纸或主题包导入。D41 旧配色 id 首次解析按色系迁移到新配色（陶土→胭脂、松石→苔绿、雾蓝→靛蓝、暮紫→紫檀、琥珀→栗棕、石墨→青灰），旧 `cuojian:ui=classic` 迁移到「苔绿」，不再进入经典 DOM。
+- **字号（D46）**：设置首页「外观」组提供「小 / 标准 / 大」三档（默认标准），点击立即生效并写入 `cuojian:fontSize` 与 `html[data-font-size]`，刷新后保留；脏值回落到标准。`global.css` 定义 `--font-scale`（0.9 / 1 / 1.15），全套 CSS 的 `font-size` 都写成 `calc(Npx * var(--font-scale, 1))`，只缩放文字，不改间距、图标与控件尺寸；`fontSize.test.ts` 扫描全部 `src/**/*.css`，新样式漏乘 `--font-scale` 会失败。
 - **界面风格**：外观页底部只有「纸笺」一项（竖排列表），不提供自定义 / 导入；切换明暗或配色不丢数据、当前一轮或筛选。
 - **撤销提示条跟随主题（v0.4.5 / D28）**：共用 `UndoToast` 用随主题的 `--bg-soft` 作底、`--ink` 作字，不再反转 `--ink` / `--bg`；撤销按钮与 5 秒进度条行为不变。
 
 ### 手机系统返回（v0.4.8 / D38）
 
-- **Android 左右边缘滑动返回与三键返回键**统一按页面层级退回「上一级」：外观 / 数据 / 关于 → 设置 → 题库；更新 / 开源许可 → 关于 → 设置 → 题库；学科管理 / 备份 / 录入 / 作答 / 结算等一级页 → 题库。**回到题库后再返回才退出 App**。
+- **Android 左右边缘滑动返回与三键返回键**统一按页面层级退回「上一级」：外观 / 数据 / 关于 / 使用指南 → 设置 → 题库；更新 / 开源许可 → 关于 → 设置 → 题库；学科管理 / 备份 / 录入 / 作答 / 结算等一级页 → 题库。**回到题库后再返回才退出 App**。
 - 所有页面共用同一套行为：`src/app/backNavigation.ts` 维护显式父级表，`src/app/BackButtonBridge.tsx` 挂在 `HashRouter` 内，把处理函数交给原生壳 `MainActivity`；Android `OnBackPressedCallback` 拦截系统返回后调用该函数，返回 `false` 时由原生结束 Activity 退出 App。
 - 用显式层级而不是 WebView / 浏览器历史：从底部导航跳转、深链刷新或跨页跳转后，历史栈并不等于肉眼看到的「上一级」。网页端的浏览器返回行为不变；不改数据、R14 联网边界、权限或依赖；以后新增页面要同步补父级。
 - **验证**：`npm test`（当前基线 36 个文件 / 396 例）、`npm run build`；D38 当时的返回流程验收为 74/74 断言（6 种界面 / 主题组合），D41 统一为纸笺后复跑为 **50/50 断言**（4 种手机 / 桌面 × 浅 / 深色组合、12 张截图），v0.4.8 最终构建再复跑通过；Android 离线 debug 构建与 v0.4.8 正式 APK 均核对到 `__cuojianHandleBack` 桥接。**未验证**：Android 真机左右边缘手势返回 / 硬件返回键（本机无连接设备 / 模拟器）。
 
-### 设置与版本（v0.4.7，设置中心；D32 / D33 / D35 / D36；D39 / D40 / D41 / D42 调整）
+### 设置与版本（v0.4.7，设置中心；D32 / D33 / D35 / D36；D39 / D40 / D41 / D42 / D44–D47 调整）
 
 - 顶栏右侧是 **齿轮按钮** → `/#/settings`；共用同一套顶栏（主题切换 + 设置齿轮，D35 起不再有三个点菜单）。
-- **设置首页 + 三个独立子页（v0.4.7，D32 / D33；D39 / D42 调整）**：`/#/settings` 顶部保留「外观 / 数据 / 关于」三个可点入口行——左侧圆形色调图标（32–38px）、标题、右侧当前摘要（配色与明暗 / 题目数 / 版本）与箭头，行高 ≥56px；入口卡片下方依次是「题目互传」卡片（「导出勾选题（N）」与「接收题目包」两个整行按钮 + 常驻隐藏文件框，D39）与「学科管理」入口（D42），其余设置控件仍在各自子页。三个入口分别进入 `/#/settings/appearance`、`/#/settings/data`、`/#/settings/about`，关于页再进入 `/#/settings/update` 与 `/#/settings/licenses`；各子页顶部是 44px 圆形返回按钮回上级，顶栏齿轮在全部 `/settings*` 子路由保持选中态。
-- **手机系统返回（v0.4.8 / D38）**：在设置子页从屏幕左 / 右边缘滑动返回（或按返回键）时逐级回退——外观 / 数据 / 关于 → 设置 → 题库；更新 / 开源许可 → 关于 → 设置 → 题库；在题库再返回才退出 App。见上方「手机系统返回」。
+- **设置首页 + 子页（v0.4.7，D32 / D33；D39 / D42、D46 / D47 调整）**：`/#/settings` 分成「外观」「功能」「帮助与关于」三组卡片，组标题在卡片外，卡片内用分隔线隔开各行。外观组是外观入口（摘要「配色 · 明暗」）与字号三档（小 / 标准 / 大，行内切换）；功能组按顺序是数据入口（N 题）、接收题目包、导出勾选题（N）与学科管理，隐藏文件选择框常驻设置首页；帮助与关于组是使用指南（D47）在前、关于（版本摘要）最后。子页有 `/#/settings/appearance`、`/#/settings/data`、`/#/settings/about`、`/#/settings/guide`（使用指南，D47），关于页再进入 `/#/settings/update` 与 `/#/settings/licenses`；各子页顶部是 44px 圆形返回按钮回上级，顶栏齿轮在全部 `/settings*` 子路由保持选中态。
+- **手机系统返回（v0.4.8 / D38）**：在设置子页从屏幕左 / 右边缘滑动返回（或按返回键）时逐级回退——外观 / 数据 / 关于 / 使用指南 → 设置 → 题库；更新 / 开源许可 → 关于 → 设置 → 题库；在题库再返回才退出 App。见上方「手机系统返回」。
 - **历史（v0.4.6 / D29）**：v0.4.6 是单页三组分组卡片；v0.4.7 起改为上述分层设置页。
 - **外观子页（D41；D45 调整）**：从上到下是「明暗」（浅色 / 深色 / 跟随系统，三张带纸笺预览的按钮卡片）、「配色」（胭脂 / 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六个只显示圆点、不显示名称的色点按钮；`aria-label` / `title` 保留名称，每个热区至少 44×44px）、「界面风格」（竖排列表，唯一一项「纸笺」并带勾选标记）。没有自定义调色、色相滑杆、壁纸、主题包或导入入口。明暗与配色都是全局状态，点选后立即生效并落盘；不丢当前一轮与数据。详见上方「界面风格与配色」。
 - **数据子页（D35；D39 / D42 调整）**：题目 / 在池 / 已划去 / 最近备份四个统计数字；只保留「数据与备份」卡片（含「备份与恢复」入口）。题目互传（D39）与「学科管理」（D42）已移到设置首页，数据子页不再出现。设置页只读 store 里已有的快照，不直接读写数据库。
 - **关于子页（D36；D40 加作者区；D44 加底部提示）**：版本号与构建时间、检查更新、自动检查更新开关（每天检查一次）、给错笺点个 star、开源许可（`/#/settings/licenses`）；「关于错笺」卡片下方是「错笺作者」区：GitHub 主页 `@Velestia-star` 与 B站主页 `beckam-` 两条外链，点击在新窗口 / 系统浏览器打开。手动点「检查更新」后，行内结果保留，同时在底部弹出 Snackbar（「已是最新版本」或「检查更新失败，请检查网络后重试」，约 2.4 秒自动消失）；发现新版本仍直接进入更新页。版本号构建期从 `package.json` 注入（`__APP_VERSION__`），构建时间是打包那一刻（`__APP_BUILD_TIME__`），所以不会出现「关于页写的版本」和「实际发版」对不上。旧「更新日志 / 开源地址」行不再单独列出：完整更新日志在更新详情页，开源许可入口替代开源地址行。
+- **使用指南子页（D47）**：`/#/settings/guide`，入口在设置首页「帮助与关于」组、关于之前；页面按「录入题目 / 练习与题库 / 备份与迁移 / 外观与字号 / 检查更新」五节给出简洁操作说明，顶部返回设置；无联网、无数据写入。**以后新增或改动功能时须同步更新本页**（`src/pages/SettingsGuidePage.tsx`），文案保持用户向、简洁，并按 `lieflat-less-ai-tone` skill 做去 AI 味检查。
 - **更新检查与应用内更新（v0.4.7 / D36；D43 加应用内更新；D44 加底部提示）**：应用唯一联网的功能。手动点「检查更新」或启动时自动检查（默认开启、24 小时最多一次）向 GitHub Releases API 查询最新版本；手动检查为最新或失败时在底部弹出 Snackbar，发现新版本仍直接进入 `/#/settings/update` 更新详情页（启动自动检查的新版本仍弹「更新 / 暂不更新」），显示新版本、当前版本、发布时间与本次更新说明；Android / Windows 可直接在更新页下载、校验并安装，浏览器版仍打开 GitHub 发布页。详见下方「更新检查与应用内更新」。
 - **验证状态（v0.4.7，D36）**：Puppeteer + Edge **173/173 断言**、76 张截图、0 预期外 console error / pageerror、0 其他外部请求（GitHub API 由验收脚本请求拦截注入合成 v9.9.9 响应）；覆盖纸笺 / 原生 × 深 / 浅色 390×844 手机 + 两套 1280×900 深色桌面，12 个页面（新增更新详情 / 开源许可）DOM 结构逐节点一致、外壳 / 主内容 / 底坞 / 页脚尺寸在 1.5px 容差内一致；自动检查弹窗在两种界面的深色手机上验证「更新 / 暂不更新」、24 小时节流、关闭自动检查；浅色手机两种界面验证已是最新 / 503 失败；脚本 / 结果在仓库外 `.tmp/qa-update-check/`（D35 的 143/143 记录保留在 `.tmp/qa-settings-actions/`），v0.4.7 最终构建复跑 173/173 通过（`.tmp/qa-v047/`）。
 - **验证状态（D38–D42，v0.4.8）**：`npm test` **36 个文件 / 396 例**；外观专项 Puppeteer + Edge **36/36 断言**、17 张截图（`.tmp/qa-appearance/`：纸笺单一风格 × 手机 / 桌面 × 浅 / 深色、明暗 3 项 / 配色 6 个逐个换色并落盘、明暗切换保留配色、设置首页外观摘要、旧 classic 偏好迁移松石、学科管理真实点击、数据子页清理、界面风格仅纸笺一项且无自定义 / 导入）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-appearance-full/`，4 组合 × 12 页 + 自动检查流程）；返回手势回归 **50/50**（`.tmp/qa-back-appearance/`）；v0.4.8 最终版本构建上复跑三套验收全部通过（**合计 209 断言、81 张截图**，`.tmp/qa-v048/`）；全部 0 console error / pageerror / 外部请求。
 - **验证状态（D43，v0.4.9）**：`npm run typecheck`、`npm test` **38 个文件 / 406 例**、`npm run build` 通过；Puppeteer + Edge 应用内更新专项 **21/21 断言**、8 张截图（`.tmp/qa-v049/native/`：Android 深 / 浅色手机 + Windows 浅 / 深色桌面，注入 Android / Windows 原生桥，验证下载参数、进度、下载完成状态、安装未知应用授权后继续安装、Windows 退出并安装，0 console error / pageerror / 外部请求）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-v049/full/`）；返回手势回归 **50/50**、12 张截图（`.tmp/qa-v049/back/`）；合计 **194 断言、72 张截图**。Android 离线 release 编译通过：APK `versionCode 12` / `versionName 0.4.9`，权限为 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的动态接收器权限，签名证书与之前一致，内置 bundle `index-B3IpN2T4.js` 含 0.4.9 与应用内更新文案；Windows `npm run desktop:build` 通过，asar 包含 `preload.cjs` / `updater.cjs`，Setup PE `ProductVersion 0.4.9`。**未验证**：真实 Android 设备的下载 / 安装 / 「安装未知应用」授权，真实 Windows 的下载 / 静默安装 / 自动重启，以及真实全量 GitHub Setup 下载（本机只确认 302→200 与首包可达；所有 QA 用请求拦截注入合成 `v9.9.9` 与假原生桥）。
-- **验证状态（D44 / D45，`main` 未发版）**：`npm run typecheck`、`npm test` **39 个文件 / 410 例**、`npm run build` 通过；Puppeteer + Edge 本轮专项 **131/131 断言**、24 张截图（`.tmp/qa-snackbar/`：手机 / 桌面 × 浅 / 深色，手动检查已最新 / 失败 / 发现新版本跳转、Snackbar 角色与位置 / 主题 / 2.4 秒自动消失、六个新配色逐个切换 / 对比度 / 旧配色迁移、色点无文字但保留 aria-label / title）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-snackbar/full/`）；合计 **254 断言、76 张截图**，0 预期外 console error / pageerror / 外部请求（每组合 1 次模拟 503）。**未验证**：Android 真机 / Electron 壳的实际观感与底部提示位置（浏览器模拟手机 / 桌面；未改原生代码，无需原生编译）。
-- **入口整理（D35；D39 / D42 调整）**：顶栏三个点菜单及其「备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包」四项已删除，不再有全局快捷菜单；备份与恢复在「设置 → 数据」，导出勾选题 / 接收题目包自 D39 起在设置首页，学科管理自 D42 起在设置首页。
+- **验证状态（D44–D47，`main` 未发版）**：`npm run typecheck`、`npm test` **41 个文件 / 419 例**、`npm run build` 通过；Puppeteer + Edge 本轮专项 **74/74 断言**、20 张截图（`.tmp/qa-settings-d46/`：手机 / 桌面 × 浅 / 深色，设置三组与顺序、字号三档实时缩放 / 落盘 / 刷新保持 / 脏值回落、指南五节 / 返回设置 / 系统返回桥、大字号下 10 个静态页面无横向溢出）；全量 13 页回归 **143/143**、56 张截图（`.tmp/qa-settings-d46/full/`，含指南页与「大字号」下题库 / 作答 / 结算）；合计 **217 断言、76 张截图**，0 预期外 console error / pageerror / 外部请求。D44 / D45 的前一轮基线为专项 131/131、全量 123/123（合计 254 断言、76 张截图，`.tmp/qa-snackbar/`）。**未验证**：Android 真机 / Electron 壳的实际观感与字号 / 指南布局（浏览器模拟手机 / 桌面；本轮未改原生代码，无需原生编译）。
+- **入口整理（D35；D39 / D42 / D46 调整）**：顶栏三个点菜单及其「备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包」四项已删除，不再有全局快捷菜单；备份与恢复在「设置 → 功能 → 数据」，题目互传与学科管理在「设置 → 功能」。
 
 ### 更新检查与应用内更新（v0.4.7 / D36；D43 加应用内更新）
 
@@ -252,7 +254,7 @@ scripts/        build-desktop.mjs：Web 构建 → electron-builder → makensis
 npm test
 ```
 
-当前基线：**39 个文件 / 410 例**（2026-12-31，`main` 含未发版 D44 / D45；v0.4.9 发布时为 38 个文件 / 406 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 19 例、`Snackbar.test.tsx` 3 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例；D43 新增 10 例（更新资产解析 2、更新页 Android / Windows 流程 3、原生状态解析 3、Electron 请求校验 2）；D44 新增 4 例（Snackbar 显示与自动收起 / 卸载清理 / 主题 token 3 例、设置页手动检查底部提示 1 例）；D45 换新配色并隐藏色点名称（修改既有 `palette.test.ts` 与 `SettingsPage.test.tsx` 断言，不增用例）。
+当前基线：**41 个文件 / 419 例**（2026-12-31，`main` 含未发版 D44–D47；v0.4.9 发布时为 38 个文件 / 406 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 21 例、`fontSize.test.ts` 4 例、`SettingsGuidePage.test.tsx` 2 例、`Snackbar.test.tsx` 3 例、`backNavigation.test.ts` 15 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例；D43 新增 10 例（更新资产解析 2、更新页 Android / Windows 流程 3、原生状态解析 3、Electron 请求校验 2）；D44 新增 4 例（Snackbar 显示与自动收起 / 卸载清理 / 主题 token 3 例、设置页手动检查底部提示 1 例）；D45 换新配色并隐藏色点名称（修改既有 `palette.test.ts` 与 `SettingsPage.test.tsx` 断言，不增用例）；D46 新增 5 例（字号偏好 4 例、设置页字号切换 1 例）；D47 新增 4 例（设置页指南入口 1 例、使用指南页 2 例、返回层级 1 例）。
 
 覆盖重点：
 
@@ -272,13 +274,15 @@ npm test
 - 学科多选筛选（v0.4.4）：`subjectSelection` 纯函数（合法子集归一、空集合/全选为全部学科、全部下取消单个得到补集、大类全选/取消/半选、原始字符串精确匹配）；`filterPool` 与 `startPractice` 按多学科并集入池、与只看错题/星数 AND；多选选择器（顶部/大类/小类圆形勾选、aria-checked=true/false/mixed、弹层勾选不关闭、完成/Esc/外部关闭、搜索与折叠、失效回落）及 `LibraryPage` 多选命中/开轮/计数/重置/继续练习交互
 - 撤销提示条主题（v0.4.5 / D28）：`src/components/undoToastTheme.test.ts`（2 例）锁住共用 `UndoToast` 用随主题的 `--bg-soft` 作底、`--ink` 作字，禁止再反转 ink/bg，并核对浅 / 深色色板都提供成对 token
 - 配色与界面统一（D41；D45 换新）：`src/app/palette.test.ts` 5 例，锁住默认胭脂、`cuojian:palette` 键、六个新配色名称 / 落盘 / `data-palette`、D41 旧配色 id 按色系迁移与旧 `cuojian:ui=classic` 迁移苔绿、脏数据回默认，以及 `global.css` 为五个非默认配色声明明暗两套 token；`SettingsPage.test.tsx` 验证明暗 / 配色 / 界面风格三个区块顺序、色点无可见文字但保留 aria-label / title、界面风格只有纸笺一项、无自定义 / 导入 / 原生按钮
-- 设置页分层改版（v0.4.7，D32 / D33 / D35 / D36；D39 / D40 / D42 / D44 调整）：`src/pages/SettingsPage.test.tsx` 19 例，覆盖设置首页三个入口与摘要、题目互传两个按钮与常驻隐藏文件框、学科管理入口在设置首页、数据子页不再有互传按钮 / 文件框 / 学科管理、选文件导入合并、未勾选导出只提示、勾选后显示「导出勾选题（2）」并调用 store 导出、三个入口进入独立子页并返回、明暗与配色切换落盘、数据页统计与备份入口、关于页自动检查开关与手动检查成功 / 最新 / 失败 / 底部 Snackbar 提示、作者区 GitHub / B站 外链属性（`target=_blank`、`rel` 含 `noreferrer`）
+- 设置页与字号（v0.4.7，D32 / D33 / D35 / D36；D39 / D40 / D42 / D44 / D46 / D47 调整）：`src/pages/SettingsPage.test.tsx` 21 例，覆盖设置首页「外观 / 功能 / 帮助与关于」三组顺序与摘要、字号三档切换与落盘、题目互传两个按钮与常驻隐藏文件框、学科管理入口、数据子页不再有互传按钮 / 文件框 / 学科管理、选文件导入合并、未勾选导出只提示、勾选后显示「导出勾选题（2）」并调用 store 导出、入口进入独立子页并返回、使用指南入口且关于最后、明暗与配色切换落盘、数据页统计与备份入口、关于页自动检查开关与手动检查成功 / 最新 / 失败 / 底部 Snackbar 提示、作者区 GitHub / B站 外链属性（`target=_blank`、`rel` 含 `noreferrer`）
+- 字号（D46）：`src/app/fontSize.test.ts` 4 例，锁住默认标准、三档名称与缩放系数、`cuojian:fontSize` 存储键、落盘 `html[data-font-size]`、`global.css` 的 `--font-scale` 声明，并扫描全部 `src/**/*.css` 确认每个 `font-size` 都乘 `--font-scale`；`SettingsPage.test.tsx` 验证三档按钮的选中态、点击生效与落盘
+- 使用指南（D47）：`src/pages/SettingsGuidePage.test.tsx` 2 例，锁住标题 / 返回设置 / 五节顺序 / 新设置分组与字号说明 / 用户向且长度有上限；`SettingsPage.test.tsx` 校验使用指南在「帮助与关于」组且关于排在最后；`src/app/backNavigation.test.ts` 加 `/settings/guide → /settings`
 - 作者静态信息（D40，v0.4.8）：`src/features/about/appInfo.test.ts` 7 例，锁住 `AUTHOR_GITHUB_URL = https://github.com/Velestia-star` 与按 UID 固定的 `AUTHOR_BILIBILI_URL = https://space.bilibili.com/494890811`
 - 顶栏入口整理（v0.4.7，D35）：`src/App.test.tsx` 2 例，验证空题库引导之外，顶栏不再有「更多功能」按钮或 `role=menu`，保留主题切换按钮与设置齿轮；旧 `MoreMenu` 组件、样式与 6 例测试已删除
 - 更新检查（v0.4.7，D36；D43 扩展；D44 加底部提示）：`src/features/update/update.test.ts` 16 例（版本号比较、24 小时节流、Release 响应校验、只读 GET 与错误；D43 加固定命名安装包 / digest / 大小解析与拒绝）、`src/app/updateStore.test.ts` 12 例（自动 / 手动检查、节流落盘、并发共用请求、最新 / 失败静默、暂不更新）、`src/components/UpdatePrompt.test.tsx` 8 例（启动弹窗、更新 / 暂不更新 / Esc、关闭自动检查、静默、更新页不触发自动检查）、`src/pages/SettingsUpdatePage.test.tsx` 8 例（更新说明 Markdown、空说明、已是最新、直接打开查询、失败重试；D43 加 Android 进度 / 安装、授权引导、Windows 退出并安装）、`src/features/update/nativeUpdate.test.ts` 3 例（Android / Windows 状态解析与平台判定）、`src/features/update/electronUpdater.test.ts` 2 例（Electron 更新请求校验）、`src/pages/SettingsLicensesPage.test.tsx` 2 例；`src/pages/SettingsPage.test.tsx` D36 时为 15 例（补自动检查开关与手动检查成功 / 最新 / 失败），D39 / D40 后 17 例，D41 / D42 后 18 例，D44 后共 19 例；`src/App.test.tsx` 仍为 2 例，测试里关闭自动检查避免触网
 - 底部 Snackbar（D44）：`src/components/Snackbar.test.tsx` 3 例，锁住 `role=status` / `aria-live=polite`、2.4 秒后自动调用 `onDismiss`、卸载清理计时器、随主题的 `--bg-soft` / `--ink` 玻璃底且不反转配色；`SettingsPage.test.tsx` 另验手动检查最新 / 失败时底部提示、初始不显示，行内说明保留，发现新版本仍进入更新页
 - 界面统一（D41）：删除 `src/app/uiMode.tsx`、`src/app/uiMode.test.ts`、`src/classic/**`（含 `classic.css` 与旧 `ClassicApp` 测试）；所有页面统一为纸笺风格，原「原生」绿松石配色并入「松石」配色；`main.tsx` 不再加载 `classic.css`，`useTheme` 只同步当前主题的 `theme-color`
-- Android 系统返回层级（D38，v0.4.8）：`src/app/backNavigation.test.ts`（14 例）锁住全部路由的父级映射、末尾斜杠与未知路径兜底；`src/app/BackButtonBridge.test.tsx`（1 例）从 `/#/settings/appearance` 调 `window.__cuojianHandleBack()` 验证「外观 → 设置 → 题库 → 返回 false 交给原生退出」与 hash 变化；浏览器验收另覆盖更新 / 开源许可 → 关于 → 设置 → 题库、学科管理 / 备份 / 录入 → 题库及 0 外部请求
+- Android 系统返回层级（D38，v0.4.8；D47 加使用指南）：`src/app/backNavigation.test.ts`（15 例）锁住全部路由的父级映射、末尾斜杠与未知路径兜底；`src/app/BackButtonBridge.test.tsx`（1 例）从 `/#/settings/appearance` 调 `window.__cuojianHandleBack()` 验证「外观 → 设置 → 题库 → 返回 false 交给原生退出」与 hash 变化；浏览器验收另覆盖更新 / 开源许可 → 关于 → 设置 → 题库、使用指南 → 设置、学科管理 / 备份 / 录入 → 题库及 0 外部请求
 
 ---
 
@@ -316,6 +320,8 @@ npm test
 - [x] 学科管理从数据子页移到设置首页（D42，v0.4.8）
 - [x] 关于页新增「错笺作者」区：GitHub / B站 个人主页外链（D40，v0.4.8）
 - [x] Android 系统返回（左右边缘滑动 / 返回键）按页面层级逐级退回，到题库后再退出 App（D38，v0.4.8）
+- [x] 设置首页重排为外观 / 功能 / 帮助与关于三组，外观组加入字号（D46）
+- [x] App 内使用指南页，约定随功能更新并做去 AI 味检查（D47）
 - [x] 设置中心：外观（D41：明暗 / 配色 / 界面风格）、数据概况、版本显示与检查更新入口（v0.4）
 - [x] Windows 桌面版：单文件 setup.exe（安装向导 / 快捷方式 / 卸载 / 版本与发布者信息）（v0.4）
 - [x] 题目互传：勾选打包 → 另一台导入合并（v0.3）
@@ -348,6 +354,8 @@ npm test
 - 收到明确发版指令后，默认沿用当前 0.4.x 线递增 patch 版本（用户另行指定时除外）：`package.json` / `package-lock.json` 与 Android `versionCode`（严格递增）/ `versionName` 同步；网页（GitHub Pages）、Windows `CuoJian-<ver>-Setup.exe`、Android `cuojian-<ver>.apk` 三端同版本构建，上传到同一个 GitHub Release（按 D21 附三端下载表与 SHA-256）。
 - 发版推送后核对 GitHub Actions 的 CI 与 Deploy to GitHub Pages 成功，并回查 Release 资产大小 / SHA-256 与本地一致；任一项失败先修复再重推或重发，不得只发部分端。
 - 发布说明与文档必须如实标注未验证项（如 Android 真机、Windows 代码签名）；每次改动仍须同步 README / CHANGELOG / DECISIONS / STATE 与回归测试；不得把 keystore、token、真实题库写进仓库或对话。
+- 新增或改动功能时同步更新 App 内「使用指南」（`src/pages/SettingsGuidePage.tsx`），保持用户向、简洁；每次改完使用 `lieflat-less-ai-tone` skill 检查文案（D47）。
+- 字号相关的 CSS 必须写成 `calc(Npx * var(--font-scale, 1))`；`src/app/fontSize.test.ts` 会扫描所有 `src/**/*.css`（D46）。
 
 ---
 
