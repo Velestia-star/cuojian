@@ -5,17 +5,15 @@
 > 背答案没用，因为选项顺序骗了你。错笺每次作答都重新打乱选项，正确答案按**选项身份**判定；
 > 答错的题自动回到队列后方，隔几道再出现；答对的题会按用时和历史错误积累掌握点，达到目标就从本轮移出（下一轮仍会出现），也可以直接「划去」。
 
-当前最新已发布版本：**v0.4.10**（题目轮换加入本轮掌握点与答题用时，星数 / 错题次数参与调度；设置首页三组与字号、六种新配色、关于页底部提示、使用指南、背景光晕跟随配色；并包含 v0.4.9 的应用内更新：Android / Windows 在 App 内下载、校验并安装）。
+当前最新已发布版本：**v0.4.11**（应用内更新下载优先使用 `gh-proxy.com` 镜像，失败自动回退 GitHub，校验不变；并包含 v0.4.10 的题目轮换掌握点与答题用时、设置首页三组与字号、六种新配色、关于页底部提示、使用指南、背景光晕跟随配色，以及 v0.4.9 的 Android / Windows 应用内更新）。
 
-`main` 上另有未发版改动：D50 应用内更新下载优先使用 `gh-proxy.com` 镜像加速，失败自动回退 GitHub 固定 Release 地址；仍以 GitHub API 的 SHA-256 校验安装包，不上传任何本地数据。
-
-v0.4.10 汇总了 D44（关于页检查更新底部 Snackbar）/ D45（六种新配色并去掉色点下方名称）/ D46（设置首页三组 + 字号）/ D47（使用指南）/ D48（背景左上角光晕跟随配色）/ D49（题目轮换加入本轮掌握点与答题用时：星数 / 错题次数参与调度，答对达标移出本轮、下一轮仍会入池，R9 / I5 已更新）。
+v0.4.11 包含 D50：应用内更新下载优先使用 `gh-proxy.com` 镜像加速，失败自动回退 GitHub 固定 Release 地址；仍以 GitHub API 的 SHA-256 校验安装包，不上传任何本地数据。v0.4.10 汇总了 D44（关于页检查更新底部 Snackbar）/ D45（六种新配色并去掉色点下方名称）/ D46（设置首页三组 + 字号）/ D47（使用指南）/ D48（背景左上角光晕跟随配色）/ D49（题目轮换加入本轮掌握点与答题用时：星数 / 错题次数参与调度，答对达标移出本轮、下一轮仍会入池，R9 / I5 已更新）。
 
 ## 下载 Android 版
 
-[![下载 APK](https://img.shields.io/badge/下载-cuojian--0.4.10.apk-0e6b58)](https://github.com/Velestia-star/cuojian/releases/latest)
+[![下载 APK](https://img.shields.io/badge/下载-cuojian--0.4.11.apk-0e6b58)](https://github.com/Velestia-star/cuojian/releases/latest)
 
-- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.4.10.apk`（约 3.96 MB，Android 6.0+，通用包，`versionCode 13`）。v0.4.9 起已支持应用内更新，可直接在 App 内下载并安装 v0.4.10；v0.4.8 及更早版本首次升级仍需在发布页下载安装一次。
+- 到 [Releases](https://github.com/Velestia-star/cuojian/releases/latest) 下载 `cuojian-0.4.11.apk`（约 3.96 MB，Android 6.0+，通用包，`versionCode 14`）。v0.4.9 起已支持应用内更新，可直接在 App 内下载并安装 v0.4.11；v0.4.8 及更早版本首次升级仍需在发布页下载安装一次。
 - 安装：手机浏览器打开下载链接 → 允许「安装未知来源应用」→ 安装。
 - **仅申请 `INTERNET`（检查更新 / 下载安装包）与 `REQUEST_INSTALL_PACKAGES`（把已校验的 APK 交给系统安装器）**，不申请存储权限；不登录、不采集、不上传题库，离线也能正常使用。支持应用内下载并安装更新（D43）。数据存在手机本机，**卸载会清空**，升级前先在 App 里导出 JSON 备份。
 - 不想装 App：网页版 <https://Velestia-star.github.io/cuojian/>，功能一致。
@@ -157,6 +155,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - **验证状态（D43，v0.4.9）**：`npm run typecheck`、`npm test` **38 个文件 / 406 例**、`npm run build` 通过；Puppeteer + Edge 应用内更新专项 **21/21 断言**、8 张截图（`.tmp/qa-v049/native/`：Android 深 / 浅色手机 + Windows 浅 / 深色桌面，注入 Android / Windows 原生桥，验证下载参数、进度、下载完成状态、安装未知应用授权后继续安装、Windows 退出并安装，0 console error / pageerror / 外部请求）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-v049/full/`）；返回手势回归 **50/50**、12 张截图（`.tmp/qa-v049/back/`）；合计 **194 断言、72 张截图**。Android 离线 release 编译通过：APK `versionCode 12` / `versionName 0.4.9`，权限为 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的动态接收器权限，签名证书与之前一致，内置 bundle `index-B3IpN2T4.js` 含 0.4.9 与应用内更新文案；Windows `npm run desktop:build` 通过，asar 包含 `preload.cjs` / `updater.cjs`，Setup PE `ProductVersion 0.4.9`。**未验证**：真实 Android 设备的下载 / 安装 / 「安装未知应用」授权，真实 Windows 的下载 / 静默安装 / 自动重启，以及真实全量 GitHub Setup 下载（本机只确认 302→200 与首包可达；所有 QA 用请求拦截注入合成 `v9.9.9` 与假原生桥）。
 - **验证状态（D44–D48，`main` 未发版）**：`npm run typecheck`、`npm test` **41 个文件 / 421 例**、`npm run build` 通过；Puppeteer + Edge 最新 D48 专项 **107/107 断言**、24 张截图（`.tmp/qa-ambient/`：6 配色 × 浅 / 深色 × 手机 / 桌面，左上角色球与 body 渐变随配色变化、实际计算样式互不相同，截图像素采样也显示左上角颜色不同）；在最终构建上复跑全量 13 页回归 **143/143**、56 张截图（`.tmp/qa-settings-d46/full/`）；合计 **250 断言、80 张截图**，0 预期外 console error / pageerror / 外部请求。此前 D46 / D47 专项 74/74、20 张截图（`.tmp/qa-settings-d46/`），D44 / D45 专项 131/131、24 张（`.tmp/qa-snackbar/`）。**未验证**：Android 真机 / Electron 壳的实际观感与字号 / 指南 / 背景配色（浏览器模拟手机 / 桌面；本轮未改原生代码，无需原生编译）。
 - **验证状态（D49，v0.4.10 发布）**：`npm run typecheck`、`npm test` **42 个文件 / 445 例**、`npm run build` 通过（CSS 约 99.9 KB、JS 约 419.2 KB）；Puppeteer + Edge D49 专用验收 **32/32 断言**、20 张截图（`.tmp/qa-d49/`，手机 / 桌面 × 浅 / 深色：计时暂停 / 恢复、掌握点持久化、达标按钮变「下一题」、未归档且下一轮重新入池、0 外部请求 / console error / pageerror）；指南页浏览器检查 **4/4 断言**、4 张截图（`.tmp/qa-d49/guide-result.json`）。v0.4.10 最终构建上复跑 D49 专项 32/32、指南 4/4；Android `versionCode 13` / `versionName 0.4.10` / bundle `index-Bx6KZEgd.js`、Windows Setup PE `ProductVersion 0.4.10`。本轮未重跑全量 13 页（此前 D48 基线全量 143/143 保留在 `.tmp/qa-settings-d46/full/`）；**未验证**：Android 真机 / Electron 壳的页面可见性事件与强杀进程瞬间计时落库（只在 Edge 与单测模拟环境验证）。
+- **验证状态（D50，v0.4.11 发布）**：`npm run typecheck`、`npm test` **42 个文件 / 449 例**、`npm run build` 通过；最终 v0.4.11 构建上 Puppeteer + Edge 镜像 UI **12/12 断言**、8 张截图（`.tmp/qa-d50/`）、指南页 **4/4**、D49 专项 **32/32**，0 外部请求 / console error / pageerror；Android `versionCode 14` / `versionName 0.4.11` / 权限 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 动态接收器权限 / 签名证书 `cc6876…26f8` / bundle `index-B3qpWZq4.js`；Windows Setup PE `ProductVersion 0.4.11`，asar 含 `preload.cjs` / `updater.cjs`（含镜像回退）。**未验证**：真实 Android / Windows 设备上的 gh-proxy.com 速度与回退体验。
 - **入口整理（D35；D39 / D42 / D46 调整）**：顶栏三个点菜单及其「备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包」四项已删除，不再有全局快捷菜单；备份与恢复在「设置 → 功能 → 数据」，题目互传与学科管理在「设置 → 功能」。
 
 ### 更新检查与应用内更新（v0.4.7 / D36；D43 加应用内更新；D50 加镜像回退）
@@ -260,7 +259,7 @@ scripts/        build-desktop.mjs：Web 构建 → electron-builder → makensis
 npm test
 ```
 
-当前基线：**42 个文件 / 449 例**（2027-01-01，`main` 含未发版 D50；v0.4.10 发布时为 42 个文件 / 445 例，v0.4.9 发布时为 38 个文件 / 406 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 21 例、`palette.test.ts` 7 例、`fontSize.test.ts` 4 例、`SettingsGuidePage.test.tsx` 2 例、`Snackbar.test.tsx` 3 例、`backNavigation.test.ts` 15 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例；D43 新增 10 例（更新资产解析 2、更新页 Android / Windows 流程 3、原生状态解析 3、Electron 请求校验 2）；D44 新增 4 例（Snackbar 显示与自动收起 / 卸载清理 / 主题 token 3 例、设置页手动检查底部提示 1 例）；D45 换新配色并隐藏色点名称（修改既有 `palette.test.ts` 与 `SettingsPage.test.tsx` 断言，不增用例）；D46 新增 5 例（字号偏好 4 例、设置页字号切换 1 例）；D47 新增 4 例（设置页指南入口 1 例、使用指南页 2 例、返回层级 1 例）；D48 新增 2 例（左上角色球与 body 渐变跟随 `--accent`）；D49 新增 `src/core/mastery.test.ts` 5 例，并扩充 scheduler / engine / store / PracticePage / backup 回归（掌握点目标与用时计分、星数窗口与冷却、答错清零、达标移出本轮且下一轮入池、计时暂停恢复与持久化、旧备份兼容；合计 42 文件 / 445 例）。
+当前基线：**42 个文件 / 449 例**（2027-01-01，v0.4.11 发布；v0.4.10 发布时为 42 个文件 / 445 例，v0.4.9 发布时为 38 个文件 / 406 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 21 例、`palette.test.ts` 7 例、`fontSize.test.ts` 4 例、`SettingsGuidePage.test.tsx` 2 例、`Snackbar.test.tsx` 3 例、`backNavigation.test.ts` 15 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例；D43 新增 10 例（更新资产解析 2、更新页 Android / Windows 流程 3、原生状态解析 3、Electron 请求校验 2）；D44 新增 4 例（Snackbar 显示与自动收起 / 卸载清理 / 主题 token 3 例、设置页手动检查底部提示 1 例）；D45 换新配色并隐藏色点名称（修改既有 `palette.test.ts` 与 `SettingsPage.test.tsx` 断言，不增用例）；D46 新增 5 例（字号偏好 4 例、设置页字号切换 1 例）；D47 新增 4 例（设置页指南入口 1 例、使用指南页 2 例、返回层级 1 例）；D48 新增 2 例（左上角色球与 body 渐变跟随 `--accent`）；D49 新增 `src/core/mastery.test.ts` 5 例，并扩充 scheduler / engine / store / PracticePage / backup 回归（掌握点目标与用时计分、星数窗口与冷却、答错清零、达标移出本轮且下一轮入池、计时暂停恢复与持久化、旧备份兼容；合计 42 文件 / 445 例）。
 
 覆盖重点：
 
