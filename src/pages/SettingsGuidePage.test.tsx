@@ -37,6 +37,7 @@ describe('使用指南页（D47）', () => {
     expect(text).toContain('下一轮还会出现');
     expect(text).toContain('作答用时只算页面在前台的时间');
     expect(text).toContain('本轮掌握进度会保留');
+    expect(text).toContain('下载会优先使用镜像加速，失败时自动回退 GitHub');
     expect(text).toContain('本指南会随新功能更新');
     expect(within(article).getAllByRole('list')).toHaveLength(5);
     expect(within(article).getAllByRole('listitem').length).toBeGreaterThanOrEqual(20);

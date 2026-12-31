@@ -35,6 +35,7 @@ import org.json.JSONObject;
 final class AppUpdateInstaller {
     private static final String DOWNLOAD_PREFIX =
         "https://github.com/Velestia-star/cuojian/releases/download/";
+    private static final String MIRROR_PREFIX = "https://gh-proxy.com/";
     private static final Pattern VERSION_PATTERN = Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
     private static final Pattern FILE_PATTERN =
         Pattern.compile("^cuojian-\\d+\\.\\d+\\.\\d+\\.apk$");
@@ -164,91 +165,114 @@ final class AppUpdateInstaller {
         }
         File part = new File(dir, safeFileName + ".part");
         File target = new File(dir, safeFileName);
-        if (part.exists()) {
-            // 旧文件没有可复用的校验，直接重下，避免拼接出错误内容
-            //noinspection ResultOfMethodCallIgnored
-            part.delete();
-        }
-        HttpURLConnection conn = null;
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setInstanceFollowRedirects(true);
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(30000);
-            conn.setRequestProperty("Accept", "application/octet-stream");
-            conn.setRequestProperty("User-Agent", "CuoJian-Updater");
+        // 镜像优先（只转发同一 GitHub Release 资产），镜像失败 / 校验失败自动回退 GitHub。
+        String[] candidates = new String[] { MIRROR_PREFIX + url, url };
+        String lastError = "下载更新失败，请重试";
+        for (String candidate : candidates) {
+            if (cancelled) {
+                resetCancelled(part);
+                return;
+            }
+            if (part.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                part.delete();
+            }
             synchronized (lock) {
-                connection = conn;
+                state = "downloading";
+                downloaded = 0;
             }
-            int code = conn.getResponseCode();
-            if (code != HttpURLConnection.HTTP_OK) {
-                throw new IOException("下载更新失败（HTTP " + code + "）");
-            }
-            long count = 0;
-            byte[] buffer = new byte[48 * 1024];
-            try (
-                InputStream input = new BufferedInputStream(conn.getInputStream());
-                FileOutputStream output = new FileOutputStream(part, false)
-            ) {
-                int read;
-                while ((read = input.read(buffer)) != -1) {
-                    if (cancelled) throw new CancelledException();
-                    output.write(buffer, 0, read);
-                    digest.update(buffer, 0, read);
-                    count += read;
-                    synchronized (lock) {
-                        downloaded = count;
+            HttpURLConnection conn = null;
+            try {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                conn = (HttpURLConnection) new URL(candidate).openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+                conn.setRequestProperty("Accept", "application/octet-stream");
+                conn.setRequestProperty("User-Agent", "CuoJian-Updater");
+                synchronized (lock) {
+                    connection = conn;
+                }
+                int code = conn.getResponseCode();
+                if (code != HttpURLConnection.HTTP_OK) {
+                    throw new IOException("下载更新失败（HTTP " + code + "）");
+                }
+                long count = 0;
+                byte[] buffer = new byte[48 * 1024];
+                try (
+                    InputStream input = new BufferedInputStream(conn.getInputStream());
+                    FileOutputStream output = new FileOutputStream(part, false)
+                ) {
+                    int read;
+                    while ((read = input.read(buffer)) != -1) {
+                        if (cancelled) throw new CancelledException();
+                        output.write(buffer, 0, read);
+                        digest.update(buffer, 0, read);
+                        count += read;
+                        synchronized (lock) {
+                            downloaded = count;
+                        }
                     }
                 }
-            }
-            if (cancelled) throw new CancelledException();
-            synchronized (lock) {
-                state = "verifying";
-            }
-            if (count != expectedBytes) {
-                throw new IOException("安装包大小不符，请重试");
-            }
-            String actual = sha256Hex(digest.digest());
-            if (!actual.equalsIgnoreCase(sha256)) {
-                throw new IOException("安装包校验失败，请重试");
-            }
-            if (cancelled) throw new CancelledException();
-            if (target.exists()) {
+                if (cancelled) throw new CancelledException();
+                synchronized (lock) {
+                    state = "verifying";
+                }
+                if (count != expectedBytes) {
+                    throw new IOException("安装包大小不符，请重试");
+                }
+                String actual = sha256Hex(digest.digest());
+                if (!actual.equalsIgnoreCase(sha256)) {
+                    throw new IOException("安装包校验失败，请重试");
+                }
+                if (cancelled) throw new CancelledException();
+                if (target.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    target.delete();
+                }
+                if (!part.renameTo(target)) {
+                    throw new IOException("无法保存安装包，请重试");
+                }
+                synchronized (lock) {
+                    apkFile = target;
+                    downloaded = count;
+                    total = expectedBytes;
+                    state = "ready";
+                }
+                attemptInstall();
+                return;
+            } catch (CancelledException e) {
+                resetCancelled(part);
+                return;
+            } catch (Exception e) {
+                lastError = e.getMessage() == null ? "下载更新失败，请重试" : e.getMessage();
                 //noinspection ResultOfMethodCallIgnored
-                target.delete();
-            }
-            if (!part.renameTo(target)) {
-                throw new IOException("无法保存安装包，请重试");
-            }
-            synchronized (lock) {
-                apkFile = target;
-                downloaded = count;
-                total = expectedBytes;
-                state = "ready";
-            }
-            attemptInstall();
-        } catch (CancelledException e) {
-            //noinspection ResultOfMethodCallIgnored
-            part.delete();
-            synchronized (lock) {
+                part.delete();
                 if (cancelled) {
-                    state = "idle";
-                    downloaded = 0;
-                    total = 0;
-                    error = "";
-                    fileName = "";
-                    versionName = "";
+                    resetCancelled(part);
+                    return;
+                }
+            } finally {
+                if (conn != null) conn.disconnect();
+                synchronized (lock) {
+                    if (connection == conn) connection = null;
                 }
             }
-        } catch (Exception e) {
-            //noinspection ResultOfMethodCallIgnored
-            part.delete();
-            setError(e.getMessage() == null ? "下载更新失败，请重试" : e.getMessage());
-        } finally {
-            if (conn != null) conn.disconnect();
-            synchronized (lock) {
-                if (connection == conn) connection = null;
+        }
+        setError(lastError);
+    }
+
+    private void resetCancelled(File part) {
+        //noinspection ResultOfMethodCallIgnored
+        part.delete();
+        synchronized (lock) {
+            if (cancelled) {
+                state = "idle";
+                downloaded = 0;
+                total = 0;
+                error = "";
+                fileName = "";
+                versionName = "";
             }
         }
     }

@@ -147,6 +147,9 @@ describe('更新详情页', () => {
     renderUpdate();
 
     expect(screen.queryByRole('link', { name: '前往 GitHub 下载' })).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/下载时会优先使用镜像加速（gh-proxy.com），失败自动回退 GitHub/),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '下载更新' }));
     expect(bridge.startDownload).toHaveBeenCalledWith(
       asset.url,

@@ -208,7 +208,7 @@ export function SettingsUpdatePage() {
               </p>
             ) : null}
             <p className={styles.tip}>
-              安装包由 GitHub 发布页提供，下载后会校验安装包完整性；不会上传题库或任何本地数据。
+              安装包由 GitHub 发布页提供，下载时会优先使用镜像加速（gh-proxy.com），失败自动回退 GitHub；下载后会校验安装包完整性，不会上传题库或任何本地数据。
               <a href={release.releaseUrl} target="_blank" rel="noreferrer noopener">
                 打开发布页
               </a>

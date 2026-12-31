@@ -3,6 +3,12 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 版本号只在 `package.json` 维护一处，构建时注入界面（`__APP_VERSION__`），不再有第二个手写的地方。
 
+## 未发布
+
+### 变更
+
+- **应用内更新下载优先使用 gh-proxy.com 镜像（D50）**：Android 与 Windows 应用内更新下载改为先尝试 `https://gh-proxy.com/` 镜像（固定转发同一 GitHub Release 资产），镜像连接 / HTTP / 大小 / SHA-256 等任何失败都会自动回退 GitHub 直连并重新校验；最终摘要仍只信 GitHub API 返回的 SHA-256。镜像只接收固定安装包请求与 IP，不上传题库或任何本地数据；Android 权限仍为 `INTERNET` + `REQUEST_INSTALL_PACKAGES`。更新页提示与使用指南同步，R14 联网边界更新。`npm run typecheck`、`npm test` **42 个文件 / 449 例**、`npm run build` 通过；Puppeteer + Edge 镜像 UI 验收 **12/12 断言**、8 张截图（`.tmp/qa-d50/`）。Android 离线 `assembleDebug` 编译通过，debug APK 权限仍为 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，`javap` 确认 `AppUpdateInstaller` 含 `https://gh-proxy.com/`；Windows `npm run desktop:build` 通过，asar 含 `preload.cjs` / `updater.cjs` 且 `updater.cjs` 内含镜像与回退逻辑，Setup PE `ProductVersion 0.4.10`。 **未发版**。
+
 ## v0.4.10 — 2027-01-01
 
 ### 变更
