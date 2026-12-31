@@ -1,4 +1,5 @@
 import { starsOf } from '../core/stars';
+import { normalizeRoundState } from '../core/roundState';
 import type {
   AttemptRow,
   BlankAnswerRow,
@@ -26,7 +27,7 @@ function parseRound(value: string, pending: string[]): RoundState {
   if (typeof parsed !== 'object' || parsed === null) {
     throw new Error('activeRound 必须是 JSON 对象');
   }
-  return { ...(parsed as Omit<RoundState, 'pending'>), pending };
+  return normalizeRoundState({ ...(parsed as Omit<RoundState, 'pending'>), pending });
 }
 
 function pushRow<T>(map: Map<string, T[]>, key: string, row: T): void {

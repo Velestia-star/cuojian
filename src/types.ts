@@ -138,4 +138,8 @@ export interface RoundState {
   /** R6/R15：答对后等用户选保留/划去；进程被杀时按「保留」恢复 */
   pendingChoice: { questionId: string; askedAt: number } | null;
   finishedAt: number | null;
+  /** D49：本轮每题已积累的掌握点（答错清零，移出后删除；下一轮重新开始） */
+  mastery: Record<string, number>;
+  /** D49：当前题累计的有效作答时间（只算作答页前台可见时间，暂停时落库） */
+  timing: { questionId: string; elapsedMs: number } | null;
 }

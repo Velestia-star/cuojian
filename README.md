@@ -3,11 +3,11 @@
 把错题记下来、排好队、反复磨。**本地优先**：无账号、无统计，数据只在你自己的浏览器里；仅在更新相关操作时联网。
 
 > 背答案没用，因为选项顺序骗了你。错笺每次作答都重新打乱选项，正确答案按**选项身份**判定；
-> 答错的题自动回到队列后方，隔几道再出现；答对的题由你决定「保留」还是「划去」。
+> 答错的题自动回到队列后方，隔几道再出现；答对的题会按用时和历史错误积累掌握点，达到目标就从本轮移出（下一轮仍会出现），也可以直接「划去」。
 
 当前最新已发布版本：**v0.4.9**（应用内更新：Android / Windows 在 App 内下载、校验并安装；更新说明只展示用户可读内容。此前 v0.4.8 已包含外观重排与六种配色、Android 系统返回逐级回退、题目互传与学科管理入口调整、关于页作者外链）。
 
-`main` 上另有未发版改动：D44 关于页手动「检查更新」增加底部 Snackbar 结果提示；D45 外观页配色换为胭脂 / 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六种新颜色并去掉色点下方名称；D46 设置首页重排为「外观 / 功能 / 帮助与关于」三组并加入字号（小 / 标准 / 大）；D47 新增使用指南页（随功能更新）；D48 背景左上角光晕跟随当前配色。版本号仍为 0.4.9，等待发版指令。
+`main` 上另有未发版改动：D44 关于页手动「检查更新」增加底部 Snackbar 结果提示；D45 外观页配色换为胭脂 / 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六种新颜色并去掉色点下方名称；D46 设置首页重排为「外观 / 功能 / 帮助与关于」三组并加入字号（小 / 标准 / 大）；D47 新增使用指南页（随功能更新）；D48 背景左上角光晕跟随当前配色；D49 题目轮换加入本轮掌握点与答题用时：星数 / 错题次数参与调度，答对达标移出本轮、下一轮仍会入池（R9 / I5 已更新）。版本号仍为 0.4.9，等待发版指令。
 
 ## 下载 Android 版
 
@@ -66,11 +66,11 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 | R2 答案存选项 id | ✅ `option.isCorrect` + `correctOptionIds` 由选项行推导，不存字母 |
 | R3 每次作答洗牌一次 | ✅ 进入作答态时 `shuffleOptions()` 一次，字母按渲染顺序现算 |
 | R4 位置相关选项锁定 | ✅ 录入时自动识别「以上都对」等，整题 `shuffleLocked` |
-| R5 答错计星并重排 | ✅ `wrongCount+1`、`stars=min(5,wrongCount)`、自动重新排队；反馈面板停住不自动跳题，点「下一题」才继续（可停下来看解析） |
-| R6 答对二选一 | ✅ 「保留在错题集」/「划去」 |
-| R7 尾部窗口重插 | ✅ `window = max(3, ceil(0.25 × 剩余题数))` |
-| R8 冷却间隔 | ✅ `gap = max(5, ceil(0.15 × 剩余题数))`，池子不足时排到队尾 |
-| R9 星数不参与调度 | ✅ 调度函数签名里没有 stars，有专门的不变量测试 |
+| R5 答错计星并重排 | ✅ `wrongCount+1`、`stars=min(5,wrongCount)`、本轮掌握点清零、自动重新排队（星数扩大尾部窗口）；反馈面板停住不自动跳题，点「下一题」才继续（可停下来看解析） |
+| R6 答对二选一 | ✅ 按有效作答用时和历史错误次数积累本轮掌握点；未达标时「保留在错题集」重插 /「划去」；达到目标后按钮变成「下一题」，移出本轮但不归档，下一轮仍会入池 |
+| R7 尾部窗口重插 | ✅ `window = max(3, ceil(0.25 × 剩余题数)) + 2 × stars`（0–5 星封顶），星数越高越有机会排到更靠前 |
+| R8 冷却间隔 | ✅ `gap = max(5, ceil(0.15 × 剩余题数))`，池子不足时排到队尾；星数扩大窗口也不会突破冷却 |
+| R9 星数 / 错题次数参与调度 | ✅ 星数扩大尾部窗口，错题次数抬高本轮掌握目标；随机仍由注入 RNG 决定、同种子可复现（D49 更新，原「星数不参与调度」已废弃） |
 | R10 填空归一化判定 | ✅ NFKC → 删零宽 → 空白 → 大小写 → 句末标点；严格/宽松、大小写分别开关 |
 | R11 数据表 | ✅ question / option / answer / card / attempt / session / tag / setting / queue_item |
 | R12 队列持久化 | ✅ 每次作答后写回 `queue_item` + `setting`，重进接着刷，不重新打乱 |
@@ -154,6 +154,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - **验证状态（D38–D42，v0.4.8）**：`npm test` **36 个文件 / 396 例**；外观专项 Puppeteer + Edge **36/36 断言**、17 张截图（`.tmp/qa-appearance/`：纸笺单一风格 × 手机 / 桌面 × 浅 / 深色、明暗 3 项 / 配色 6 个逐个换色并落盘、明暗切换保留配色、设置首页外观摘要、旧 classic 偏好迁移松石、学科管理真实点击、数据子页清理、界面风格仅纸笺一项且无自定义 / 导入）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-appearance-full/`，4 组合 × 12 页 + 自动检查流程）；返回手势回归 **50/50**（`.tmp/qa-back-appearance/`）；v0.4.8 最终版本构建上复跑三套验收全部通过（**合计 209 断言、81 张截图**，`.tmp/qa-v048/`）；全部 0 console error / pageerror / 外部请求。
 - **验证状态（D43，v0.4.9）**：`npm run typecheck`、`npm test` **38 个文件 / 406 例**、`npm run build` 通过；Puppeteer + Edge 应用内更新专项 **21/21 断言**、8 张截图（`.tmp/qa-v049/native/`：Android 深 / 浅色手机 + Windows 浅 / 深色桌面，注入 Android / Windows 原生桥，验证下载参数、进度、下载完成状态、安装未知应用授权后继续安装、Windows 退出并安装，0 console error / pageerror / 外部请求）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-v049/full/`）；返回手势回归 **50/50**、12 张截图（`.tmp/qa-v049/back/`）；合计 **194 断言、72 张截图**。Android 离线 release 编译通过：APK `versionCode 12` / `versionName 0.4.9`，权限为 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的动态接收器权限，签名证书与之前一致，内置 bundle `index-B3IpN2T4.js` 含 0.4.9 与应用内更新文案；Windows `npm run desktop:build` 通过，asar 包含 `preload.cjs` / `updater.cjs`，Setup PE `ProductVersion 0.4.9`。**未验证**：真实 Android 设备的下载 / 安装 / 「安装未知应用」授权，真实 Windows 的下载 / 静默安装 / 自动重启，以及真实全量 GitHub Setup 下载（本机只确认 302→200 与首包可达；所有 QA 用请求拦截注入合成 `v9.9.9` 与假原生桥）。
 - **验证状态（D44–D48，`main` 未发版）**：`npm run typecheck`、`npm test` **41 个文件 / 421 例**、`npm run build` 通过；Puppeteer + Edge 最新 D48 专项 **107/107 断言**、24 张截图（`.tmp/qa-ambient/`：6 配色 × 浅 / 深色 × 手机 / 桌面，左上角色球与 body 渐变随配色变化、实际计算样式互不相同，截图像素采样也显示左上角颜色不同）；在最终构建上复跑全量 13 页回归 **143/143**、56 张截图（`.tmp/qa-settings-d46/full/`）；合计 **250 断言、80 张截图**，0 预期外 console error / pageerror / 外部请求。此前 D46 / D47 专项 74/74、20 张截图（`.tmp/qa-settings-d46/`），D44 / D45 专项 131/131、24 张（`.tmp/qa-snackbar/`）。**未验证**：Android 真机 / Electron 壳的实际观感与字号 / 指南 / 背景配色（浏览器模拟手机 / 桌面；本轮未改原生代码，无需原生编译）。
+- **验证状态（D49，`main` 未发版）**：`npm run typecheck`、`npm test` **42 个文件 / 445 例**、`npm run build` 通过（CSS 约 99.9 KB、JS 约 419.2 KB）；Puppeteer + Edge D49 专用验收 **32/32 断言**、20 张截图（`.tmp/qa-d49/`，手机 / 桌面 × 浅 / 深色：计时暂停 / 恢复、掌握点持久化、达标按钮变「下一题」、未归档且下一轮重新入池、0 外部请求 / console error / pageerror）；指南页浏览器检查 **4/4 断言**、4 张截图（`.tmp/qa-d49/guide-result.json`）。本轮未重跑全量 13 页（此前 D48 基线全量 143/143 保留在 `.tmp/qa-settings-d46/full/`）；**未验证**：Android 真机 / Electron 壳的页面可见性事件与强杀进程瞬间计时落库（只在 Edge 与单测模拟环境验证）。
 - **入口整理（D35；D39 / D42 / D46 调整）**：顶栏三个点菜单及其「备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包」四项已删除，不再有全局快捷菜单；备份与恢复在「设置 → 功能 → 数据」，题目互传与学科管理在「设置 → 功能」。
 
 ### 更新检查与应用内更新（v0.4.7 / D36；D43 加应用内更新）
@@ -194,11 +195,11 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 ```
 开始练习 → 整池打乱（最多取 50 道）
       ↓
-   取队首作答
-      ├─ 答错 → 星数 +1 → 按冷却 + 尾部窗口插回队列 → 停在反馈面板（正确答案 / 你的作答 / 解析）→ 点「下一题」才继续
-      └─ 答对 → 二选一
-              ├─ 保留 → 插回队列（同样受冷却约束）
-              └─ 划去 → archivedAt 软删除，5 秒内可撤销
+   取队首作答（只累计作答页前台可见时间；切后台 / 离开 / 退出暂停，回来继续）
+      ├─ 答错 → 星数 +1、本轮该题掌握点清零 → 按冷却 + 星数扩大后的尾部窗口插回队列 → 停在反馈面板（正确答案 / 你的作答 / 解析）→ 点「下一题」才继续
+      └─ 答对 → 按用时（单选 / 多选 / 填空三档）增加本轮掌握点
+              ├─ 未达目标 → 「保留在错题集」插回队列（同样受冷却与星数窗口约束）/「划去」全局归档
+              └─ 达到目标 → 按钮变成「下一题」，移出本轮（不归档，下一轮仍会入池）/「划去」全局归档
       ↓
  队列空 / 点「结束本轮」/ 已做 50 题 → 结算页
 ```
@@ -208,6 +209,8 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - **答错不再自动跳题**：反馈面板会一直停着（显示正确答案、你的作答和题目解析），由你点「下一题」再继续；想中途歇一会也可以直接关页面，进度已落库。
 - 同一轮里被重新插回的题不会立刻出现：至少要隔 `max(5, ceil(0.15 × 剩余))` 道。
 - 池子不够长时，冷却会让位，题目排到队尾——`I2` 的边界就是这样定义的。
+- **掌握目标**由历史错误次数决定：`目标 = 4 × (2 + min(4, floor(wrongCount / 2)))`，即 8 / 12 / 16 / 20 / 24 点。单次答对按有效用时得分：快速 6 / 正常 4 / 偏慢 3，单选阈值 6 / 18 秒、多选 10 / 25 秒、填空 12 / 30 秒。答错清零本轮掌握点。
+- 本轮掌握点与当前题累计用时写入 `activeRound`；旧备份缺这两个字段时按空掌握 / 无计时兼容，备份 `schemaVersion` 仍为 1。
 
 ### 不变量与测试
 
@@ -217,7 +220,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 | I2 冷却间隔 | `src/core/scheduler.test.ts`（含池子不足排队尾） |
 | I3 尾部重插位置随机且不总在最后 | 200 个种子断言下标集合 > 1 |
 | I4 洗牌前后正确选项 id 集合不变 | `src/core/shuffle.test.ts` |
-| I5 星数不改变调度 | `pickNext` 签名 + fast-check 属性测试 |
+| I5 星数 / 错题次数按新公式参与调度且结果可复现 | `src/core/scheduler.test.ts` fast-check 属性测试（星数窗口边界、同种子可复现）+ `engine.test.ts` / `mastery.test.ts` |
 | I6 划去后不再出题、历史保留、可恢复 | `src/app/store.test.ts` |
 
 ---
@@ -226,9 +229,9 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 
 ```
 src/
-├─ core/        纯函数：rng / shuffle / grade / scheduler / stars / positional（零 UI、零 DB 依赖）
+├─ core/        纯函数：rng / shuffle / grade / scheduler / mastery / stars / positional（零 UI、零 DB 依赖）
 ├─ db/          Repository 接口 + Dexie 实现 + 内存实现（测试用）
-├─ features/    练习引擎（开轮、答错重排、答对二选一、结束条件）+ 备份（序列化 / CSV / 提醒）+ about（版本 / 链接 / 许可）+ update（更新检查）
+├─ features/    练习引擎（开轮、答错重排、掌握移出、答对二选一、结束条件）+ 备份（序列化 / CSV / 提醒）+ about（版本 / 链接 / 许可）+ update（更新检查）
 ├─ app/         Zustand store、组合根、主题（useTheme）、配色（palette）、共用路由 MainRoutes
 ├─ components/  通用组件（选项列表、进度条、撤销条、备份提醒…）
 ├─ pages/       纸笺界面（唯一风格）：题库 / 录入 / 作答 / 结算 / 备份与恢复 / 设置 / 学科管理
@@ -255,15 +258,16 @@ scripts/        build-desktop.mjs：Web 构建 → electron-builder → makensis
 npm test
 ```
 
-当前基线：**41 个文件 / 421 例**（2026-12-31，`main` 含未发版 D44–D48；v0.4.9 发布时为 38 个文件 / 406 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 21 例、`palette.test.ts` 7 例、`fontSize.test.ts` 4 例、`SettingsGuidePage.test.tsx` 2 例、`Snackbar.test.tsx` 3 例、`backNavigation.test.ts` 15 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例；D43 新增 10 例（更新资产解析 2、更新页 Android / Windows 流程 3、原生状态解析 3、Electron 请求校验 2）；D44 新增 4 例（Snackbar 显示与自动收起 / 卸载清理 / 主题 token 3 例、设置页手动检查底部提示 1 例）；D45 换新配色并隐藏色点名称（修改既有 `palette.test.ts` 与 `SettingsPage.test.tsx` 断言，不增用例）；D46 新增 5 例（字号偏好 4 例、设置页字号切换 1 例）；D47 新增 4 例（设置页指南入口 1 例、使用指南页 2 例、返回层级 1 例）；D48 新增 2 例（左上角色球与 body 渐变跟随 `--accent`）。
+当前基线：**42 个文件 / 445 例**（2026-12-31，`main` 含未发版 D44–D49；v0.4.9 发布时为 38 个文件 / 406 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 21 例、`palette.test.ts` 7 例、`fontSize.test.ts` 4 例、`SettingsGuidePage.test.tsx` 2 例、`Snackbar.test.tsx` 3 例、`backNavigation.test.ts` 15 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例；D43 新增 10 例（更新资产解析 2、更新页 Android / Windows 流程 3、原生状态解析 3、Electron 请求校验 2）；D44 新增 4 例（Snackbar 显示与自动收起 / 卸载清理 / 主题 token 3 例、设置页手动检查底部提示 1 例）；D45 换新配色并隐藏色点名称（修改既有 `palette.test.ts` 与 `SettingsPage.test.tsx` 断言，不增用例）；D46 新增 5 例（字号偏好 4 例、设置页字号切换 1 例）；D47 新增 4 例（设置页指南入口 1 例、使用指南页 2 例、返回层级 1 例）；D48 新增 2 例（左上角色球与 body 渐变跟随 `--accent`）；D49 新增 `src/core/mastery.test.ts` 5 例，并扩充 scheduler / engine / store / PracticePage / backup 回归（掌握点目标与用时计分、星数窗口与冷却、答错清零、达标移出本轮且下一轮入池、计时暂停恢复与持久化、旧备份兼容；合计 42 文件 / 445 例）。
 
 覆盖重点：
 
 - Fisher–Yates 分布均匀（8 选项 × 20000 次，容差 ±0.02）、同种子可复现、不修改入参
 - 选择题集合判等、漏选/多选/空选判错
 - 填空归一化：全角、零宽、空白、大小写开关、句末标点、幂等性、`1/2 = 0.5`、`15 ≠ 1.5`
-- 调度：`gap`/`window` 公式、重插区间、池子不足排队尾、随机性、3000 次长跑不变量
-- store：队列持久化、答错重排、答对保留/划去、撤销恢复（I6）、跨进程默认保留（R15）
+- 调度：`gap`/`window` 公式（含星数 `+2×stars` 窗口）、重插区间、池子不足排队尾、随机性、星数窗口不破冷却、3000 次长跑不变量、新 I5 可复现属性
+- 掌握与用时（D49）：掌握目标 8–24 点、单选 / 多选 / 填空三档用时计分、答错清零、答对达标移出本轮不归档且下一轮入池、未达标保留重插、R15 恢复、本轮掌握点与有效用时随 `activeRound` 持久化、暂停 / 恢复 / 重开计时、旧备份缺字段归一化
+- store：队列持久化、答错重排、答对保留/划去、撤销恢复（I6）、跨进程默认保留（R15）、D49 掌握与计时持久化
 - 备份：序列化条数/文件名、CSV 转义与 BOM、`parseBackup` 的 7 类拒绝、dump→parse→replace 往返、
   导入失败回滚；提醒阈值（从未备份 / 6 天 / 7 天 / 8 天 / 时钟回拨）；进度口径（含 pendingChoice）
 - 筛选：错题/学科/星数三者 AND、归档题永不入池、`subjectOptionsOf` 去重与排除规则、

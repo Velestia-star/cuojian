@@ -83,6 +83,8 @@ function roundOf(): RoundState {
     startedAt: 1,
     pendingChoice: null,
     finishedAt: null,
+    mastery: {},
+    timing: null,
   };
 }
 

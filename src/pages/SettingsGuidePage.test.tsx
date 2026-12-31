@@ -33,6 +33,10 @@ describe('使用指南页（D47）', () => {
     expect(text).toContain('「设置 → 功能 → 数据 → 备份与恢复」');
     expect(text).toContain('「字号」有「小」「标准」「大」三档');
     expect(text).toContain('「设置 → 帮助与关于 → 关于」');
+    expect(text).toContain('达到目标后按钮变成「下一题」');
+    expect(text).toContain('下一轮还会出现');
+    expect(text).toContain('作答用时只算页面在前台的时间');
+    expect(text).toContain('本轮掌握进度会保留');
     expect(text).toContain('本指南会随新功能更新');
     expect(within(article).getAllByRole('list')).toHaveLength(5);
     expect(within(article).getAllByRole('listitem').length).toBeGreaterThanOrEqual(20);

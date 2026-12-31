@@ -14,6 +14,8 @@ function roundOf(patch: Partial<RoundState>): RoundState {
     startedAt: T0,
     pendingChoice: null,
     finishedAt: null,
+    mastery: {},
+    timing: null,
     ...patch,
   };
 }

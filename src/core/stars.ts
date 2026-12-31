@@ -1,6 +1,7 @@
 /**
  * 星数 = min(max, 答错次数)，下限 0。
- * 只用于展示与筛选：调度函数一律不接收 stars，避免「星数反向影响排序」的隐性耦合（I5）。
+ * 只由 wrongCount 推导；D49 起星数会扩大重插尾部窗口（windowFor / reinsert），
+ * 错题次数还会抬高本轮掌握目标（core/mastery.ts）。
  */
 export function starsOf(wrongCount: number, max: number = 5): number {
   const cap = Number.isFinite(max) ? Math.max(0, Math.floor(max)) : Number.POSITIVE_INFINITY;

@@ -107,6 +107,8 @@ async function seedRepo(): Promise<MemoryRepository> {
     startedAt: T0 + 2000,
     pendingChoice: { questionId: choice.question.id, askedAt: T0 + 4500 },
     finishedAt: null,
+    mastery: { [choice.question.id]: 6 },
+    timing: { questionId: blank.question.id, elapsedMs: 1200 },
   });
   await repo.putSetting('lastBackupAt', String(T0));
   return repo;
@@ -313,6 +315,11 @@ describe('往返：dump → serialize → parse → replaceTables → dump', () 
     const restored = await target.loadRound();
     expect(restored?.pending).toEqual([before.queue_item[0].questionId, before.queue_item[1].questionId]);
     expect(restored?.pendingChoice?.questionId).toBe(payload.tables.question[0].id);
+    expect(restored?.mastery).toEqual({ [payload.tables.question[0].id]: 6 });
+    expect(restored?.timing).toEqual({
+      questionId: payload.tables.question[1].id,
+      elapsedMs: 1200,
+    });
   });
 });
 
@@ -387,6 +394,8 @@ describe('P0-B activeRound 字段校验', () => {
     startedAt: T0 + 2000,
     pendingChoice: null,
     finishedAt: null,
+    mastery: {},
+    timing: null,
   };
 
   /** 只替换 setting 里 activeRound 那行的 value，行数不变，所以 counts 不用动 */
@@ -443,5 +452,37 @@ describe('P0-B activeRound 字段校验', () => {
     // 通过校验后 activeRound 原样留在 setting 里，没被改写
     const row = parsed.tables.setting.find((item) => item.key === SETTING_KEYS.activeRound);
     expect(row?.value).toBe(JSON.stringify(VALID_ROUND));
+  });
+
+  it('旧备份缺少 mastery / timing 仍通过，恢复后按空掌握与无计时归一化', async () => {
+    const payload = await validPayload();
+    const legacy: Record<string, unknown> = { ...VALID_ROUND };
+    delete legacy.mastery;
+    delete legacy.timing;
+    const parsed = parseBackup(textWith(payload, { tables: tablesWithRound(payload, legacy) }));
+    const target = new MemoryRepository();
+    await target.replaceTables(parsed.tables);
+    const restored = await target.loadRound();
+    expect(restored?.mastery).toEqual({});
+    expect(restored?.timing).toBeNull();
+  });
+
+  it('mastery 或 timing 脏值被拒绝', async () => {
+    const payload = await validPayload();
+    const badMastery = { ...VALID_ROUND, mastery: { 'q-1': -1 } };
+    expect(() =>
+      parseBackup(textWith(payload, { tables: tablesWithRound(payload, badMastery) })),
+    ).toThrow(/mastery\.q-1 必须是非负有限数字/);
+    const badTiming = {
+      ...VALID_ROUND,
+      timing: { questionId: 'q-1', elapsedMs: -5 },
+    };
+    expect(() =>
+      parseBackup(textWith(payload, { tables: tablesWithRound(payload, badTiming) })),
+    ).toThrow(/timing\.elapsedMs 必须是非负有限数字/);
+    const notObject = { ...VALID_ROUND, mastery: [] };
+    expect(() =>
+      parseBackup(textWith(payload, { tables: tablesWithRound(payload, notObject) })),
+    ).toThrow(/mastery 必须是对象/);
   });
 });

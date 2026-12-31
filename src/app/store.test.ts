@@ -234,6 +234,161 @@ describe('R13 一轮可结束', () => {
   });
 });
 
+describe('D49 本轮掌握移出与持久化', () => {
+  it('连续快速答对达到目标：下一题移出本轮，不归档，下一轮仍会入池', async () => {
+    const { repo, clock, store } = await makeHarness(1);
+    await store.getState().startPractice();
+    const head = headOf(store);
+    const bundle = bundleOf(store, head);
+
+    clock.advance(1000);
+    await store.getState().answerChoice([correctOptionId(bundle)]);
+    expect(store.getState().round?.mastery[head]).toBe(6);
+    await store.getState().chooseKeep();
+    expect(store.getState().round?.pending).toContain(head);
+
+    clock.advance(1000);
+    await store.getState().answerChoice([correctOptionId(bundleOf(store, head))]);
+    expect(store.getState().round?.mastery[head]).toBe(12);
+    await store.getState().chooseKeep();
+
+    const state = store.getState();
+    expect(state.round?.pending).not.toContain(head);
+    expect(state.round?.mastery[head]).toBeUndefined();
+    expect(state.round?.finishedAt).not.toBeNull();
+    expect(state.sessionFinished).toBe(true);
+    // 自动移出只是不参与本轮，不是划去
+    expect((await repo.getBundle(head))?.question.archivedAt).toBeNull();
+
+    await store.getState().startPractice();
+    expect(store.getState().round?.pending).toContain(head);
+    expect(store.getState().round?.mastery).toEqual({});
+  });
+
+  it('本轮掌握点与当前题累计用时随 activeRound 持久化，重开后继续', async () => {
+    const { repo, deps, clock, store } = await makeHarness(1);
+    await store.getState().startPractice();
+    const head = headOf(store);
+    const bundle = bundleOf(store, head);
+
+    clock.advance(1000);
+    await store.getState().pauseQuestionTimer();
+    expect(store.getState().round?.timing).toEqual({ questionId: head, elapsedMs: 1000 });
+    await store.getState().resumeQuestionTimer();
+    clock.advance(500);
+    await store.getState().answerChoice([correctOptionId(bundle)]);
+    const attempts = await repo.listAttempts(head);
+    expect(attempts[0]?.durationMs).toBe(1500);
+    await store.getState().chooseKeep();
+    expect(store.getState().round?.mastery[head]).toBe(6);
+
+    const reopened = createAppStore(deps);
+    await reopened.getState().init();
+    expect(reopened.getState().round?.mastery[head]).toBe(6);
+    expect(reopened.getState().round?.pending).toContain(head);
+    expect(reopened.getState().round?.pendingChoice).toBeNull();
+  });
+
+  it('答错会清零本轮掌握点，但错题次数与星数照常累计', async () => {
+    const { store, clock } = await makeHarness(1);
+    await store.getState().startPractice();
+    const head = headOf(store);
+    const bundle = bundleOf(store, head);
+
+    clock.advance(1000);
+    await store.getState().answerChoice([correctOptionId(bundle)]);
+    await store.getState().chooseKeep();
+    expect(store.getState().round?.mastery[head]).toBe(6);
+
+    clock.advance(1000);
+    await store.getState().answerChoice([wrongOptionId(bundleOf(store, head))]);
+    expect(store.getState().round?.mastery[head]).toBeUndefined();
+    expect(bundleOf(store, head).card.wrongCount).toBe(1);
+    expect(bundleOf(store, head).card.stars).toBe(1);
+  });
+
+  it('R15 恢复按保留：达到掌握目标且未选择时，重开直接移出本轮并结束', async () => {
+    const { deps, clock, store } = await makeHarness(1);
+    await store.getState().startPractice();
+    const head = headOf(store);
+    const bundle = bundleOf(store, head);
+
+    clock.advance(1000);
+    await store.getState().answerChoice([correctOptionId(bundle)]);
+    await store.getState().chooseKeep();
+    clock.advance(1000);
+    await store.getState().answerChoice([correctOptionId(bundleOf(store, head))]);
+    expect(store.getState().round?.pendingChoice?.questionId).toBe(head);
+
+    const reopened = createAppStore(deps);
+    await reopened.getState().init();
+    expect(reopened.getState().round?.pendingChoice).toBeNull();
+    expect(reopened.getState().round?.pending).not.toContain(head);
+    expect(reopened.getState().round?.finishedAt).not.toBeNull();
+  });
+});
+
+describe('D49 计时：只算前台有效时间，暂停 / 恢复 / 重开可持久化', () => {
+  it('暂停期间与恢复后的时间不混入 durationMs，已提交 attempt 保留有效用时', async () => {
+    const { repo, clock, store } = await makeHarness(1);
+    await store.getState().startPractice();
+    const head = headOf(store);
+    const bundle = bundleOf(store, head);
+
+    clock.advance(1000);
+    await store.getState().pauseQuestionTimer();
+    clock.advance(5000);
+    store.getState().resumeQuestionTimer();
+    clock.advance(2000);
+    await store.getState().answerChoice([wrongOptionId(bundle)]);
+
+    const attempts = await repo.listAttempts(head);
+    expect(attempts).toHaveLength(1);
+    expect(attempts[0]?.durationMs).toBe(3000);
+    expect(store.getState().timerStartedAt).toBeNull();
+    expect(store.getState().round?.timing).toBeNull();
+  });
+
+  it('暂停后重开：恢复同一题的累计用时，回来继续计时而不会把关闭时间算进去', async () => {
+    const { deps, clock, store } = await makeHarness(1);
+    await store.getState().startPractice();
+    const head = headOf(store);
+    const bundle = bundleOf(store, head);
+
+    clock.advance(1000);
+    await store.getState().pauseQuestionTimer();
+    clock.advance(60_000);
+
+    const reopened = createAppStore(deps);
+    await reopened.getState().init();
+    expect(reopened.getState().round?.timing).toEqual({ questionId: head, elapsedMs: 1000 });
+    expect(reopened.getState().viewQuestionId).toBe(head);
+    clock.advance(2000);
+    await reopened.getState().answerChoice([wrongOptionId(bundle)]);
+    const attempts = await deps.repo.listAttempts(head);
+    expect(attempts).toHaveLength(1);
+    // 1000（暂停前）+ 2000（重开后），不包含关闭的 60 秒
+    expect(attempts[0]?.durationMs).toBe(3000);
+  });
+
+  it('答对反馈停留时间不计入作答用时；下一题从 0 重新计时', async () => {
+    const { repo, clock, store } = await makeHarness(1);
+    await store.getState().startPractice();
+    const head = headOf(store);
+    const bundle = bundleOf(store, head);
+    clock.advance(1000);
+    await store.getState().answerChoice([correctOptionId(bundle)]);
+    clock.advance(10_000);
+    await store.getState().chooseKeep();
+    clock.advance(500);
+    await store.getState().answerChoice([wrongOptionId(bundleOf(store, head))]);
+    const attempts = await repo.listAttempts(head);
+    expect(attempts).toHaveLength(2);
+    expect(attempts[0]?.durationMs).toBe(1000);
+    expect(attempts[1]?.durationMs).toBe(500);
+  });
+});
+
 describe('R10 填空题判定接线', () => {
   it('宽松模式 1/2 接受 0.5', async () => {
     const repo = new MemoryRepository();
@@ -398,4 +553,3 @@ describe('题目互传', () => {
     expect((await repo.listBundles()).length).toBe(1);
   });
 });
-

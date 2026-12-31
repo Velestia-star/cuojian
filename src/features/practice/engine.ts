@@ -1,7 +1,8 @@
+import { addMasteryPoints, answerPoints, isMastered } from '../../core/mastery';
 import type { Rng } from '../../core/rng';
-import { reinsert } from '../../core/scheduler';
+import { DEFAULT_QUEUE, reinsert } from '../../core/scheduler';
 import { shuffle } from '../../core/shuffle';
-import type { RoundState } from '../../types';
+import type { QuestionKind, RoundState } from '../../types';
 
 /** R13：单轮上限。到线就进结算，避免 A 模型下永远刷不完。 */
 export const MAX_PER_ROUND = 50;
@@ -24,6 +25,8 @@ export function startRound(
     startedAt: now,
     pendingChoice: null,
     finishedAt: pending.length === 0 ? now : null,
+    mastery: {},
+    timing: null,
   };
 }
 
@@ -47,58 +50,121 @@ export function isRoundOver(round: RoundState): boolean {
   return round.finishedAt !== null;
 }
 
-/** 答错：R5 —— 计错、重新排队、不弹窗。 */
-export function applyWrong(round: RoundState, rng: Rng, now: number): RoundState {
-  const id = currentQuestionId(round);
-  if (id === null) return round;
-  const pending = reinsert(round.pending.slice(1), id, rng);
-  const served = round.served + 1;
-  return finishIfNeeded({ ...round, pending, served }, now);
+function withoutMastery(mastery: Record<string, number>, questionId: string): Record<string, number> {
+  const next = { ...mastery };
+  delete next[questionId];
+  return next;
 }
 
-/** 答对第一步：R6 —— 先把题取走，等用户选保留还是划去。 */
-export function applyCorrect(round: RoundState, now: number): RoundState {
+/** 答错：R5 / D49 —— 计错、本轮掌握点清零、重新排队、不弹窗。 */
+export function applyWrong(
+  round: RoundState,
+  rng: Rng,
+  now: number,
+  stars = 0,
+): RoundState {
   const id = currentQuestionId(round);
   if (id === null) return round;
+  const pending = reinsert(round.pending.slice(1), id, rng, DEFAULT_QUEUE, stars);
+  const mastery = withoutMastery(round.mastery, id);
+  const served = round.served + 1;
+  return finishIfNeeded(
+    { ...round, pending, served, mastery, timing: null },
+    now,
+  );
+}
+
+export interface CorrectContext {
+  wrongCount: number;
+  kind: QuestionKind;
+  multi: boolean;
+  /** 本题有效作答时间（只算作答页前台可见时间） */
+  durationMs: number;
+}
+
+/**
+ * 答对第一步：R6 / D49 —— 按用时增加本轮掌握点，先把题取走，等用户选保留还是划去。
+ * 是否达到掌握目标由 applyKeep / UI 依据目标值判断（目标取自题卡 wrongCount）。
+ */
+export function applyCorrect(
+  round: RoundState,
+  now: number,
+  context: CorrectContext,
+): RoundState {
+  const id = currentQuestionId(round);
+  if (id === null) return round;
+  const gained = answerPoints(context.durationMs, context.kind, context.multi);
+  const points = addMasteryPoints(round.mastery[id] ?? 0, gained);
   return {
     ...round,
     pending: round.pending.slice(1),
     served: round.served + 1,
     correct: round.correct + 1,
     pendingChoice: { questionId: id, askedAt: now },
+    mastery: { ...round.mastery, [id]: points },
+    timing: null,
   };
 }
 
-/** 答对 + 保留：重新排队（同样受冷却与尾部窗口约束）。 */
-export function applyKeep(round: RoundState, rng: Rng, now: number): RoundState {
+/**
+ * 答对 + 保留 / 下一题：未达掌握目标则重插；达到目标则移出本轮队列（不归档，下一轮仍会入池）。
+ * stars 参与重插尾部窗口（D49），wrongCount 决定掌握目标。
+ */
+export function applyKeep(
+  round: RoundState,
+  rng: Rng,
+  now: number,
+  wrongCount = 0,
+  stars = 0,
+): RoundState {
   const choice = round.pendingChoice;
   if (!choice) return round;
-  const pending = reinsert(round.pending, choice.questionId, rng);
-  return finishIfNeeded({ ...round, pending, pendingChoice: null }, now);
+  const id = choice.questionId;
+  const points = round.mastery[id] ?? 0;
+  if (isMastered(points, wrongCount)) {
+    const mastery = withoutMastery(round.mastery, id);
+    return finishIfNeeded(
+      { ...round, pendingChoice: null, mastery, timing: null },
+      now,
+    );
+  }
+  const pending = reinsert(round.pending, id, rng, DEFAULT_QUEUE, stars);
+  return finishIfNeeded(
+    { ...round, pending, pendingChoice: null, timing: null },
+    now,
+  );
 }
 
-/** 答对 + 划去：只从队列移除，软删除由 Repository 落库。 */
+/** 答对 + 划去：只从队列移除并清掉本轮掌握点，软删除由 Repository 落库。 */
 export function applyArchive(round: RoundState, now: number): RoundState {
-  if (!round.pendingChoice) return round;
-  return finishIfNeeded({ ...round, pendingChoice: null }, now);
+  const choice = round.pendingChoice;
+  if (!choice) return round;
+  const mastery = withoutMastery(round.mastery, choice.questionId);
+  return finishIfNeeded({ ...round, pendingChoice: null, mastery, timing: null }, now);
 }
 
 /**
  * R15：进程被杀时用户还没选，恢复时默认按「保留」落库。
- * 这不是兜底代码，是规则本身。
+ * 这不是兜底代码，是规则本身；达到掌握目标时同样按本轮移出处理。
  */
-export function resumeChoiceAsKeep(round: RoundState, rng: Rng, now: number): RoundState {
-  return round.pendingChoice ? applyKeep(round, rng, now) : round;
+export function resumeChoiceAsKeep(
+  round: RoundState,
+  rng: Rng,
+  now: number,
+  wrongCount = 0,
+  stars = 0,
+): RoundState {
+  return round.pendingChoice ? applyKeep(round, rng, now, wrongCount, stars) : round;
 }
 
 /** 用户点「结束本轮」。 */
 export function endRoundByUser(round: RoundState, now: number): RoundState {
-  return round.finishedAt !== null ? round : { ...round, finishedAt: now };
+  return round.finishedAt !== null ? round : { ...round, finishedAt: now, timing: null };
 }
 
 function finishIfNeeded(round: RoundState, now: number): RoundState {
   if (round.pending.length === 0 || round.served >= MAX_PER_ROUND) {
-    return { ...round, finishedAt: now };
+    return { ...round, finishedAt: now, timing: null };
   }
   return round;
 }

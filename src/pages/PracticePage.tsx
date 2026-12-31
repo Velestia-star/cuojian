@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { isMastered } from '../core/mastery';
 import { useAppStore } from '../app/useAppStore';
 import { progressLabel } from '../app/progressLabel';
 import {
@@ -21,6 +22,8 @@ export function PracticePage() {
   const feedback = useAppStore((s) => s.feedback);
   const undo = useAppStore((s) => s.undo);
   const nextQuestion = useAppStore((s) => s.nextQuestion);
+  const pauseQuestionTimer = useAppStore((s) => s.pauseQuestionTimer);
+  const resumeQuestionTimer = useAppStore((s) => s.resumeQuestionTimer);
   const chooseKeep = useAppStore((s) => s.chooseKeep);
   const chooseArchive = useAppStore((s) => s.chooseArchive);
   const undoArchive = useAppStore((s) => s.undoArchive);
@@ -41,11 +44,33 @@ export function PracticePage() {
     if (sessionFinished) navigate('/summary', { replace: true });
   }, [sessionFinished, navigate]);
 
+  // D49：只累计作答页前台可见时间；切后台 / 页面隐藏 / 离开作答页立即暂停并落库
+  useEffect(() => {
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'hidden') void pauseQuestionTimer();
+      else resumeQuestionTimer();
+    };
+    const onPageHide = (): void => {
+      void pauseQuestionTimer();
+    };
+    if (document.visibilityState === 'hidden') void pauseQuestionTimer();
+    else resumeQuestionTimer();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+      void pauseQuestionTimer();
+    };
+  }, [pauseQuestionTimer, resumeQuestionTimer]);
+
   if (!round) return <Navigate to="/" replace />;
   if (sessionFinished) return null;
   if (!bundle || !viewQuestionId) return <Navigate to="/" replace />;
 
   const progress = progressOf(round);
+  const mastered =
+    feedback?.isCorrect === true && isMastered(round.mastery[viewQuestionId] ?? 0, bundle.card.wrongCount);
 
   return (
     <div className={styles.wrap}>
@@ -99,7 +124,7 @@ export function PracticePage() {
           {feedback.isCorrect ? (
             <div className={styles.choiceRow}>
               <button type="button" className="btn" onClick={() => void chooseKeep()}>
-                保留在错题集
+                {mastered ? '下一题' : '保留在错题集'}
               </button>
               <button
                 type="button"
@@ -108,7 +133,9 @@ export function PracticePage() {
               >
                 划去这题
               </button>
-              <span className="hint">不选就关掉页面，按「保留」记账</span>
+              <span className="hint">
+                {mastered ? '已掌握，本轮移出；下一轮仍会出现' : '不选就关掉页面，按「保留」记账'}
+              </span>
             </div>
           ) : (
             <div className={styles.choiceRow}>

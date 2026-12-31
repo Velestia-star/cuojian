@@ -1,4 +1,5 @@
 import { starsOf } from '../core/stars';
+import { normalizeRoundState } from '../core/roundState';
 import type {
   AttemptRow,
   BlankAnswerRow,
@@ -225,7 +226,7 @@ export class DexieRepository implements Repository {
       const parsed = JSON.parse(row.value) as Omit<RoundState, 'pending'>;
       const items = await db.queue_item.toArray();
       const pending = items.sort((a, b) => a.pos - b.pos).map((i) => i.questionId);
-      return { ...parsed, pending };
+      return normalizeRoundState({ ...parsed, pending });
     });
   }
 

@@ -321,7 +321,7 @@ function checkActiveRound(tables: BackupTables): void {
  */
 function activeRoundProblems(round: Record<string, unknown>): string[] {
   const problems: string[] = [];
-  const isFiniteNumber = (value: unknown): boolean =>
+  const isFiniteNumber = (value: unknown): value is number =>
     typeof value === 'number' && Number.isFinite(value);
 
   if (typeof round.sessionId !== 'string' || round.sessionId === '') {
@@ -348,6 +348,35 @@ function activeRoundProblems(round: Record<string, unknown>): string[] {
       }
       if (!isFiniteNumber(pendingChoice.askedAt)) {
         problems.push('pendingChoice.askedAt 必须是有限数字');
+      }
+    }
+  }
+  // D49 新增字段：旧备份没有这两个字段，按空进度 / 无计时兼容；存在时做形状校验
+  const mastery = round.mastery;
+  if (mastery !== undefined) {
+    if (!isPlainObject(mastery)) {
+      problems.push('mastery 必须是对象');
+    } else {
+      for (const [questionId, value] of Object.entries(mastery)) {
+        if (questionId === '') {
+          problems.push('mastery 的题目标识不能为空');
+        }
+        if (!isFiniteNumber(value) || value < 0) {
+          problems.push(`mastery.${questionId} 必须是非负有限数字`);
+        }
+      }
+    }
+  }
+  const timing = round.timing;
+  if (timing !== undefined && timing !== null) {
+    if (!isPlainObject(timing)) {
+      problems.push('timing 必须是对象或 null');
+    } else {
+      if (typeof timing.questionId !== 'string' || timing.questionId === '') {
+        problems.push('timing.questionId 必须是非空字符串');
+      }
+      if (!isFiniteNumber(timing.elapsedMs) || timing.elapsedMs < 0) {
+        problems.push('timing.elapsedMs 必须是非负有限数字');
       }
     }
   }

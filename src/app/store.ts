@@ -1,7 +1,8 @@
 import { createStore } from 'zustand/vanilla';
 import { gradeBlank, gradeChoice } from '../core/grade';
 import type { Rng } from '../core/rng';
-import { reinsert } from '../core/scheduler';
+import { DEFAULT_QUEUE, reinsert } from '../core/scheduler';
+import { starsOf } from '../core/stars';
 import { shuffleOptions } from '../core/shuffle';
 import type { BackupCounts, BackupPayload } from '../db/backupTypes';
 import { SETTING_KEYS, type Repository } from '../db/repository';
@@ -80,7 +81,8 @@ export interface AppState {
   renderedOptionIds: string[];
   pickedOptionIds: string[];
   blankInputs: string[];
-  shownAt: number;
+  /** 当前题正在计时的起点；null = 未在计时（暂停 / 已作答） */
+  timerStartedAt: number | null;
   feedback: AnswerFeedback | null;
   undo: { questionId: string; expiresAt: number } | null;
   busy: boolean;
@@ -99,6 +101,10 @@ export interface AppState {
   answerChoice: (pickedIds: readonly string[]) => Promise<void>;
   answerBlank: (values: readonly string[]) => Promise<void>;
   nextQuestion: () => void;
+  /** D49：切后台 / 离开作答页时暂停并累计本轮有效用时 */
+  pauseQuestionTimer: () => Promise<void>;
+  /** D49：回到作答页且可见时继续累计 */
+  resumeQuestionTimer: () => void;
   chooseKeep: () => Promise<void>;
   chooseArchive: () => Promise<void>;
   undoArchive: () => Promise<void>;
@@ -162,6 +168,17 @@ export function createAppStore(deps: AppDeps) {
     const findBundle = (id: string): QuestionBundle | undefined =>
       get().questions.find((b) => b.question.id === id);
 
+    /** 当前题有效作答时间 = 已累计 + 当前前台计时段；不计暂停 / 反馈停留时间。 */
+    const activeDurationMs = (at: number): number => {
+      const state = get();
+      const timingBase =
+        state.round?.timing && state.round.timing.questionId === state.viewQuestionId
+          ? state.round.timing.elapsedMs
+          : 0;
+      const running = state.timerStartedAt === null ? 0 : Math.max(0, at - state.timerStartedAt);
+      return Math.max(0, timingBase + running);
+    };
+
     const commitRound = async (next: RoundState): Promise<void> => {
       set({ round: next });
       await deps.repo.saveRound(next);
@@ -179,7 +196,7 @@ export function createAppStore(deps: AppDeps) {
     const showQuestion = (questionId: string): void => {
       const bundle = findBundle(questionId);
       if (!bundle) {
-        set({ viewQuestionId: null, renderedOptionIds: [], feedback: null });
+        set({ viewQuestionId: null, renderedOptionIds: [], feedback: null, timerStartedAt: null });
         return;
       }
       const rendered = shuffleOptions(
@@ -187,13 +204,21 @@ export function createAppStore(deps: AppDeps) {
         bundle.question.shuffleLocked,
         deps.rng,
       ).map((o) => o.id);
+      const round = get().round;
+      const existingElapsed =
+        round?.timing && round.timing.questionId === questionId ? round.timing.elapsedMs : 0;
+      const nextRound =
+        round && !isRoundOver(round)
+          ? { ...round, timing: { questionId, elapsedMs: existingElapsed } }
+          : round;
       set({
+        ...(nextRound ? { round: nextRound } : {}),
         viewQuestionId: questionId,
         viewNonce: get().viewNonce + 1,
         renderedOptionIds: rendered,
         pickedOptionIds: [],
         blankInputs: blankCountOf(bundle).map(() => ''),
-        shownAt: deps.now(),
+        timerStartedAt: deps.now(),
         feedback: null,
       });
     };
@@ -203,15 +228,16 @@ export function createAppStore(deps: AppDeps) {
       sessionId: string,
       isCorrect: boolean,
       userAnswer: string,
+      durationMs: number,
+      at: number,
     ): Promise<void> => {
-      const at = deps.now();
       await deps.repo.appendAttempt(
         {
           questionId: bundle.question.id,
           sessionId,
           isCorrect,
           userAnswer,
-          durationMs: Math.max(0, at - get().shownAt),
+          durationMs: Math.max(0, durationMs),
           graderVersion: GRADER_VERSION,
         },
         at,
@@ -220,12 +246,12 @@ export function createAppStore(deps: AppDeps) {
 
     const advanceView = (round: RoundState): void => {
       if (isRoundOver(round)) {
-        set({ viewQuestionId: null, renderedOptionIds: [], feedback: null });
+        set({ viewQuestionId: null, renderedOptionIds: [], feedback: null, timerStartedAt: null });
         return;
       }
       const id = currentQuestionId(round);
       if (id === null) {
-        set({ viewQuestionId: null, renderedOptionIds: [], feedback: null });
+        set({ viewQuestionId: null, renderedOptionIds: [], feedback: null, timerStartedAt: null });
         return;
       }
       showQuestion(id);
@@ -269,9 +295,35 @@ export function createAppStore(deps: AppDeps) {
             : null,
       };
       // R15：没选就退出/被杀的，恢复时按「保留」落库
-      const resolved = resumeChoiceAsKeep(pruned, deps.rng, deps.now());
+      const mastery: Record<string, number> = {};
+      for (const [id, points] of Object.entries(pruned.mastery)) {
+        const relevant =
+          alive.has(id) && (pruned.pending.includes(id) || pruned.pendingChoice?.questionId === id);
+        if (relevant && Number.isFinite(points) && points > 0) mastery[id] = Math.floor(points);
+      }
+      const choiceBundle = pruned.pendingChoice
+        ? questions.find((b) => b.question.id === pruned.pendingChoice?.questionId)
+        : undefined;
+      const resolved = resumeChoiceAsKeep(
+        { ...pruned, mastery },
+        deps.rng,
+        deps.now(),
+        choiceBundle?.card.wrongCount ?? 0,
+        choiceBundle?.card.stars ?? 0,
+      );
+      const pendingHead = resolved.pending[0];
+      const timing =
+        resolved.finishedAt === null &&
+        !resolved.pendingChoice &&
+        pendingHead &&
+        resolved.timing &&
+        resolved.timing.questionId === pendingHead
+          ? resolved.timing
+          : null;
       const finished: RoundState =
-        resolved.pending.length === 0 ? { ...resolved, finishedAt: deps.now() } : resolved;
+        resolved.pending.length === 0
+          ? { ...resolved, finishedAt: deps.now(), timing: null }
+          : { ...resolved, timing };
       return {
         questions,
         round: finished,
@@ -303,6 +355,7 @@ export function createAppStore(deps: AppDeps) {
         subjectGroups: loaded.subjectGroups,
         ready: true,
         bootError: null,
+        timerStartedAt: null,
       });
       if (loaded.round) {
         await deps.repo.saveRound(loaded.round);
@@ -321,7 +374,7 @@ export function createAppStore(deps: AppDeps) {
       renderedOptionIds: [],
       pickedOptionIds: [],
       blankInputs: [],
-      shownAt: 0,
+      timerStartedAt: null,
       feedback: null,
       undo: null,
       busy: false,
@@ -372,7 +425,16 @@ export function createAppStore(deps: AppDeps) {
           .filter((o) => o.isCorrect && o.deletedAt === null)
           .map((o) => o.id);
         const isCorrect = gradeChoice(correctIds, pickedIds);
-        await recordAttempt(bundle, round.sessionId, isCorrect, JSON.stringify([...pickedIds]));
+        const at = deps.now();
+        const durationMs = activeDurationMs(at);
+        await recordAttempt(
+          bundle,
+          round.sessionId,
+          isCorrect,
+          JSON.stringify([...pickedIds]),
+          durationMs,
+          at,
+        );
         const rendered = get().renderedOptionIds;
         const correctText = correctIds
           .slice()
@@ -387,14 +449,19 @@ export function createAppStore(deps: AppDeps) {
           .sort((a, b) => rendered.indexOf(a) - rendered.indexOf(b))
           .map((id) => letterOf(rendered.indexOf(id)))
           .join('、');
-        const at = deps.now();
         set({
           pickedOptionIds: [...pickedIds],
           feedback: { isCorrect, correctText, userText },
+          timerStartedAt: null,
         });
         const next = isCorrect
-          ? applyCorrect(round, at)
-          : applyWrong(round, deps.rng, at);
+          ? applyCorrect(round, at, {
+              wrongCount: bundle.card.wrongCount,
+              kind: bundle.question.kind,
+              multi: bundle.question.multi,
+              durationMs,
+            })
+          : applyWrong(round, deps.rng, at, starsOf(bundle.card.wrongCount + 1));
         await commitRound(next);
         await get().reloadQuestions();
       },
@@ -413,11 +480,19 @@ export function createAppStore(deps: AppDeps) {
             bundle.question.ignoreCase,
           ),
         );
-        await recordAttempt(bundle, round.sessionId, isCorrect, JSON.stringify(values));
+        const at = deps.now();
+        const durationMs = activeDurationMs(at);
+        await recordAttempt(
+          bundle,
+          round.sessionId,
+          isCorrect,
+          JSON.stringify(values),
+          durationMs,
+          at,
+        );
         const correctText = groups
           .map((accepts, i) => `(${i + 1}) ${accepts.join(' / ')}`)
           .join('；');
-        const at = deps.now();
         set({
           blankInputs: [...values],
           feedback: {
@@ -425,10 +500,16 @@ export function createAppStore(deps: AppDeps) {
             correctText,
             userText: values.map((v) => v.trim()).join('；'),
           },
+          timerStartedAt: null,
         });
         const next = isCorrect
-          ? applyCorrect(round, at)
-          : applyWrong(round, deps.rng, at);
+          ? applyCorrect(round, at, {
+              wrongCount: bundle.card.wrongCount,
+              kind: bundle.question.kind,
+              multi: bundle.question.multi,
+              durationMs,
+            })
+          : applyWrong(round, deps.rng, at, starsOf(bundle.card.wrongCount + 1));
         await commitRound(next);
         await get().reloadQuestions();
       },
@@ -441,10 +522,54 @@ export function createAppStore(deps: AppDeps) {
         advanceView(round);
       },
 
+      async pauseQuestionTimer() {
+        const state = get();
+        const { round, viewQuestionId, feedback, timerStartedAt } = state;
+        if (!round || isRoundOver(round)) {
+          if (timerStartedAt !== null) set({ timerStartedAt: null });
+          return;
+        }
+        if (timerStartedAt === null) return;
+        const at = deps.now();
+        if (!viewQuestionId || feedback || round.pendingChoice) {
+          set({ timerStartedAt: null });
+          return;
+        }
+        const base =
+          round.timing && round.timing.questionId === viewQuestionId ? round.timing.elapsedMs : 0;
+        const elapsedMs = base + Math.max(0, at - timerStartedAt);
+        const nextRound: RoundState = {
+          ...round,
+          timing: { questionId: viewQuestionId, elapsedMs },
+        };
+        set({ round: nextRound, timerStartedAt: null });
+        await deps.repo.saveRound(nextRound);
+      },
+
+      resumeQuestionTimer() {
+        const { round, viewQuestionId, feedback, timerStartedAt } = get();
+        if (!round || isRoundOver(round) || !viewQuestionId || feedback || round.pendingChoice) {
+          return;
+        }
+        if (timerStartedAt !== null) return;
+        const timing =
+          round.timing && round.timing.questionId === viewQuestionId
+            ? round.timing
+            : { questionId: viewQuestionId, elapsedMs: 0 };
+        set({ round: { ...round, timing }, timerStartedAt: deps.now() });
+      },
+
       async chooseKeep() {
         const round = get().round;
         if (!round?.pendingChoice) return;
-        const next = applyKeep(round, deps.rng, deps.now());
+        const bundle = findBundle(round.pendingChoice.questionId);
+        const next = applyKeep(
+          round,
+          deps.rng,
+          deps.now(),
+          bundle?.card.wrongCount ?? 0,
+          bundle?.card.stars ?? 0,
+        );
         await commitRound(next);
         advanceView(next);
       },
@@ -474,7 +599,14 @@ export function createAppStore(deps: AppDeps) {
         await deps.repo.restoreQuestion(undo.questionId, at);
         const round = get().round;
         if (round && !isRoundOver(round)) {
-          const pending = reinsert(round.pending, undo.questionId, deps.rng);
+          const bundle = findBundle(undo.questionId);
+          const pending = reinsert(
+            round.pending,
+            undo.questionId,
+            deps.rng,
+            DEFAULT_QUEUE,
+            bundle?.card.stars ?? 0,
+          );
           await commitRound({ ...round, pending });
         }
         set({ undo: null });
@@ -489,6 +621,7 @@ export function createAppStore(deps: AppDeps) {
         const round = get().round;
         if (!round) return;
         const next = endRoundByUser(round, deps.now());
+        set({ timerStartedAt: null });
         await commitRound(next);
       },
 
@@ -506,7 +639,7 @@ export function createAppStore(deps: AppDeps) {
           const pending = round.pending.filter((id) => id !== questionId);
           const next: RoundState =
             pending.length === 0 && !round.pendingChoice
-              ? { ...round, pending, finishedAt: deps.now() }
+              ? { ...round, pending, finishedAt: deps.now(), timing: null }
               : { ...round, pending };
           await commitRound(next);
           // 划掉的正好是屏幕上这道题，就顺势切到下一道，别让用户对着已归档的题作答

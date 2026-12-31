@@ -47,6 +47,8 @@ const h = vi.hoisted(() => {
       startedAt: 1,
       pendingChoice: null,
       finishedAt: null,
+      mastery: {} as Record<string, number>,
+      timing: null as { questionId: string; elapsedMs: number } | null,
     };
   }
 
@@ -64,6 +66,8 @@ const h = vi.hoisted(() => {
       renderedOptionIds: ['q1-o0', 'q1-o1'],
       blankInputs: [] as string[],
       nextQuestion: vi.fn<() => void>(),
+      pauseQuestionTimer: vi.fn<() => Promise<void>>(),
+      resumeQuestionTimer: vi.fn<() => void>(),
       answerChoice: vi.fn<(ids: readonly string[]) => Promise<void>>(),
       answerBlank: vi.fn<(values: readonly string[]) => Promise<void>>(),
       chooseKeep: vi.fn<() => Promise<void>>(),
@@ -101,6 +105,9 @@ beforeEach(() => {
   h.state.feedback = { isCorrect: false, correctText: 'B. 资源不存在', userText: 'A' };
   h.state.undo = null;
   h.state.nextQuestion.mockReset();
+  h.state.pauseQuestionTimer.mockReset();
+  h.state.pauseQuestionTimer.mockResolvedValue(undefined);
+  h.state.resumeQuestionTimer.mockReset();
   h.state.answerChoice.mockReset();
   h.state.answerChoice.mockResolvedValue(undefined);
   h.state.answerBlank.mockReset();
@@ -159,5 +166,51 @@ describe('答错后的反馈面板', () => {
     expect(screen.queryByRole('button', { name: '下一题' })).toBeNull();
     expect(screen.getByRole('button', { name: '保留在错题集' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '划去这题' })).toBeInTheDocument();
+  });
+
+  it('达到掌握目标时「保留」按钮改为「下一题」，点击仍走本轮移出动作', async () => {
+    const user = userEvent.setup();
+    h.state.feedback = { isCorrect: true, correctText: 'B. 资源不存在', userText: 'B' };
+    // 题卡 wrongCount = 1 → 目标 8 点；本轮已有 8 点
+    h.state.round = { ...h.roundOf(), mastery: { q1: 8 } };
+    renderPage();
+
+    expect(screen.queryByRole('button', { name: '保留在错题集' })).toBeNull();
+    const next = screen.getByRole('button', { name: '下一题' });
+    expect(screen.getByText('已掌握，本轮移出；下一轮仍会出现')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '划去这题' })).toBeInTheDocument();
+    await user.click(next);
+    expect(h.state.chooseKeep).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('D49 作答计时暂停 / 恢复', () => {
+  it('挂载时恢复计时，卸载时暂停计时', () => {
+    const view = renderPage();
+    expect(h.state.resumeQuestionTimer).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(h.state.pauseQuestionTimer).toHaveBeenCalled();
+  });
+
+  it('页面隐藏时暂停计时，重新可见时恢复计时', () => {
+    renderPage();
+    h.state.pauseQuestionTimer.mockClear();
+    h.state.resumeQuestionTimer.mockClear();
+    const original = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    try {
+      let state: 'visible' | 'hidden' = 'hidden';
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => state,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(h.state.pauseQuestionTimer).toHaveBeenCalledTimes(1);
+      state = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(h.state.resumeQuestionTimer).toHaveBeenCalledTimes(1);
+    } finally {
+      if (original) Object.defineProperty(document, 'visibilityState', original);
+      else delete (document as unknown as { visibilityState?: string }).visibilityState;
+    }
   });
 });

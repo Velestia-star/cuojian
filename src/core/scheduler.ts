@@ -15,6 +15,10 @@ export const DEFAULT_QUEUE: QueueConfig = {
   tailWindowRatio: 0.25,
 };
 
+/** 星数参与调度（D49 / R9）：每颗星把尾部窗口向队首扩 2 个位置，最多按 5 星算。 */
+export const STAR_WINDOW_BONUS = 2;
+export const MAX_SCHEDULING_STARS = 5;
+
 /** 剩余题数只接受非负整数；脏输入按 0 处理，避免 NaN 污染比较。 */
 function normalizeCount(value: number): number {
   return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
@@ -26,22 +30,32 @@ export function gapFor(remaining: number, cfg: QueueConfig = DEFAULT_QUEUE): num
   return Math.max(normalizeCount(cfg.minGapAbs), Math.ceil(cfg.minGapRatio * n));
 }
 
-/** 尾部窗口：max(3, ceil(0.25 × 剩余题数))，重插只落在队尾这一段内。 */
-export function windowFor(remaining: number, cfg: QueueConfig = DEFAULT_QUEUE): number {
+/**
+ * 尾部窗口：max(3, ceil(0.25 × 剩余题数)) + 2 × stars（0–5 星）。
+ * 星数越高，越有机会被随机插到更靠前的位置，但永远不突破冷却下限。
+ */
+export function windowFor(
+  remaining: number,
+  cfg: QueueConfig = DEFAULT_QUEUE,
+  stars = 0,
+): number {
   const n = normalizeCount(remaining);
-  return Math.max(normalizeCount(cfg.tailWindowAbs), Math.ceil(cfg.tailWindowRatio * n));
+  const s = Math.min(MAX_SCHEDULING_STARS, normalizeCount(stars));
+  const base = Math.max(normalizeCount(cfg.tailWindowAbs), Math.ceil(cfg.tailWindowRatio * n));
+  return base + STAR_WINDOW_BONUS * s;
 }
 
 /**
- * 答错（或答对后选择保留）的重插：先从队列移除，再插进尾部窗口内均匀随机的位置。
+ * 重插：先从队列移除，再插进尾部窗口内均匀随机的位置。
+ * stars 越大窗口越大（可更靠前），但 lo 仍受冷却步数约束，池子不足时排到队尾。
  * 不修改入参；队列里不会出现重复 id——移除在插入之前。
- * 题目太密集时插入点会被冷却下限顶到队尾，保证「马上又见到」不会发生。
  */
 export function reinsert(
   pending: readonly string[],
   questionId: string,
   rng: Rng,
   cfg: QueueConfig = DEFAULT_QUEUE,
+  stars = 0,
 ): string[] {
   const rest = pending.filter((id) => id !== questionId);
   const n = rest.length;
@@ -49,8 +63,8 @@ export function reinsert(
   if (n === 0) return [questionId];
 
   const gap = gapFor(n, cfg);
-  const win = windowFor(n, cfg);
-  // lo：能插的最靠前位置。既要满足冷却步数，又要落在尾部窗口内；
+  const win = windowFor(n, cfg, stars);
+  // lo：能插的最靠前位置。既要满足冷却步数，又要落在星数扩大后的尾部窗口内；
   // 池子比 gap 还小时取 n，也就是排到队尾。
   const lo = Math.min(n, Math.max(gap, n - win));
   const span = n - lo + 1;
@@ -59,7 +73,7 @@ export function reinsert(
   return [...rest.slice(0, pos), questionId, ...rest.slice(pos)];
 }
 
-/** 取下一题：永远队首。签名里没有 stars —— 星数只用于展示/筛选，不参与调度（I5）。 */
+/** 取下一题：永远队首。星数只通过 reinsert 的窗口影响顺序，pickNext 本身仍只看队首。 */
 export function pickNext(pending: readonly string[]): string | null {
   return pending.length === 0 ? null : pending[0];
 }
