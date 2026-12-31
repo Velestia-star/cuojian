@@ -1,0 +1,46 @@
+.snackbar {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 70;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 28px));
+  padding: 14px 20px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 70%, var(--glass-border));
+  border-radius: 18px;
+  /* 跟随主题（D28 / D44）：浅色是暖纸玻璃，深色是暗玻璃，不反转 ink/bg */
+  background: color-mix(in srgb, var(--bg-soft) 94%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg), var(--glass-highlight);
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+  animation: snackbarIn 0.2s ease-out;
+}
+
+@keyframes snackbarIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 760px) {
+  .snackbar {
+    /* 悬浮在移动端底坞之上，避免遮住题库 / 录入 / 备份导航 */
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+    border-radius: 16px;
+  }
+}

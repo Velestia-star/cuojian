@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PALETTE_OPTIONS, usePalette } from '../app/palette';
 import { useAppStore } from '../app/useAppStore';
@@ -21,6 +21,7 @@ import {
   SparkIcon,
   UploadIcon,
 } from '../components/Icons';
+import { Snackbar } from '../components/Snackbar';
 import {
   APP_BUILD_TIME,
   APP_NAME,
@@ -309,6 +310,7 @@ export function SettingsAppearancePage() {
                 type="button"
                 className={styles.paletteOption}
                 aria-pressed={selected}
+                aria-label={option.label}
                 title={option.label}
                 onClick={() => setPalette(option.id)}
               >
@@ -319,7 +321,6 @@ export function SettingsAppearancePage() {
                 >
                   {selected ? <CheckIcon size={15} /> : null}
                 </span>
-                <span className={styles.paletteLabel}>{option.label}</span>
               </button>
             );
           })}
@@ -434,6 +435,14 @@ export function SettingsAboutPage() {
   const autoCheck = useUpdateStore((s) => s.autoCheck);
   const setAutoCheck = useUpdateStore((s) => s.setAutoCheck);
   const checkNow = useUpdateStore((s) => s.checkNow);
+  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+  const noticeSeq = useRef(0);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+
+  const showNotice = (message: string): void => {
+    noticeSeq.current += 1;
+    setNotice({ id: noticeSeq.current, message });
+  };
 
   let checkHint = '从 GitHub 查询最新版本';
   if (checking) {
@@ -452,7 +461,16 @@ export function SettingsAboutPage() {
       return;
     }
     const result = await checkNow({ manual: true });
-    if (result.status === 'available') navigate('/settings/update');
+    if (result.status === 'available') {
+      navigate('/settings/update');
+      return;
+    }
+    // D44：手动检查的结果同时用底部 Snackbar 提示；新版本仍直接进入更新页
+    if (result.status === 'up-to-date') {
+      showNotice('已是最新版本');
+    } else if (result.status === 'error') {
+      showNotice('检查更新失败，请检查网络后重试');
+    }
   };
 
   return (
@@ -604,6 +622,10 @@ export function SettingsAboutPage() {
           ：仅在「检查更新」「自动检查更新」或你确认更新时访问 GitHub（查询版本 / 下载安装包）；不登录、不上传题库、无统计。Android / Windows 可在更新页下载并安装，本地题库会保留。
         </p>
       </div>
+
+      {notice ? (
+        <Snackbar key={notice.id} message={notice.message} onDismiss={dismissNotice} />
+      ) : null}
     </div>
   );
 }

@@ -2,15 +2,17 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * 配色偏好：只替换强调色系（accent），不改底色、墨色与语义色。
- * D41 起界面风格统一为「纸笺」，原「原生」绿松石色板并入这里的「松石」。
+ * D41 起界面风格统一为「纸笺」；D45 把六色换成
+ * 胭脂（默认）/ 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰，外观页只显示色点、不显示名称；
+ * 名称仍用于无障碍标签与设置首页摘要。
  */
 export type PaletteId =
-  | 'terracotta'
-  | 'turquoise'
-  | 'mist-blue'
-  | 'dusk-purple'
-  | 'amber'
-  | 'graphite';
+  | 'rouge'
+  | 'moss'
+  | 'indigo'
+  | 'plum'
+  | 'chestnut'
+  | 'slate';
 
 export interface PaletteOption {
   id: PaletteId;
@@ -25,28 +27,42 @@ export const PALETTE_STORAGE_KEY = 'cuojian:palette';
 export const LEGACY_UI_STORAGE_KEY = 'cuojian:ui';
 
 export const PALETTE_OPTIONS: readonly PaletteOption[] = [
-  { id: 'terracotta', label: '陶土', swatch: '#d97757' },
-  { id: 'turquoise', label: '松石', swatch: '#2f9c84' },
-  { id: 'mist-blue', label: '雾蓝', swatch: '#5c8fc4' },
-  { id: 'dusk-purple', label: '暮紫', swatch: '#8d77c1' },
-  { id: 'amber', label: '琥珀', swatch: '#c19332' },
-  { id: 'graphite', label: '石墨', swatch: '#707a89' },
+  { id: 'rouge', label: '胭脂', swatch: '#c05a6f' },
+  { id: 'moss', label: '苔绿', swatch: '#7b9159' },
+  { id: 'indigo', label: '靛蓝', swatch: '#5679a8' },
+  { id: 'plum', label: '紫檀', swatch: '#98607c' },
+  { id: 'chestnut', label: '栗棕', swatch: '#a8714c' },
+  { id: 'slate', label: '青灰', swatch: '#718893' },
 ] as const;
 
-export const DEFAULT_PALETTE: PaletteId = 'terracotta';
+export const DEFAULT_PALETTE: PaletteId = 'rouge';
+
+/** D41 的旧配色 id → D45 同色系新配色；只读迁移，不再写入旧 id。 */
+export const LEGACY_PALETTE_MAP: Readonly<Record<string, PaletteId>> = {
+  terracotta: 'rouge',
+  turquoise: 'moss',
+  'mist-blue': 'indigo',
+  'dusk-purple': 'plum',
+  amber: 'chestnut',
+  graphite: 'slate',
+};
 
 export function isPaletteId(value: string | null): value is PaletteId {
   return value !== null && PALETTE_OPTIONS.some((option) => option.id === value);
 }
 
 export function paletteLabel(id: PaletteId): string {
-  return PALETTE_OPTIONS.find((option) => option.id === id)?.label ?? '陶土';
+  return PALETTE_OPTIONS.find((option) => option.id === id)?.label ?? '胭脂';
 }
 
-/** 脏数据回默认；没有新配色记录时，旧「原生」用户迁移到松石，其余默认陶土。 */
+/** 脏数据回默认；旧配色 id 按色系迁移；没有新配色记录时，旧「原生」用户迁移到苔绿。 */
 export function resolvePalette(stored: string | null, legacyUi: string | null): PaletteId {
   if (isPaletteId(stored)) return stored;
-  return legacyUi === 'classic' ? 'turquoise' : DEFAULT_PALETTE;
+  if (stored !== null) {
+    const migrated = LEGACY_PALETTE_MAP[stored];
+    if (migrated) return migrated;
+  }
+  return legacyUi === 'classic' ? 'moss' : DEFAULT_PALETTE;
 }
 
 function readItem(key: string): string | null {
@@ -82,7 +98,7 @@ export function setPalette(id: PaletteId): void {
   listeners.forEach((listener) => listener());
 }
 
-// 模块加载即应用：抢在首帧渲染之前，避免先闪一下默认陶土
+// 模块加载即应用：抢在首帧渲染之前，避免先闪一下默认配色
 if (typeof document !== 'undefined') applyPalette(current);
 
 function subscribe(listener: () => void): () => void {

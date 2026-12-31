@@ -20,11 +20,11 @@
   --line-strong: rgba(20, 20, 19, 0.16);
   --cream: #f0eee6;
 
-  /* 品牌与语义色 */
-  --accent: #d97757;
-  --accent-strong: #bd5c3b;
-  --accent-soft: rgba(217, 119, 87, 0.13);
-  --accent-ink: #2a140d;
+  /* 品牌与语义色（D45 起默认配色为胭脂） */
+  --accent: #b64a5e;
+  --accent-strong: #96384c;
+  --accent-soft: rgba(182, 74, 94, 0.12);
+  --accent-ink: #ffffff;
   --sage: #768a62;
   --sage-strong: #5b7049;
   --sage-soft: rgba(118, 138, 98, 0.14);
@@ -83,10 +83,10 @@
   --line-strong: rgba(240, 238, 230, 0.18);
   --cream: #30302e;
 
-  --accent: #e08a67;
-  --accent-strong: #f0a184;
-  --accent-soft: rgba(217, 119, 87, 0.18);
-  --accent-ink: #1b1210;
+  --accent: #e68d9e;
+  --accent-strong: #f4b7c2;
+  --accent-soft: rgba(230, 141, 158, 0.16);
+  --accent-ink: #2b0e15;
   --sage: #a3b58d;
   --sage-strong: #bfd0aa;
   --sage-soft: rgba(163, 181, 141, 0.14);
@@ -111,78 +111,79 @@
 }
 
 /* ==========================================================================
-   配色（D41）：data-palette 只覆盖 accent 系 token；
+   配色（D41；D45 换新六色）：data-palette 只覆盖 accent 系 token；
    底色 / 墨色 / 语义色不随配色变化，明暗仍由 data-theme 决定
+   默认配色「胭脂」也就是上面的 :root / :root[data-theme='dark'] 值
    ========================================================================== */
 
-:root[data-palette='turquoise']:not([data-theme='dark']) {
-  --accent: #0e6b58;
-  --accent-strong: #0a5546;
-  --accent-soft: rgba(14, 107, 88, 0.12);
+:root[data-palette='moss']:not([data-theme='dark']) {
+  --accent: #647946;
+  --accent-strong: #506237;
+  --accent-soft: rgba(100, 121, 70, 0.13);
   --accent-ink: #ffffff;
 }
 
-:root[data-theme='dark'][data-palette='turquoise'] {
-  --accent: #5fd3b6;
-  --accent-strong: #8ee6d1;
-  --accent-soft: rgba(95, 211, 182, 0.13);
-  --accent-ink: #07211b;
+:root[data-theme='dark'][data-palette='moss'] {
+  --accent: #afc58c;
+  --accent-strong: #c9dcaa;
+  --accent-soft: rgba(175, 197, 140, 0.15);
+  --accent-ink: #17200c;
 }
 
-:root[data-palette='mist-blue']:not([data-theme='dark']) {
-  --accent: #3e6f9e;
-  --accent-strong: #2d567d;
-  --accent-soft: rgba(62, 111, 158, 0.13);
+:root[data-palette='indigo']:not([data-theme='dark']) {
+  --accent: #3d5f8c;
+  --accent-strong: #2f4b70;
+  --accent-soft: rgba(61, 95, 140, 0.13);
   --accent-ink: #ffffff;
 }
 
-:root[data-theme='dark'][data-palette='mist-blue'] {
-  --accent: #9ac8ec;
-  --accent-strong: #bfdff7;
-  --accent-soft: rgba(154, 200, 236, 0.15);
-  --accent-ink: #0b2236;
+:root[data-theme='dark'][data-palette='indigo'] {
+  --accent: #93b6e3;
+  --accent-strong: #bad5f5;
+  --accent-soft: rgba(147, 182, 227, 0.15);
+  --accent-ink: #0b1a2c;
 }
 
-:root[data-palette='dusk-purple']:not([data-theme='dark']) {
-  --accent: #6f5a9c;
-  --accent-strong: #57437f;
-  --accent-soft: rgba(111, 90, 156, 0.13);
+:root[data-palette='plum']:not([data-theme='dark']) {
+  --accent: #7c4a62;
+  --accent-strong: #63374c;
+  --accent-soft: rgba(124, 74, 98, 0.13);
   --accent-ink: #ffffff;
 }
 
-:root[data-theme='dark'][data-palette='dusk-purple'] {
-  --accent: #b8a0e6;
-  --accent-strong: #d2c0f4;
-  --accent-soft: rgba(184, 160, 230, 0.15);
-  --accent-ink: #1c1233;
+:root[data-theme='dark'][data-palette='plum'] {
+  --accent: #d59ab4;
+  --accent-strong: #edbdd0;
+  --accent-soft: rgba(213, 154, 180, 0.15);
+  --accent-ink: #2a1120;
 }
 
-:root[data-palette='amber']:not([data-theme='dark']) {
-  --accent: #9a6a10;
-  --accent-strong: #7d5508;
-  --accent-soft: rgba(154, 106, 16, 0.13);
+:root[data-palette='chestnut']:not([data-theme='dark']) {
+  --accent: #8b5a3a;
+  --accent-strong: #70462b;
+  --accent-soft: rgba(139, 90, 58, 0.13);
   --accent-ink: #ffffff;
 }
 
-:root[data-theme='dark'][data-palette='amber'] {
-  --accent: #e9b85c;
-  --accent-strong: #f3cf86;
-  --accent-soft: rgba(233, 184, 92, 0.15);
-  --accent-ink: #2a1b05;
+:root[data-theme='dark'][data-palette='chestnut'] {
+  --accent: #d8a47d;
+  --accent-strong: #edc3a2;
+  --accent-soft: rgba(216, 164, 125, 0.15);
+  --accent-ink: #28160b;
 }
 
-:root[data-palette='graphite']:not([data-theme='dark']) {
-  --accent: #525a66;
-  --accent-strong: #3d444e;
-  --accent-soft: rgba(82, 90, 102, 0.13);
+:root[data-palette='slate']:not([data-theme='dark']) {
+  --accent: #4f6470;
+  --accent-strong: #3d4f59;
+  --accent-soft: rgba(79, 100, 112, 0.13);
   --accent-ink: #ffffff;
 }
 
-:root[data-theme='dark'][data-palette='graphite'] {
-  --accent: #b6bdca;
-  --accent-strong: #d0d6df;
-  --accent-soft: rgba(182, 189, 202, 0.15);
-  --accent-ink: #12151a;
+:root[data-theme='dark'][data-palette='slate'] {
+  --accent: #a9c0cb;
+  --accent-strong: #cddce4;
+  --accent-soft: rgba(169, 192, 203, 0.15);
+  --accent-ink: #102128;
 }
 
 /* ==========================================================================

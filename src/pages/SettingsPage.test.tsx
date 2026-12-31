@@ -181,7 +181,7 @@ describe('设置首页 · 三个独立入口', () => {
     expect(within(nav).getAllByRole('link')).toHaveLength(3);
     expect(appearance).toHaveAttribute('href', '/settings/appearance');
     expect(appearance).toHaveAttribute('aria-describedby', 'settings-appearance-summary');
-    expect(within(appearance).getByText('陶土 · 深色')).toBeInTheDocument();
+    expect(within(appearance).getByText('胭脂 · 深色')).toBeInTheDocument();
     expect(data).toHaveAttribute('href', '/settings/data');
     expect(within(data).getByText('3 题')).toBeInTheDocument();
     expect(about).toHaveAttribute('href', '/settings/about');
@@ -320,9 +320,14 @@ describe('设置子页 · 外观', () => {
     const paletteGroup = screen.getByRole('group', { name: '配色' });
     expect(within(paletteGroup).getAllByRole('button')).toHaveLength(PALETTE_OPTIONS.length);
     for (const option of PALETTE_OPTIONS) {
-      expect(within(paletteGroup).getByRole('button', { name: option.label })).toBeInTheDocument();
+      const button = within(paletteGroup).getByRole('button', { name: option.label });
+      expect(button).toBeInTheDocument();
+      // D45：色点下方不再显示名称；名称只作为无障碍标签与 title
+      expect(button.textContent).toBe('');
+      expect(button).toHaveAttribute('title', option.label);
     }
-    expect(within(paletteGroup).getByRole('button', { name: '陶土' })).toHaveAttribute(
+    expect(within(paletteGroup).queryByText('胭脂')).not.toBeInTheDocument();
+    expect(within(paletteGroup).getByRole('button', { name: '胭脂' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -363,18 +368,18 @@ describe('设置子页 · 外观', () => {
     renderSettings('/settings/appearance');
 
     const group = screen.getByRole('group', { name: '配色' });
-    const terracotta = within(group).getByRole('button', { name: '陶土' });
-    const turquoise = within(group).getByRole('button', { name: '松石' });
+    const rouge = within(group).getByRole('button', { name: '胭脂' });
+    const moss = within(group).getByRole('button', { name: '苔绿' });
 
-    expect(terracotta).toHaveAttribute('aria-pressed', 'true');
-    expect(turquoise).toHaveAttribute('aria-pressed', 'false');
+    expect(rouge).toHaveAttribute('aria-pressed', 'true');
+    expect(moss).toHaveAttribute('aria-pressed', 'false');
 
-    await user.click(turquoise);
+    await user.click(moss);
 
-    expect(turquoise).toHaveAttribute('aria-pressed', 'true');
-    expect(terracotta).toHaveAttribute('aria-pressed', 'false');
-    expect(document.documentElement.dataset.palette).toBe('turquoise');
-    expect(window.localStorage.getItem(PALETTE_STORAGE_KEY)).toBe('turquoise');
+    expect(moss).toHaveAttribute('aria-pressed', 'true');
+    expect(rouge).toHaveAttribute('aria-pressed', 'false');
+    expect(document.documentElement.dataset.palette).toBe('moss');
+    expect(window.localStorage.getItem(PALETTE_STORAGE_KEY)).toBe('moss');
   });
 });
 
@@ -491,6 +496,46 @@ describe('设置子页 · 关于', () => {
     );
     await user.click(screen.getByRole('button', { name: '检查更新' }));
     expect(await screen.findByText('检查失败，请检查网络后重试')).toBeInTheDocument();
+    expect(screen.queryByText('更新详情页占位')).not.toBeInTheDocument();
+  });
+
+  it('手动检查结果同时用底部 Snackbar 提示：最新 / 失败，初始不显示', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          tag_name: `v${APP_VERSION}`,
+          name: `错笺 v${APP_VERSION}`,
+          body: '',
+          published_at: '',
+        }),
+      })),
+    );
+    const user = userEvent.setup();
+    renderSettings('/settings/about');
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '检查更新' }));
+    const upToDate = await screen.findByRole('status');
+    expect(upToDate).toHaveTextContent('已是最新版本');
+    // 行内说明仍然保留（与 Snackbar 同时存在）
+    expect(screen.getByText(`已是最新版本 ${versionLabel(APP_VERSION)}`)).toBeInTheDocument();
+    expect(screen.queryByText('更新详情页占位')).not.toBeInTheDocument();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: '检查更新' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('检查更新失败，请检查网络后重试'),
+    );
+    expect(screen.getByText('检查失败，请检查网络后重试')).toBeInTheDocument();
     expect(screen.queryByText('更新详情页占位')).not.toBeInTheDocument();
   });
 });

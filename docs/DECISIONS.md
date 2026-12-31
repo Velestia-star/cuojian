@@ -462,3 +462,30 @@
 - **代价**：Android 新增 `REQUEST_INSTALL_PACKAGES` 权限，用户需在系统设置允许「安装未知应用」；Windows 更新会退出并静默安装（失败时用户可能看不到具体原因），且 Setup 仍未签名；下载文件留在应用缓存 / `%APPDATA%\CuoJian\updates`（启动时清理 24 小时前的旧文件）；仍需用户确认系统安装框；Release 正文不再包含校验信息（需要校验值的人看 GitHub Assets 或 `STATE.md`）。
 - **已否决**：继续只外链 GitHub（用户明确要求像 dsh-go 一样应用内更新）；照搬 dsh-go 的增量补丁、多线路镜像与 PackageInstaller 会话（体量过大，错笺先做整包 + SHA-256 + 系统安装器；也不照搬其 AGPL 代码）；在渲染层直接 fetch 大文件并写文件（Android WebView / Electron 沙箱权限不同）；把 Release 正文里的「校验 / 其它」在渲染时过滤掉（发布说明本身应是用户向，过滤会掩盖问题）；Windows 引入 electron-updater / 自动签名更新（未签名，需新增依赖与配置，先走现有 NSIS Setup）；下载后未经摘要校验就安装（哈希不匹配必须拒绝）。
 - **发布**：随 **v0.4.9**（2026-12-31）三端同版本上线：`package.json` / `package-lock.json` = 0.4.9，Android `versionCode 12` / `versionName "0.4.9"`；GitHub Release `v0.4.9` 同时提供 `CuoJian-0.4.9-Setup.exe`（105,255,835 字节，SHA-256 `C9A0192E5BF2B5D1288DD364671E656432DD7B57B3DEAC88648D3E8B69867791`）与 `cuojian-0.4.9.apk`（3,955,768 字节，SHA-256 `C6B8CDE79845607C44FB7D1410C8365EDCADB8106DC09D59233DC17DEED5BF51`）；最终构建复跑应用内更新 21/21、全量 123/123、返回 50/50（合计 194 断言、72 张截图，`.tmp/qa-v049/`）；APK 已核对 `versionCode 12` / `versionName 0.4.9` / 权限 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` / 签名证书 `cc6876…26f8` / bundle `index-B3IpN2T4.js`；Windows Setup PE `ProductVersion 0.4.9`；发布提交 `1a79ca5` 的 CI / Deploy to GitHub Pages 均 success（回填提交 `2659d4c` 亦 success），Release 两资产远端 size / SHA-256 与本地一致，`latest` = v0.4.9；Release 正文已确认只保留用户向说明；v0.4.8 及更早版本仍没有应用内更新，首次升级到 v0.4.9 需手动下载（Release 说明中已写明）。
+
+## D44 关于页手动检查更新的结果改用底部 Snackbar 提示
+
+- **背景**：用户 2026-12-31 给出 DSH Go 关于页截图：点「检查更新」后页面底部弹出「已是最新版本」轻提示，希望错笺也在底部弹出。当时错笺关于页只在行内说明里显示结果。
+- **原因**：行内说明字小、在手机上容易被忽略；底部 Snackbar 更醒目、会自动消失，符合移动端一次性反馈习惯；用现有主题 token 做玻璃底，与纸笺风格一致。用户只要求手动点检查后的底部提示，不涉及更新检查逻辑。
+- **决定**：
+  - 新增共用 `src/components/Snackbar.tsx` + `Snackbar.module.css`：`position: fixed` 底部居中，`role="status"` / `aria-live="polite"` / `aria-atomic="true"`，显示 **2.4 秒** 后自动调用 `onDismiss`；卸载时清理计时器；同一提示重新弹出由调用方换 `key` 重新挂载。桌面距底 28px、宽最多 560px；手机（≤760px）位于底坞上方 `calc(88px + env(safe-area-inset-bottom))`，宽 `calc(100vw - 24px)`。
+  - 视觉沿用 D28：`background: color-mix(in srgb, var(--bg-soft) 94%, transparent)` + `color: var(--ink)` + 玻璃模糊 / 边框 / 阴影；不反转配色、不新增 token。
+  - 关于页手动检查：`up-to-date` → 「已是最新版本」；`error` → 「检查更新失败，请检查网络后重试」；`available` 仍直接 `navigate('/settings/update')`；自动检查不弹 Snackbar；行内说明保留。
+  - 不改 `updateStore`、联网范围、存储键、权限、数据或 Android / Electron 原生代码；版本号不变（D31 等待发版指令）。
+- **验证**：`npm run typecheck`、`npm test` **39 个文件 / 410 例**、`npm run build` 通过（`Snackbar.test.tsx` 3 例 + `SettingsPage.test.tsx` 手动检查底部提示 1 例）；Puppeteer + Edge 专项 **131/131 断言**、24 张截图与全量 12 页回归 **123/123**、52 张截图（合计 254 断言、76 张截图，`.tmp/qa-snackbar/`）；手机 390×844 实测 Snackbar 位于底坞上方、桌面距底 28px；浅 / 深色背景与文字随主题变化；点击后约 2.5 秒自动消失（含 0.2 秒入场动画）；失败 503 时同时保留行内说明并弹出提示，发现新版本仍进入更新页且不弹提示；0 预期外 console error / pageerror / 外部请求（仅模拟 503 的预期资源报错）。**未发版**。
+- **代价**：提示只停留 2.4 秒，错过时仍可查看行内说明；`role=status` 会被读屏播报；没有手动关闭按钮（短句不需要）；仅手动检查触发，自动检查不弹。
+- **已否决**：只保留行内说明（用户明确要求像截图那样在底部弹出）；`window.alert`（阻塞操作、系统弹窗风格不统一）；直接复用 `UndoToast`（带撤销按钮与 5 秒倒计时，语义不同）；为单点需求引入全局通知队列 / 依赖；自动检查也弹 Snackbar（启动时打扰）。
+
+## D45 外观页配色换成六种新颜色并去掉色点下方名称
+
+- **背景**：用户 2026-12-31 给出现有外观页（深色 + 松石配色）截图，要求「把配色下面的字去掉，再换几个你觉得好看的颜色，不要和这个一模一样」。
+- **原因**：色点下方重复写颜色名让色板显得拥挤，去掉后更聚焦，用户可以直接按色点挑选；无障碍名称可通过 `aria-label` / `title` 保留，设置首页摘要仍能读出当前配色名。整组全新配色带来新的观感，同时仍要维持纸笺暖底上的对比度。
+- **决定**：
+  - `PALETTE_OPTIONS` 换为 **胭脂**（`rouge`，默认）/ **苔绿**（`moss`）/ **靛蓝**（`indigo`）/ **紫檀**（`plum`）/ **栗棕**（`chestnut`）/ **青灰**（`slate`），代表色 swatch 同步更换；`DEFAULT_PALETTE = 'rouge'`。
+  - 外观页配色分组移除可见 `.paletteLabel`：按钮只显示圆点与选中对勾，保留 `aria-label` / `title`（名称）、`aria-pressed` 选中态与 44px 以上热区；色点 36px（≤620px 时 34px）；设置首页外观摘要继续显示配色名（如「胭脂 · 深色」）。
+  - `global.css` 的 `:root` 浅 / 深 accent 改为默认胭脂；五个非默认配色各声明浅 / 深两套 accent token；只换 accent 系（`--accent` / strong / soft / ink），底色 / 墨色 / 语义色不变。六色在浅 / 深主题下 `accent / accent-ink` 与 `accent-strong / bg` 对比度均 ≥ 4.5（实测 4.81–13.13）。
+  - D41 旧配色 id 只读迁移：`terracotta→rouge`、`turquoise→moss`、`mist-blue→indigo`、`dusk-purple→plum`、`amber→chestnut`、`graphite→slate`；旧 `cuojian:ui=classic` → `moss`；脏数据 / 空值 → 默认 `rouge`。存储键仍 `cuojian:palette`；旧值在用户下一次选色前留在 localStorage，但每次解析都会迁移。
+  - 不改数据模型 / 备份 / 调度 / 联网 / 权限 / 版本号；不新增自定义调色或主题包；不改 Android / Electron 原生代码、应用图标与安装器外观。
+- **验证**：`npm run typecheck`、`npm test` **39 个文件 / 410 例**、`npm run build` 通过（`palette.test.ts` 5 例更新默认色 / 新名称 / 旧 id 迁移 / CSS token；`SettingsPage.test.tsx` 验证色点无文字、保留 aria-label / title、新 id 落盘）；Puppeteer + Edge 专项 **131/131 断言**、24 张截图与全量回归 **123/123**、52 张截图（合计 254 断言、76 张截图，`.tmp/qa-snackbar/`）：手机 / 桌面 × 浅 / 深色 6 色逐个点击生效并落盘、对比度达标、无横向溢出、摘要显示新名称、旧 id 刷新后按色系迁移；0 预期外 console error / pageerror / 外部请求。**未发版**。
+- **代价**：旧配色偏好会被映射到同色系新色（具体颜色变化），默认用户从陶土变为胭脂；配色名称不再显示在色点下方，只能通过悬停 `title`、读屏或设置首页摘要了解；安装器文案 / 印章与图标等独立视觉仍是旧的陶土色，未在本轮同步。
+- **已否决**：只隐藏文字但保留旧六色（用户明确要求换新）；保留旧 id 只改 hex（id 与名称 / 色系错位）；把旧偏好全部重置为默认（丢失原色系选择）；保留少量旧色或改回陶土 / 松石（与「不要一模一样」冲突）；新增自定义调色 / 主题包导入（D41 已否决）；顺手同步修改图标与安装器（需另行构建发布，超出本轮范围）。
