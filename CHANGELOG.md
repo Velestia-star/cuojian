@@ -19,6 +19,7 @@
 
 - 三端同版本 **v0.4.10**（2027-01-01）：`package.json` / `package-lock.json` = `0.4.10`；Android `versionCode 13` / `versionName "0.4.10"`；GitHub Release `v0.4.10` 同时提供 `CuoJian-0.4.10-Setup.exe`（105,283,202 字节，SHA-256 `F0AC4D1F24DA78E551D3BA2EED5EE06B470FEDC0040170E43AB19C32BFAE6C68`）与 `cuojian-0.4.10.apk`（3,960,494 字节，SHA-256 `D7024CC92936A5EB98A864C61A47CA7A63BC4B3F9C2EDDFB86B6CC647A6917F4`）；网页随 `main` 的 GitHub Pages 部署。
 - 最终构建核对：APK 权限 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`、签名证书 `cc6876…26f8`、内置 bundle `index-Bx6KZEgd.js` 含 0.4.10 与掌握移出文案；Windows Setup PE `ProductVersion 0.4.10`，asar 含 `preload.cjs` / `updater.cjs`。
+- 发布提交 `afb4408` 的 CI（run 53003090602）与 Deploy to GitHub Pages（run 53003090605）均 success；Release `v0.4.10`（latest）两资产远端 size / SHA-256 与本地一致，Release 正文仅保留用户向更新说明。
 
 ## v0.4.9 — 2026-12-31
 

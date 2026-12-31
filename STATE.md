@@ -2,7 +2,7 @@
 
 > 当前权威交接，只写结论；过程查 `git log`、`CHANGELOG.md`、`docs/DECISIONS.md`（D27 / D30 / D34）。
 > 新对话先读：本文件 → `README.md`（规则 R1–R16 / 不变量 I1–I6）→ `docs/DECISIONS.md`（D1–D49）。
-> **v0.4.10**（2027-01-01）已发布：D44–D49 全部随三端同版本上线；发布提交见 `git log`。
+> **v0.4.10**（2027-01-01）已发布：D44–D49 全部随三端同版本上线；发布提交 `afb4408`。
 
 ## 1. 目标 / 验收
 
@@ -14,8 +14,8 @@
 
 ## 2. 现状
 
-- **版本 / 仓库**：最新发布与本地版本号 **v0.4.10**；`package.json` / `package-lock.json` = `0.4.10`；`android/app/build.gradle` = `versionCode 13` / `versionName "0.4.10"`。v0.4.10 包含 D44（关于页检查更新底部 Snackbar）/ D45（外观页新六色配色 + 去掉色点名称）/ D46（设置首页三组 + 字号）/ D47（使用指南）/ D48（背景左上角光晕跟随配色）/ D49（题目掌握点 / 计时 / 星数窗口调度）；此前 v0.4.9 的 `1a79ca5` 为上一版发布提交（D31 / D32 / D33 / D35–D43 基线）。当前无未发版代码；发布提交见 `git log`。
-- **最新 Release**：[v0.4.10](https://github.com/Velestia-star/cuojian/releases/tag/v0.4.10)（latest，2027-01-01；发布提交与 CI / Pages 结果在发布后回填）；Release 正文只保留用户向内容（D43），不写 SHA-256 / 断言 / 内部校验。GitHub Pages：<https://Velestia-star.github.io/cuojian/>。
+- **版本 / 仓库**：最新发布与本地版本号 **v0.4.10**；`package.json` / `package-lock.json` = `0.4.10`；`android/app/build.gradle` = `versionCode 13` / `versionName "0.4.10"`。v0.4.10 包含 D44（关于页检查更新底部 Snackbar）/ D45（外观页新六色配色 + 去掉色点名称）/ D46（设置首页三组 + 字号）/ D47（使用指南）/ D48（背景左上角光晕跟随配色）/ D49（题目掌握点 / 计时 / 星数窗口调度）；此前 v0.4.9 的 `1a79ca5` 为上一版发布提交（D31 / D32 / D33 / D35–D43 基线）。当前无未发版代码；v0.4.10 发布提交 `afb4408`。
+- **最新 Release**：[v0.4.10](https://github.com/Velestia-star/cuojian/releases/tag/v0.4.10)（latest，2027-01-01，target `afb4408`）；CI（run 53003090602）与 Deploy to GitHub Pages（run 53003090605）对 `afb4408` 均 success；Release 两资产远端 size / SHA-256 与本地一致，Release 正文只保留用户向内容（D43），不写 SHA-256 / 断言 / 内部校验。GitHub Pages：<https://Velestia-star.github.io/cuojian/>。
 - **v0.4.10 资产**：
 
   | 端 | 资产 | 字节数 | SHA-256 |
@@ -33,11 +33,11 @@
 - **题目互传（D14 / D22 / D33 / D35 / D39；D46 分组）**：题库有勾选、「全选 / 清除」、已勾选计数；导出勾选题（N）与接收题目包位于设置首页「功能」组（`/#/settings`）；隐藏文件输入框常驻设置首页 DOM，**不在数据子页**；按题目 id 去重合并，不带星数 / 错题次数 / 历史，不碰已有题 / attempt / 队列。
 - **题目轮换 / 掌握点（D49，v0.4.10 已发布）**：`src/core/mastery.ts` 掌管目标与得分；`masteryTarget(wrongCount) = 4 × (2 + min(4, floor(wrongCount / 2)))`（8 / 12 / 16 / 20 / 24 点）；答对按有效用时快速 +6 / 正常 +4 / 偏慢 +3（单选 ≤6/18 s、多选 ≤10/25 s、填空 ≤12/30 s），答错本轮该题掌握点清零；达到目标后答对反馈按钮由「保留在错题集」变为「下一题」，`applyKeep` 不再重插并删除本轮掌握点、不归档，下一轮整池仍会入池；未达标仍「保留在错题集 / 划去这题」，50 次上限与进度口径不变。`windowFor = max(3, ceil(0.25n)) + 2 × min(5, stars)`，`gapFor` 仍 `max(5, ceil(0.15n))`，`reinsert` 的 `lo = min(n, max(gap, n - window))`（星数只扩大尾部窗口、不破冷却）。`RoundState` 新增 `mastery` 与 `timing`；`PracticePage` 监听 `visibilitychange` / `pagehide` / 卸载，`pauseQuestionTimer` / `resumeQuestionTimer` 只累计前台可见时间并写入 `activeRound` 与 `attempt.durationMs`；旧备份缺字段归一化为 `{}` / `null`，`schemaVersion` 仍 1。
 - **其他功能基线**：练习 D12/D13（答错停反馈、单选点选即判、进度「已做 X · 剩余 Y」、单轮上限 50）；筛选 D26（`onlyWrong`、`subjects[]`、`minStars` 三者 AND，只影响开轮入池，归档题排除）；学科管理 D24（分类另存 `setting.subjectGroups`，随整库备份）；撤销提示条 D28（共用 UndoToast 跟随主题）；备份 D8（9 表 JSON 整库替换、CSV 只读、导入前自动备份、7 天提醒）。
-- **Windows / Android**：桌面版 Electron + `app://cuojian`，`npm run desktop:build` → `release/CuoJian-<version>-Setup.exe`，未签名，卸载保留 `%APPDATA%\CuoJian`。Android Capacitor 6 壳 `com.cuojian.app`，签名证书 SHA-256 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`（v0.2.0 起同一张）；v0.4.9 APK `versionCode 12` / `versionName 0.4.9`，bundle `assets/public/assets/index-B3IpN2T4.js`，含 `AppUpdateInstaller` / `REQUEST_INSTALL_PACKAGES`；Windows Setup 为 `CuoJian-0.4.9-Setup.exe`（PE ProductVersion 0.4.9），asar 含 preload / updater；签名材料在仓库外 `D:\CuoJianAndroid\keys\`。**v0.4.9 已包含 D43 的应用内更新代码；v0.4.8 及更早版本没有，首次升级到 v0.4.9 仍需手动下载一次。**
+- **Windows / Android**：桌面版 Electron + `app://cuojian`，`npm run desktop:build` → `release/CuoJian-<version>-Setup.exe`，未签名，卸载保留 `%APPDATA%\CuoJian`。Android Capacitor 6 壳 `com.cuojian.app`，签名证书 SHA-256 `cc6876615ec1763302a8d29a103b8c0450ad766810ddc61c894b7019319926f8`（v0.2.0 起同一张）；v0.4.10 APK `versionCode 13` / `versionName 0.4.10`，bundle `assets/public/assets/index-Bx6KZEgd.js`，含 `AppUpdateInstaller` / `REQUEST_INSTALL_PACKAGES`；Windows Setup 为 `CuoJian-0.4.10-Setup.exe`（PE ProductVersion 0.4.10），asar 含 preload / updater；签名材料在仓库外 `D:\CuoJianAndroid\keys\`。**v0.4.9 起已包含 D43 的应用内更新代码；v0.4.8 及更早版本首次升级仍需手动下载一次。**
 
 ## 3. 下一步
 
-- **v0.4.10 已发布**（2027-01-01，D44–D49 三端同版本）：类型检查 / 42 文件 445 例测试 / Web 构建通过，最终构建复跑 D49 32/32 + 指南 4/4，APK 与 Setup 已核对版本 / 权限 / 签名 / PE，Release 资产已上传并回查（CI / Pages 结果见发布回填）。当前无其他已批准待办；**等待用户下一轮明确需求**（下次发版默认 v0.4.11 / Android `versionCode 14`，按 D21 / D25 / D31 / D37 处理）。后续仍按 D31：验证通过自动 commit / push，发版必须等用户当轮明确下令。不要自行开工。
+- **v0.4.10 已发布**（2027-01-01，D44–D49 三端同版本）：类型检查 / 42 文件 445 例测试 / Web 构建通过，最终构建复跑 D49 32/32 + 指南 4/4，APK 与 Setup 已核对版本 / 权限 / 签名 / PE，Release 资产已上传并回查，CI 与 Deploy to GitHub Pages 均 success（`afb4408`）。当前无其他已批准待办；**等待用户下一轮明确需求**（下次发版默认 v0.4.11 / Android `versionCode 14`，按 D21 / D25 / D31 / D37 处理）。后续仍按 D31：验证通过自动 commit / push，发版必须等用户当轮明确下令。不要自行开工。
 - 收到需求后的顺序：读本文件 / README / DECISIONS → 确认是否影响调度 / 明暗 / 配色、更新链路或触碰受保护路径 → 实现 + 回归测试 → 在无空格副本跑 typecheck / 全量 test / build（改调度时重点跑 `src/core` / `src/features/practice` / `src/app/store` 全量测试）→ UI 改动跑 Puppeteer + Edge（纸笺单一风格 × 390×844 深浅色手机 × 1280×900 桌面；更新页须覆盖原生桥 / 浏览器两条路径）→ Android 原生改动离线 Gradle 编译 + 权限 / 类核对，Electron 改动 desktop:build + asar 核对 → 同步 README / CHANGELOG / DECISIONS / STATE（功能变化同步更新使用指南）→ 按 D25 / D31 自动 commit / push；**只有用户当轮明确下令发版后**才 bump 版本 / `versionCode`、构建三端、创建 GitHub Release 并回查 CI、Pages 与资产 SHA-256。
 - 用户未点名时不要做：Android 真机验证、Windows 签名、旧文档回填、P1 候选；`D:\错笺cuojian` 旧副本不作权威。
 
