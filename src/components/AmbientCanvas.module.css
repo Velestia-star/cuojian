@@ -18,7 +18,7 @@
   transform: translate3d(0, 0, 0);
 }
 
-.terracotta {
+.accent {
   width: 52vw;
   height: 52vw;
   min-width: 460px;
@@ -27,9 +27,9 @@
   left: -14%;
   background: radial-gradient(
     circle at 38% 36%,
-    rgba(236, 167, 132, 0.95) 0%,
-    rgba(217, 119, 87, 0.7) 46%,
-    rgba(217, 119, 87, 0) 72%
+    color-mix(in srgb, var(--accent) 52%, #fff) 0%,
+    color-mix(in srgb, var(--accent) 72%, transparent) 46%,
+    transparent 72%
   );
   animation: driftA 26s ease-in-out infinite alternate;
 }
@@ -139,7 +139,7 @@
     opacity: 0.38;
   }
 
-  .terracotta {
+  .accent {
     width: 76vw;
     height: 76vw;
     min-width: 300px;

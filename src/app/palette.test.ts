@@ -73,4 +73,26 @@ describe('配色偏好', () => {
       expect(css).toContain(`:root[data-theme='dark'][data-palette='${option.id}']`);
     }
   });
+
+  it('背景左上角色球跟随 --accent，不再写死陶土色（D48）', () => {
+    const css = read('../components/AmbientCanvas.module.css');
+    const accentRule = css.match(/\.accent\s*\{([^}]*)\}/s)?.[1] ?? '';
+    expect(accentRule).toContain('var(--accent)');
+    expect(css).not.toContain('rgba(217, 119, 87');
+    expect(css).not.toContain('rgba(236, 167, 132');
+
+    const tsx = read('../components/AmbientCanvas.tsx');
+    expect(tsx).toContain('styles.accent');
+    expect(tsx).not.toContain('styles.terracotta');
+  });
+
+  it('body 左上角径向渐变在浅 / 深主题都跟随 --accent（D48）', () => {
+    const css = read('../styles/global.css');
+    const lightBody = css.match(/\nbody\s*\{([^}]*)\}/s)?.[1] ?? '';
+    const darkBody = css.match(/:root\[data-theme='dark'\] body\s*\{([^}]*)\}/s)?.[1] ?? '';
+    expect(lightBody).toContain('color-mix(in srgb, var(--accent)');
+    expect(darkBody).toContain('color-mix(in srgb, var(--accent)');
+    expect(lightBody).not.toContain('243, 226, 203');
+    expect(darkBody).not.toContain('84, 49, 35');
+  });
 });

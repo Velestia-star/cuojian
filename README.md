@@ -7,7 +7,7 @@
 
 当前最新已发布版本：**v0.4.9**（应用内更新：Android / Windows 在 App 内下载、校验并安装；更新说明只展示用户可读内容。此前 v0.4.8 已包含外观重排与六种配色、Android 系统返回逐级回退、题目互传与学科管理入口调整、关于页作者外链）。
 
-`main` 上另有未发版改动：D44 关于页手动「检查更新」增加底部 Snackbar 结果提示；D45 外观页配色换为胭脂 / 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六种新颜色并去掉色点下方名称；D46 设置首页重排为「外观 / 功能 / 帮助与关于」三组并加入字号（小 / 标准 / 大）；D47 新增使用指南页（随功能更新）。版本号仍为 0.4.9，等待发版指令。
+`main` 上另有未发版改动：D44 关于页手动「检查更新」增加底部 Snackbar 结果提示；D45 外观页配色换为胭脂 / 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六种新颜色并去掉色点下方名称；D46 设置首页重排为「外观 / 功能 / 帮助与关于」三组并加入字号（小 / 标准 / 大）；D47 新增使用指南页（随功能更新）；D48 背景左上角光晕跟随当前配色。版本号仍为 0.4.9，等待发版指令。
 
 ## 下载 Android 版
 
@@ -122,12 +122,13 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - **备份 / 恢复 / 互传**：分类作为普通 setting 行随整库备份自动导出 / 导入（整库替换语义：导入恢复备份里的分类；旧备份没有这个 key 时分类为空；坏 JSON 不崩）。互传题目包不碰分类；互传进来的新学科自然落在未分组。
 - **验证状态**：v0.4.3 以 Puppeteer + Edge 完成 179/179 断言验收；v0.4.4 多选筛选 35/35；v0.4.5 撤销提示条主题 61/61；v0.4.6 设置页分组卡片改版 **109/109**（两套界面 × 深 / 浅色 390×844 手机 + 两套 1280×900 深色桌面：三板块行数 2/5/4、11 个圆形图标、44px 分段按钮、行高 ≥54px、深色卡片对比度 14.27 / 14.06、主题与界面切换、返回题库、外链属性，0 外部请求、0 console error / pageerror；6 张截图，脚本与结果在仓库外 `.tmp/qa-v046/`）。Android WebView / 真机、真实软键盘、safe-area 与屏幕阅读器仍未验证。
 
-### 界面风格、配色与字号（D17 / D33 → D41；D45 / D46）
+### 界面风格、配色与字号（D17 / D33 → D41；D45 / D46 / D48）
 
 - **唯一界面风格：纸笺（D41）**：Claude 暖纸色板 + 苹果液态玻璃 + 莫奈流动背景；桌面端悬浮玻璃导航与双列题笺，移动端玻璃底坞、固定判题反馈层与 44px 触控目标。D33 把原生界面并入同一页面树后，D41 确认两者只差配色，于是删除「纸笺 / 原生」切换与 `src/classic/**`、`src/app/uiMode.tsx`；所有页面共用同一套纸笺版式、路由与功能。
 - **明暗**：浅色 / 深色 / 跟随系统（`cuojian:theme`、`html[data-theme]`）；顶栏月亮按钮与外观页改的是同一份偏好；选「跟随系统」时随系统深浅色实时切换，不需要刷新。
-- **配色（D41；D45 换新）**：胭脂（默认）/ 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六个小圆点，外观页只显示色点与选中勾，不显示名称（`aria-label` / `title` 保留名称，设置首页摘要仍显示如「胭脂 · 深色」）；写 `cuojian:palette` 与 `html[data-palette]`。只替换 accent 色系（`--accent` / strong / soft / ink），底色、墨色与语义色不变；没有自定义调色、色相滑杆、壁纸或主题包导入。D41 旧配色 id 首次解析按色系迁移到新配色（陶土→胭脂、松石→苔绿、雾蓝→靛蓝、暮紫→紫檀、琥珀→栗棕、石墨→青灰），旧 `cuojian:ui=classic` 迁移到「苔绿」，不再进入经典 DOM。
+- **配色（D41；D45 换新）**：胭脂（默认）/ 苔绿 / 靛蓝 / 紫檀 / 栗棕 / 青灰六个小圆点，外观页只显示色点与选中勾，不显示名称（`aria-label` / `title` 保留名称，设置首页摘要仍显示如「胭脂 · 深色」）；写 `cuojian:palette` 与 `html[data-palette]`。只替换 accent 色系（`--accent` / strong / soft / ink），底色、墨色与语义色不变（背景左上角光晕见 D48，跟随 accent）；没有自定义调色、色相滑杆、壁纸或主题包导入。D41 旧配色 id 首次解析按色系迁移到新配色（陶土→胭脂、松石→苔绿、雾蓝→靛蓝、暮紫→紫檀、琥珀→栗棕、石墨→青灰），旧 `cuojian:ui=classic` 迁移到「苔绿」，不再进入经典 DOM。
 - **字号（D46）**：设置首页「外观」组提供「小 / 标准 / 大」三档（默认标准），点击立即生效并写入 `cuojian:fontSize` 与 `html[data-font-size]`，刷新后保留；脏值回落到标准。`global.css` 定义 `--font-scale`（0.9 / 1 / 1.15），全套 CSS 的 `font-size` 都写成 `calc(Npx * var(--font-scale, 1))`，只缩放文字，不改间距、图标与控件尺寸；`fontSize.test.ts` 扫描全部 `src/**/*.css`，新样式漏乘 `--font-scale` 会失败。
+- **背景左上角跟随配色（D48）**：`AmbientCanvas` 左上方色球（原 `.terracotta` 改为 `.accent`）与 `body` 左上角径向渐变改用 `color-mix(in srgb, var(--accent) …)` 派生，切到粉 / 绿 / 蓝 / 紫 / 棕 / 灰配色后这一区域显示对应色；浅 / 深主题分别使用各自的 `--accent`。右下绿色、中央琥珀、右上暖色等其余环境色保持不变；只改 CSS 表达，不新增 token / 存储 / 联网。
 - **界面风格**：外观页底部只有「纸笺」一项（竖排列表），不提供自定义 / 导入；切换明暗或配色不丢数据、当前一轮或筛选。
 - **撤销提示条跟随主题（v0.4.5 / D28）**：共用 `UndoToast` 用随主题的 `--bg-soft` 作底、`--ink` 作字，不再反转 `--ink` / `--bg`；撤销按钮与 5 秒进度条行为不变。
 
@@ -152,7 +153,7 @@ npm run desktop:build   # Windows 桌面版：一键出 release/CuoJian-<version
 - **验证状态（v0.4.7，D36）**：Puppeteer + Edge **173/173 断言**、76 张截图、0 预期外 console error / pageerror、0 其他外部请求（GitHub API 由验收脚本请求拦截注入合成 v9.9.9 响应）；覆盖纸笺 / 原生 × 深 / 浅色 390×844 手机 + 两套 1280×900 深色桌面，12 个页面（新增更新详情 / 开源许可）DOM 结构逐节点一致、外壳 / 主内容 / 底坞 / 页脚尺寸在 1.5px 容差内一致；自动检查弹窗在两种界面的深色手机上验证「更新 / 暂不更新」、24 小时节流、关闭自动检查；浅色手机两种界面验证已是最新 / 503 失败；脚本 / 结果在仓库外 `.tmp/qa-update-check/`（D35 的 143/143 记录保留在 `.tmp/qa-settings-actions/`），v0.4.7 最终构建复跑 173/173 通过（`.tmp/qa-v047/`）。
 - **验证状态（D38–D42，v0.4.8）**：`npm test` **36 个文件 / 396 例**；外观专项 Puppeteer + Edge **36/36 断言**、17 张截图（`.tmp/qa-appearance/`：纸笺单一风格 × 手机 / 桌面 × 浅 / 深色、明暗 3 项 / 配色 6 个逐个换色并落盘、明暗切换保留配色、设置首页外观摘要、旧 classic 偏好迁移松石、学科管理真实点击、数据子页清理、界面风格仅纸笺一项且无自定义 / 导入）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-appearance-full/`，4 组合 × 12 页 + 自动检查流程）；返回手势回归 **50/50**（`.tmp/qa-back-appearance/`）；v0.4.8 最终版本构建上复跑三套验收全部通过（**合计 209 断言、81 张截图**，`.tmp/qa-v048/`）；全部 0 console error / pageerror / 外部请求。
 - **验证状态（D43，v0.4.9）**：`npm run typecheck`、`npm test` **38 个文件 / 406 例**、`npm run build` 通过；Puppeteer + Edge 应用内更新专项 **21/21 断言**、8 张截图（`.tmp/qa-v049/native/`：Android 深 / 浅色手机 + Windows 浅 / 深色桌面，注入 Android / Windows 原生桥，验证下载参数、进度、下载完成状态、安装未知应用授权后继续安装、Windows 退出并安装，0 console error / pageerror / 外部请求）；全量页面回归 **123/123**、52 张截图（`.tmp/qa-v049/full/`）；返回手势回归 **50/50**、12 张截图（`.tmp/qa-v049/back/`）；合计 **194 断言、72 张截图**。Android 离线 release 编译通过：APK `versionCode 12` / `versionName 0.4.9`，权限为 `INTERNET` + `REQUEST_INSTALL_PACKAGES` + AndroidX 自动添加的动态接收器权限，签名证书与之前一致，内置 bundle `index-B3IpN2T4.js` 含 0.4.9 与应用内更新文案；Windows `npm run desktop:build` 通过，asar 包含 `preload.cjs` / `updater.cjs`，Setup PE `ProductVersion 0.4.9`。**未验证**：真实 Android 设备的下载 / 安装 / 「安装未知应用」授权，真实 Windows 的下载 / 静默安装 / 自动重启，以及真实全量 GitHub Setup 下载（本机只确认 302→200 与首包可达；所有 QA 用请求拦截注入合成 `v9.9.9` 与假原生桥）。
-- **验证状态（D44–D47，`main` 未发版）**：`npm run typecheck`、`npm test` **41 个文件 / 419 例**、`npm run build` 通过；Puppeteer + Edge 本轮专项 **74/74 断言**、20 张截图（`.tmp/qa-settings-d46/`：手机 / 桌面 × 浅 / 深色，设置三组与顺序、字号三档实时缩放 / 落盘 / 刷新保持 / 脏值回落、指南五节 / 返回设置 / 系统返回桥、大字号下 10 个静态页面无横向溢出）；全量 13 页回归 **143/143**、56 张截图（`.tmp/qa-settings-d46/full/`，含指南页与「大字号」下题库 / 作答 / 结算）；合计 **217 断言、76 张截图**，0 预期外 console error / pageerror / 外部请求。D44 / D45 的前一轮基线为专项 131/131、全量 123/123（合计 254 断言、76 张截图，`.tmp/qa-snackbar/`）。**未验证**：Android 真机 / Electron 壳的实际观感与字号 / 指南布局（浏览器模拟手机 / 桌面；本轮未改原生代码，无需原生编译）。
+- **验证状态（D44–D48，`main` 未发版）**：`npm run typecheck`、`npm test` **41 个文件 / 421 例**、`npm run build` 通过；Puppeteer + Edge 最新 D48 专项 **107/107 断言**、24 张截图（`.tmp/qa-ambient/`：6 配色 × 浅 / 深色 × 手机 / 桌面，左上角色球与 body 渐变随配色变化、实际计算样式互不相同，截图像素采样也显示左上角颜色不同）；在最终构建上复跑全量 13 页回归 **143/143**、56 张截图（`.tmp/qa-settings-d46/full/`）；合计 **250 断言、80 张截图**，0 预期外 console error / pageerror / 外部请求。此前 D46 / D47 专项 74/74、20 张截图（`.tmp/qa-settings-d46/`），D44 / D45 专项 131/131、24 张（`.tmp/qa-snackbar/`）。**未验证**：Android 真机 / Electron 壳的实际观感与字号 / 指南 / 背景配色（浏览器模拟手机 / 桌面；本轮未改原生代码，无需原生编译）。
 - **入口整理（D35；D39 / D42 / D46 调整）**：顶栏三个点菜单及其「备份与恢复 / 学科管理 / 导出勾选题（N）/ 接收题目包」四项已删除，不再有全局快捷菜单；备份与恢复在「设置 → 功能 → 数据」，题目互传与学科管理在「设置 → 功能」。
 
 ### 更新检查与应用内更新（v0.4.7 / D36；D43 加应用内更新）
@@ -254,7 +255,7 @@ scripts/        build-desktop.mjs：Web 构建 → electron-builder → makensis
 npm test
 ```
 
-当前基线：**41 个文件 / 419 例**（2026-12-31，`main` 含未发版 D44–D47；v0.4.9 发布时为 38 个文件 / 406 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 21 例、`fontSize.test.ts` 4 例、`SettingsGuidePage.test.tsx` 2 例、`Snackbar.test.tsx` 3 例、`backNavigation.test.ts` 15 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例；D43 新增 10 例（更新资产解析 2、更新页 Android / Windows 流程 3、原生状态解析 3、Electron 请求校验 2）；D44 新增 4 例（Snackbar 显示与自动收起 / 卸载清理 / 主题 token 3 例、设置页手动检查底部提示 1 例）；D45 换新配色并隐藏色点名称（修改既有 `palette.test.ts` 与 `SettingsPage.test.tsx` 断言，不增用例）；D46 新增 5 例（字号偏好 4 例、设置页字号切换 1 例）；D47 新增 4 例（设置页指南入口 1 例、使用指南页 2 例、返回层级 1 例）。
+当前基线：**41 个文件 / 421 例**（2026-12-31，`main` 含未发版 D44–D48；v0.4.9 发布时为 38 个文件 / 406 例）。D41 起删除 `src/app/uiMode.tsx`、`src/classic/**` 与对应 4 个旧测试，新增 `src/app/palette.test.ts` 5 例；当前 `SettingsPage.test.tsx` 21 例、`palette.test.ts` 7 例、`fontSize.test.ts` 4 例、`SettingsGuidePage.test.tsx` 2 例、`Snackbar.test.tsx` 3 例、`backNavigation.test.ts` 15 例、`undoToastTheme.test.ts` 2 例、`BackButtonBridge.test.tsx` 1 例。D39 / D40 新增 3 例（设置首页互传 / 数据子页清空、关于作者外链、appInfo 作者 URL）；D38 新增返回层级 16 例；D36 新增更新检查 41 例；D43 新增 10 例（更新资产解析 2、更新页 Android / Windows 流程 3、原生状态解析 3、Electron 请求校验 2）；D44 新增 4 例（Snackbar 显示与自动收起 / 卸载清理 / 主题 token 3 例、设置页手动检查底部提示 1 例）；D45 换新配色并隐藏色点名称（修改既有 `palette.test.ts` 与 `SettingsPage.test.tsx` 断言，不增用例）；D46 新增 5 例（字号偏好 4 例、设置页字号切换 1 例）；D47 新增 4 例（设置页指南入口 1 例、使用指南页 2 例、返回层级 1 例）；D48 新增 2 例（左上角色球与 body 渐变跟随 `--accent`）。
 
 覆盖重点：
 
@@ -273,7 +274,7 @@ npm test
 - 自定义选择器与学科管理页（v0.4.3）：共用 `PracticeFilterBar` 的 combobox/listbox 语义、portal 弹层、键盘 / 焦点、分组折叠、搜索、星数四档；`LibraryPage` / `SubjectManagerPage` 组件交互
 - 学科多选筛选（v0.4.4）：`subjectSelection` 纯函数（合法子集归一、空集合/全选为全部学科、全部下取消单个得到补集、大类全选/取消/半选、原始字符串精确匹配）；`filterPool` 与 `startPractice` 按多学科并集入池、与只看错题/星数 AND；多选选择器（顶部/大类/小类圆形勾选、aria-checked=true/false/mixed、弹层勾选不关闭、完成/Esc/外部关闭、搜索与折叠、失效回落）及 `LibraryPage` 多选命中/开轮/计数/重置/继续练习交互
 - 撤销提示条主题（v0.4.5 / D28）：`src/components/undoToastTheme.test.ts`（2 例）锁住共用 `UndoToast` 用随主题的 `--bg-soft` 作底、`--ink` 作字，禁止再反转 ink/bg，并核对浅 / 深色色板都提供成对 token
-- 配色与界面统一（D41；D45 换新）：`src/app/palette.test.ts` 5 例，锁住默认胭脂、`cuojian:palette` 键、六个新配色名称 / 落盘 / `data-palette`、D41 旧配色 id 按色系迁移与旧 `cuojian:ui=classic` 迁移苔绿、脏数据回默认，以及 `global.css` 为五个非默认配色声明明暗两套 token；`SettingsPage.test.tsx` 验证明暗 / 配色 / 界面风格三个区块顺序、色点无可见文字但保留 aria-label / title、界面风格只有纸笺一项、无自定义 / 导入 / 原生按钮
+- 配色与界面统一（D41；D45 换新；D48 背景跟随）：`src/app/palette.test.ts` 7 例，锁住默认胭脂、`cuojian:palette` 键、六个新配色名称 / 落盘 / `data-palette`、D41 旧配色 id 按色系迁移与旧 `cuojian:ui=classic` 迁移苔绿、脏数据回默认、`global.css` 为五个非默认配色声明明暗两套 token，以及背景左上角色球 / body 渐变使用 `var(--accent)` 且不含旧陶土暖色常量；`SettingsPage.test.tsx` 验证明暗 / 配色 / 界面风格三个区块顺序、色点无可见文字但保留 aria-label / title、界面风格只有纸笺一项、无自定义 / 导入 / 原生按钮
 - 设置页与字号（v0.4.7，D32 / D33 / D35 / D36；D39 / D40 / D42 / D44 / D46 / D47 调整）：`src/pages/SettingsPage.test.tsx` 21 例，覆盖设置首页「外观 / 功能 / 帮助与关于」三组顺序与摘要、字号三档切换与落盘、题目互传两个按钮与常驻隐藏文件框、学科管理入口、数据子页不再有互传按钮 / 文件框 / 学科管理、选文件导入合并、未勾选导出只提示、勾选后显示「导出勾选题（2）」并调用 store 导出、入口进入独立子页并返回、使用指南入口且关于最后、明暗与配色切换落盘、数据页统计与备份入口、关于页自动检查开关与手动检查成功 / 最新 / 失败 / 底部 Snackbar 提示、作者区 GitHub / B站 外链属性（`target=_blank`、`rel` 含 `noreferrer`）
 - 字号（D46）：`src/app/fontSize.test.ts` 4 例，锁住默认标准、三档名称与缩放系数、`cuojian:fontSize` 存储键、落盘 `html[data-font-size]`、`global.css` 的 `--font-scale` 声明，并扫描全部 `src/**/*.css` 确认每个 `font-size` 都乘 `--font-scale`；`SettingsPage.test.tsx` 验证三档按钮的选中态、点击生效与落盘
 - 使用指南（D47）：`src/pages/SettingsGuidePage.test.tsx` 2 例，锁住标题 / 返回设置 / 五节顺序 / 新设置分组与字号说明 / 用户向且长度有上限；`SettingsPage.test.tsx` 校验使用指南在「帮助与关于」组且关于排在最后；`src/app/backNavigation.test.ts` 加 `/settings/guide → /settings`
@@ -322,6 +323,7 @@ npm test
 - [x] Android 系统返回（左右边缘滑动 / 返回键）按页面层级逐级退回，到题库后再退出 App（D38，v0.4.8）
 - [x] 设置首页重排为外观 / 功能 / 帮助与关于三组，外观组加入字号（D46）
 - [x] App 内使用指南页，约定随功能更新并做去 AI 味检查（D47）
+- [x] 背景左上角光晕跟随当前配色（D48）
 - [x] 设置中心：外观（D41：明暗 / 配色 / 界面风格）、数据概况、版本显示与检查更新入口（v0.4）
 - [x] Windows 桌面版：单文件 setup.exe（安装向导 / 快捷方式 / 卸载 / 版本与发布者信息）（v0.4）
 - [x] 题目互传：勾选打包 → 另一台导入合并（v0.3）
@@ -356,6 +358,7 @@ npm test
 - 发布说明与文档必须如实标注未验证项（如 Android 真机、Windows 代码签名）；每次改动仍须同步 README / CHANGELOG / DECISIONS / STATE 与回归测试；不得把 keystore、token、真实题库写进仓库或对话。
 - 新增或改动功能时同步更新 App 内「使用指南」（`src/pages/SettingsGuidePage.tsx`），保持用户向、简洁；每次改完使用 `lieflat-less-ai-tone` skill 检查文案（D47）。
 - 字号相关的 CSS 必须写成 `calc(Npx * var(--font-scale, 1))`；`src/app/fontSize.test.ts` 会扫描所有 `src/**/*.css`（D46）。
+- 背景左上角光晕必须用 `var(--accent)` 派生（`color-mix`），不要再写死暖色 / 陶土色常量；`src/app/palette.test.ts` 会检查（D48）。
 
 ---
 

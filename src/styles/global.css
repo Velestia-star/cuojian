@@ -219,7 +219,7 @@ body {
   background-color: var(--bg);
   background-image: radial-gradient(
       1100px 760px at 6% -14%,
-      rgba(243, 226, 203, 0.9) 0%,
+      color-mix(in srgb, var(--accent) 16%, var(--bg)) 0%,
       transparent 58%
     ),
     radial-gradient(980px 720px at 102% -2%, rgba(246, 223, 211, 0.8) 0%, transparent 56%),
@@ -236,7 +236,7 @@ body {
 :root[data-theme='dark'] body {
   background-image: radial-gradient(
       1100px 760px at 4% -14%,
-      rgba(84, 49, 35, 0.38) 0%,
+      color-mix(in srgb, var(--accent) 16%, var(--bg)) 0%,
       transparent 60%
     ),
     radial-gradient(1000px 720px at 104% -4%, rgba(83, 59, 32, 0.28) 0%, transparent 58%),
